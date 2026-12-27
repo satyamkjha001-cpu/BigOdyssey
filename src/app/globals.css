@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/* A phone held sideways: wide, with very little height. */
+@custom-variant short (@media (max-height: 500px) and (min-width: 560px));
+
+@theme inline {
+  --font-title: var(--font-title-face), Rockwell, serif;
+  --font-body: var(--font-body-face), Rockwell, serif;
+  --color-sea: #2f6468;
+  --color-wood: #2a1a10;
+  --color-sand: #dcb878;
+  --color-pale: #f5e6c0;
+  --color-ink: #33200f;
+  --color-nile: #4a2d18;
+  --color-ember: #a62c1a;
+}
+
+html, body { height: 100%; }
+body { background: #f5e6c0; color: #33200f; font: 500 17px/1.45 var(--font-body-face), Rockwell, serif; font-variant-numeric: lining-nums; }
+
+@layer components {
+  .btn {
+    min-height: 48px; padding: 8px 20px; border-radius: 10px; font-weight: 700; cursor: pointer;
+    background: #4a2d18; color: #fff; box-shadow: 0 4px 0 #2b1a0e; transition: transform .1s, box-shadow .1s;
+  }
+  /* Safari ignores height on its own menus, so the arrow is drawn here instead. */
+  .menu {
+    appearance: none; min-height: 44px; padding: 0 36px 0 12px; border-radius: 8px; border: 2px solid #4a2d18; cursor: pointer;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234a2d18' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 12px;
+  }
+  .btn:hover { filter: brightness(1.12); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2b1a0e; }
+  .btn-go { background: #a62c1a; box-shadow: 0 4px 0 #6a180c; }
+  .btn-go:active { box-shadow: 0 1px 0 #6a180c; }
+  .btn-plain { background: #f5e6c0; color: #33200f; box-shadow: 0 4px 0 #a9803f; }
+  .btn-plain:active { box-shadow: 0 1px 0 #a9803f; }
+}
+:focus-visible { outline: 3px solid #4a2d18; outline-offset: 3px; }
+
+/* The slider lies over the map of all 1,000 tombs. */
+.map-slider { appearance: none; background: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.map-slider::-webkit-slider-thumb { appearance: none; width: 14px; height: 52px; border-radius: 7px; background: #a62c1a; border: 3px solid #fff; }
+.map-slider::-moz-range-thumb { width: 8px; height: 46px; border-radius: 7px; background: #a62c1a; border: 3px solid #fff; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Titles use one heavy weight everywhere. */
+.font-title { font-weight: 800; }
+
+/* The treasure map. Places are set in percent of the drawing and sized by its width. */
+.chart { position: relative; container-type: inline-size; aspect-ratio: 750 / 3130; max-width: 640px; margin-inline: auto; box-shadow: 0 18px 50px #0009; }
+.chart .place { position: absolute; left: var(--tx); top: var(--ty); width: 42cqw; transform: translate(-50%, -50%); }
+.chart .icon { width: 30cqw; margin-inline: auto; }
+.chart-title { position: absolute; left: 50%; top: 2.1%; width: 60cqw; transform: translateX(-50%); }
+.ink-label { text-shadow: 0 0 3px #f7ebc8, 0 0 3px #f7ebc8, 0 0 6px #f7ebc8, 0 0 9px #f7ebc8, 0 0 12px #f7ebc8; }
+.wide-only { display: none; }
+@media (min-width: 64rem) {
+  .chart { aspect-ratio: 1400 / 1180; max-width: 1400px; }
+  .chart .place { left: var(--wx); top: var(--wy); width: 17.5cqw; }
+  .chart .icon { width: 10.5cqw; }
+  .chart-title { left: 45%; top: 4.3%; width: 42cqw; }
+  .wide-only { display: block; }
+  .tall-only { display: none; }
+}
+
+@keyframes drift { to { transform: translate(var(--dx), var(--dy)); } }
+.mote { animation: drift var(--time) linear infinite; animation-delay: var(--wait); }
+@keyframes unroll { from { opacity: 0; transform: translateY(8px); } }
+.unroll { animation: unroll .35s ease-out; }
+#end-title:focus-visible { outline: none; }
+
+.btn:disabled { opacity: .55; cursor: default; filter: none; }
+@keyframes boss-hit { 20% { transform: translateX(14px) rotate(7deg); } 50% { transform: translateX(-9px) rotate(-5deg); } }
+.boss-hit { animation: boss-hit .45s ease-out; }
