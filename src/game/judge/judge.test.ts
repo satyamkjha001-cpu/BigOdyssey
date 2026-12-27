@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { MISSIONS } from "../world/missions";
+import { filled } from "../world/filled";
+import { explain } from "./explain";
+import { toResult } from "./run";
+import type { Task, TestResult } from "./types";
+import { workerSource } from "./worker-source";
+
+/** Runs the same script the browser's worker runs, without a worker. */
+function judge(code: string, task: Task): TestResult[] {
+  const out: TestResult[] = [];
+  const self = { postMessage: (d: { state: string }) => { if (d.state === "done") out.push(toResult(task, d as never)); } };
+  new Function("self", workerSource(code, task))(self);
+  return out;
+}
+const tasks = MISSIONS.flatMap((x) => [x.lesson?.task, x.boss.task]).filter((t): t is Task => !!t);
+const task = (fn: string) => tasks.find((t) => t.fn === fn)!;
+const firstFail = (code: string, t: Task) => judge(code, t).find((r) => r.verdict !== "pass");
+
+const lessons = MISSIONS.flatMap((x) => (x.lesson ? [x.lesson] : []));
+describe("fill-in lines", () => {
+  it.each(lessons.map((l) => [l.trace.name, l] as const))("%s: only the right lines pass", (_, lesson) => {
+    for (const { code, wrong } of filled(lesson, "javascript")) expect(!firstFail(code, lesson.task), code).toBe(!wrong);
+  });
+});
+
+describe("judge", () => {
+  it.each(tasks.map((t) => [t.fn, t] as const))("accepts the model answer to %s, but not the starter", (_, t) => {
+    expect(judge(t.answer, t).map((r) => r.verdict)).toEqual(t.tests.map(() => "pass"));
+    expect(firstFail(t.starter, t)).toBeDefined();
+  });
+  it("times out linear search on a million tombs, and says why", () => {
+    const t = task("findScroll");
+    const results = judge(t.starter, t);
+    expect(results.map((r) => r.verdict)).toEqual(["pass", "pass", "pass", "pass", "slow"]);
+    expect(results[4].steps).toBe(1000);
+    expect(explain(results[4])).toContain("removed half");
+    expect(judge(t.answer, t)[4].steps).toBeLessThan(45);
+  });
+  it("counts built-in helpers as steps too", () => {
+    const t = task("findScroll");
+    expect(firstFail("function findScroll(t, x) { return t.indexOf(x); }", t)?.verdict).toBe("slow");
+  });
+  it("catches a range that stops shrinking", () => {
+    const t = task("findScroll");
+    const r = firstFail("function findScroll(t, x) { let lo = 0, hi = t.length - 1; while (lo <= hi) { const m = Math.floor((lo + hi) / 2); if (t[m] === x) return m; if (t[m] < x) lo = m; else hi = m; } return -1; }", t)!;
+    expect(r.verdict).toBe("slow");
+    expect(explain(r)).toContain("same place");
+  });
+  it("tells typical mistakes apart", () => {
+    const find = task("findTreasure");
+    const say = (code: string, t = find) => explain(firstFail(code, t)!);
+    expect(say("function findTreasure(s, t) { for (let i = 0; i < s.length; i++) if (s[i] === t) return s[i]; return -1; }")).toBe("You returned 27, but the answer is 5.");
+    expect(say("function findTreasure() {}")).toContain("returned nothing");
+    expect(say("const x = 1;")).toContain("no function called findTreasure");
+    expect(say("function findTreasure(s) { s[0] = 1; }")).toContain("can't be changed");
+    expect(say("function findTreasure(s) { return s.foo.bar; }")).toContain("error");
+    expect(say("function tallest(t) { let best = 0; for (let i = 0; i < t.length; i++) if (t[i] > best) best = t[i]; return best; }", task("tallest"))).toContain("the answer is -2");
+    expect(say("function countRecords(t) { let c = 0; for (let i = 0; i < t.length; i++) { let ok = true; for (let j = 0; j < i; j++) if (t[j] >= t[i]) ok = false; if (ok) c++; } return c; }", task("countRecords"))).toContain("again and again");
+  });
+});
