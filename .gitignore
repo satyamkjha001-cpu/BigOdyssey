@@ -9,3 +9,6 @@ next-env.d.ts
 
 # Claude Code
 .claude/
+
+# Python leftovers
+__pycache__/
