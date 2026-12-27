@@ -8,9 +8,9 @@ import { buildProgram, compileMessage, type NativeLanguage } from "./programs";
 const COMPILE_MS = 20_000;
 const RUN_MS = 5_000;
 
-/** The student's program may write only in its own temporary folder. No network, no home folder. */
+/** The student's program may write only in its own temporary folder. No network, no home folder, and none of this project's files. */
 function sandbox(folder: string, running: boolean) {
-  return `(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath "${folder}") (literal "/dev/null"))(deny file-read* (subpath "/Users"))${running ? "(deny process-fork)" : ""}`;
+  return `(version 1)(allow default)(deny network*)(deny file-write*)(allow file-write* (subpath "${folder}") (literal "/dev/null"))(deny file-read* (subpath "/Users") (subpath ${JSON.stringify(process.cwd())}))${running ? "(deny process-fork)" : ""}`;
 }
 
 type Ended = { code: number | null; late: boolean; stderr: string; missing: boolean };
