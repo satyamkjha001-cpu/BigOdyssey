@@ -1,3 +1,4 @@
+// Turns a failed test into advice.
 import type { TestResult } from "./types";
 
 const n = (x: number) => x.toLocaleString("en-US");

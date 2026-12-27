@@ -11,7 +11,7 @@ export function workerSource(code: string, task: Task): string {
 ;return typeof ${task.fn} === "function" ? ${task.fn} : null; })();
 const __post = self.postMessage.bind(self);
 for (const [index, test] of ${JSON.stringify(tests)}.entries()) {
-  const list = Array.isArray(test.list) ? test.list : Array.from({ length: test.list.n }, (_, i) => test.list.start + test.list.step * i);
+  const list = Array.isArray(test.list) ? test.list : Array.from({ length: test.list.n }, (_, i) => test.list.start + test.list.step * ((i + (test.list.turn || 0)) % test.list.n));
   const path = [];
   let steps = 0, slow = false;
   const stop = { slow: true };

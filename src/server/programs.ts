@@ -1,4 +1,4 @@
-import { sizeOf, type Task } from "../game/judge/types";
+import { sizeOf, type Task } from "@/game/judge/types";
 
 /**
  * Turns a student's function into a full program. The program reports to a results file, not to
@@ -10,7 +10,7 @@ export type NativeLanguage = "python" | "java" | "cpp";
 
 const spec = (task: Task) =>
   task.tests.map((t) => ({
-    list: Array.isArray(t.list) ? t.list : [], n: sizeOf(t.list), start: Array.isArray(t.list) ? 0 : t.list.start, step: Array.isArray(t.list) ? 0 : t.list.step,
+    list: Array.isArray(t.list) ? t.list : [], n: sizeOf(t.list), start: Array.isArray(t.list) ? 0 : t.list.start, step: Array.isArray(t.list) ? 0 : t.list.step, turn: Array.isArray(t.list) ? 0 : t.list.turn ?? 0,
     formula: !Array.isArray(t.list), target: t.target ?? null, expected: t.expected, limit: task.limit(sizeOf(t.list)),
   }));
 
@@ -31,7 +31,7 @@ class Row:
             self.slow = True
             raise Stop()
         self.steps += 1; self.path.append(k)
-        return t["start"] + t["step"] * k if t["formula"] else t["list"][k]
+        return t["start"] + t["step"] * ((k + t["turn"]) % t["n"]) if t["formula"] else t["list"][k]
     def __iter__(self):
         for i in range(self._t["n"]): yield self[i]
     def __contains__(self, x): return any(v == x for v in self)
@@ -86,10 +86,10 @@ function cpp(task: Task, code: string): Program {
 #include <vector>
 struct Stop {};
 class Row {
-  std::vector<int> list_; int n_, start_, step_, limit_; bool formula_;
+  std::vector<int> list_; int n_, start_, step_, turn_, limit_; bool formula_;
 public:
   int steps = 0; bool slow = false; std::vector<int> path;
-  Row(std::vector<int> list, int n, int start, int step, bool formula, int limit) : list_(list), n_(n), start_(start), step_(step), limit_(limit), formula_(formula) {}
+  Row(std::vector<int> list, int n, int start, int step, int turn, bool formula, int limit) : list_(list), n_(n), start_(start), step_(step), turn_(turn), limit_(limit), formula_(formula) {}
   Row(const Row&) = delete;
   int size() const { return n_; }
   int length() const { return n_; }
@@ -98,7 +98,7 @@ public:
     if (i < 0 || i >= n_) throw std::out_of_range("Index " + std::to_string(i) + " is outside this row of " + std::to_string(n_));
     if (steps >= limit_) { slow = true; throw Stop{}; }
     steps++; path.push_back((int)i);
-    return formula_ ? start_ + step_ * (int)i : list_[i];
+    return formula_ ? start_ + step_ * (((int)i + turn_) % n_) : list_[i];
   }
 };
 using namespace std;
@@ -107,12 +107,12 @@ ${code}
 #line 1 "main.cpp"
 int main() {
   std::ofstream out("results.txt");
-  struct Test { std::vector<int> list; int n, start, step; bool formula; int target; long long expected; int limit; };
-  std::vector<Test> tests = {${spec(task).map((t) => `{{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.formula},${t.target ?? 0},${t.expected},${t.limit}}`).join(",\n")}};
+  struct Test { std::vector<int> list; int n, start, step, turn; bool formula; int target; long long expected; int limit; };
+  std::vector<Test> tests = {${spec(task).map((t) => `{{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target ?? 0},${t.expected},${t.limit}}`).join(",\n")}};
   for (int i = 0; i < (int)tests.size(); i++) {
     Test& t = tests[i];
     out << "S\\t" << i << std::endl;
-    Row row(t.list, t.n, t.start, t.step, t.formula, t.limit);
+    Row row(t.list, t.n, t.start, t.step, t.turn, t.formula, t.limit);
     std::string kind = "ok", message; long long got = 0;
     try { got = ${task.fn}(row${task.params.length > 1 ? ", t.target" : ""}); }
     catch (Stop&) {}
@@ -133,29 +133,29 @@ int main() {
 function java(task: Task, code: string): Program {
   const row = `class Row {
   static class Stop extends Error { Stop() { super(null, null, false, false); } }
-  private final int[] list; private final int n, start, step, limit; private final boolean formula;
+  private final int[] list; private final int n, start, step, turn, limit; private final boolean formula;
   int steps = 0; boolean slow = false; final StringBuilder path = new StringBuilder();
-  Row(int[] list, int n, int start, int step, boolean formula, int limit) { this.list = list; this.n = n; this.start = start; this.step = step; this.formula = formula; this.limit = limit; }
+  Row(int[] list, int n, int start, int step, int turn, boolean formula, int limit) { this.list = list; this.n = n; this.start = start; this.step = step; this.turn = turn; this.formula = formula; this.limit = limit; }
   public int length() { return n; }
   public int size() { return n; }
   public int get(int i) {
     if (i < 0 || i >= n) throw new IndexOutOfBoundsException("Index " + i + " is outside this row of " + n);
     if (steps >= limit) { slow = true; throw new Stop(); }
     path.append(steps++ == 0 ? "" : ",").append(i);
-    return formula ? start + step * i : list[i];
+    return formula ? start + step * ((i + turn) % n) : list[i];
   }
 }
 `;
   const main = `import java.io.*;
 class Main {
-  record Test(int[] list, int n, int start, int step, boolean formula, int target, long expected, int limit) {}
+  record Test(int[] list, int n, int start, int step, int turn, boolean formula, int target, long expected, int limit) {}
   public static void main(String[] a) throws Exception {
     PrintWriter out = new PrintWriter(new FileWriter("results.txt"), true);
-    Test[] tests = {${spec(task).map((t) => `new Test(new int[]{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.formula},${t.target ?? 0},${t.expected}L,${t.limit})`).join(",\n")}};
+    Test[] tests = {${spec(task).map((t) => `new Test(new int[]{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target ?? 0},${t.expected}L,${t.limit})`).join(",\n")}};
     for (int i = 0; i < tests.length; i++) {
       Test t = tests[i];
       out.println("S\\t" + i);
-      Row row = new Row(t.list(), t.n(), t.start(), t.step(), t.formula(), t.limit());
+      Row row = new Row(t.list(), t.n(), t.start(), t.step(), t.turn(), t.formula(), t.limit());
       String kind = "ok", message = ""; long got = 0;
       try { got = Solution.${task.fn}(row${task.params.length > 1 ? ", t.target()" : ""}); }
       catch (Row.Stop e) {}
@@ -177,6 +177,7 @@ class Main {
   };
 }
 
+/** Wraps the player's function in a full program that counts every read. */
 export const buildProgram = (language: NativeLanguage, task: Task, code: string): Program => ({ python, java, cpp })[language](task, code);
 
 /** The first useful compiler message, in the editor's line numbers. */

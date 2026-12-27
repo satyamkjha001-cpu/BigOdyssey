@@ -1,3 +1,4 @@
+// Settings for Next.js, the framework that serves the game.
 import type { NextConfig } from "next";
 
 const config: NextConfig = {

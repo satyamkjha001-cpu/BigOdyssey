@@ -1,7 +1,9 @@
-import { findContent } from "@/game/world/missions";
+// POST /api/run: runs Python, Java or C++ from the code editor.
+import { findContent } from "@/content/missions";
 import { runNative } from "@/server/run-native";
 import type { NativeLanguage } from "@/server/programs";
 
+/** Starting programs needs full Node.js, not the lighter edge runtime. */
 export const runtime = "nodejs";
 const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 let running = 0;
@@ -19,7 +21,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const content = typeof body?.mission === "string" ? findContent(body.mission) : undefined;
-  const task = body?.stage === "boss" ? content?.boss.task : body?.stage === "code" ? content?.lesson?.task : undefined;
+  const task = body?.stage === "boss" ? content?.boss?.task : body?.stage === "code" ? (content?.lesson ?? content?.quest)?.task : undefined;
   if (!task || !["python", "java", "cpp"].includes(body.language) || typeof body.code !== "string" || body.code.length > 20_000) return no(400, "That code couldn't be sent.");
   if (running >= 3) return no(429, "Another run is still going. Try again in a moment.");
   running++;

@@ -1,3 +1,4 @@
+// Sends the player's code to the right place to run, and collects the results.
 import type { Language } from "./languages";
 import { workerSource } from "./worker-source";
 import { sizeOf, type RunResult, type Task, type TestResult } from "./types";
@@ -5,6 +6,7 @@ import { sizeOf, type RunResult, type Task, type TestResult } from "./types";
 type Done = { index: number; state: "done"; steps: number; path: number[]; slow: boolean; got: number | string; message?: string };
 type Message = { index: number; state: "start" } | Done | { state: "finished" };
 
+/** Turns what the worker reports for one test into a verdict. */
 export function toResult(task: Task, done: Done): TestResult {
   const test = task.tests[done.index];
   const size = sizeOf(test.list);

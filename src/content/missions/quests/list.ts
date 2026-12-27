@@ -1,0 +1,203 @@
+// The quests of Linked List Riverlands. A list reaches the code as next[i]: the stone after stone i, or -1 at the end.
+import { bag, chain, frame, grid, net, pile, row, tree, type Frame } from "@/game/lessons/frames";
+import { bug, order, pick } from "@/game/lessons/asks";
+import { code, quest } from "./make";
+import type { Mission } from "../types";
+
+const NEXT = "next[i] is the number of the stone after stone i, or -1 at the end. The path starts at stone 0.";
+
+export const LIST_QUESTS: Mission[] = [
+  quest("stepping-stones", "meadow", {
+    tale: ["The only way over the river is a path of stones. Each stone has an arrow to the next one and nothing else.", "The stones aren't in a row, and from the bank you can't tell how long the path is.", "Follow the arrows from the first stone and count the stones on the path.", "The ferryman must pack enough rope for the whole crossing. If it runs out midstream, the river takes him."],
+    idea: ["Walking a linked list", "Start at the head and follow each link until there is none.", "Use a list when you often add or remove at places you already hold, and rarely jump to a position.", "O(n) to reach or count, O(1) to follow one link", "O(1) to walk", "An array jumps to any index in O(1), but inserting in its middle moves everything after it. A list is the other way round."],
+    example: [
+      frame("Each node knows only its value and the next node. Start at the head.", [chain("Path", ["A", "B", "C", "D"], { now: [0], tags: { 0: "here" } })]),
+      frame("Follow the arrow from A. Count 2.", [chain("Path", ["A", "B", "C", "D"], { now: [1], good: [0], tags: { 1: "here" } })], ["Can you jump straight to D?", ["No, only C knows where D is", "Yes, D has index 3"], "A list has no index. You reach a node only through the one before it."]),
+      frame("Follow it again. Count 3.", [chain("Path", ["A", "B", "C", "D"], { now: [2], good: [0, 1], tags: { 2: "here" } })]),
+      frame("D has no next, so the walk ends with 4.", [chain("Path", ["A", "B", "C", "D"], { good: [0, 1, 2, 3], tags: { 3: "here" } })]),
+    ],
+    asks: [
+      pick("choice", "What do you need in order to reach every node of a list?", ["The head", "The tail", "The length"], "From the head, the links lead to all the others. A tail has no way back."),
+      bug("This should count the nodes. Which line is wrong?", "count = 0\nnode = head\nwhile node.next is not None:\n    count += 1\n    node = node.next\nreturn count", 3, "It stops on the last node without counting it, and crashes on an empty list. Loop while node is not None."),
+      pick("cost", "How long does it take to read the 500th node?", ["O(n): follow 499 links", "O(1): jump there", "O(log n): halve the list"], "There are no shortcuts, which is also why binary search doesn't suit lists."),
+    ],
+    task: code({
+      fn: "countStones", params: ["next"], gives: "count", title: "Measure the crossing", brief: `${NEXT} Return how many stones are on the path. Some stones in the river may not belong to it. If next is empty, return 0.`,
+      hints: ["Start with stone = 0 and count = 0.", "While stone isn't -1, add 1 and move to next[stone]."],
+      tests: [["Four stones", [2, 3, 1, -1], 4], ["Stray stones", [3, -1, 1, -1], 2], ["One stone", [-1], 1], ["No stones", [], 0], ["In order", [1, 2, 3, 4, 5, -1], 6]],
+      js: `function countStones(next) {
+  if (next.length === 0) return 0;
+  let stone = 0, count = 0;
+  while (stone !== -1) {
+    count++;
+    stone = next[stone];
+  }
+  return count;
+}`,
+      py: `def countStones(next):
+    if len(next) == 0:
+        return 0
+    stone = count = 0
+    while stone != -1:
+        count += 1
+        stone = next[stone]
+    return count`,
+    }),
+  }),
+  quest("new-bridge", "meadow", {
+    tale: ["Spring floods have opened a gap in the path, and the villagers have carved a new stone for it.", "Turn the wrong arrow first and everything beyond the gap drifts away, because nobody else knows where it is.", "Add and remove stones without ever losing the rest of the path.", "Last year the ferryman made this mistake, and three villages were cut off until autumn."],
+    idea: ["Inserting and deleting by links", "To insert, point the new node at what follows, then point the previous node at the new one. To delete, point past it.", "Use it when you already hold the node before the place you want to change.", "O(1) for the change, O(n) to find the place", "O(1)", "An array has to shift every later element, which is O(n). But it finds the place at once by index."],
+    example: [
+      frame("Put X between B and C.", [chain("Path", ["A", "B", "C", "D"], { now: [1] }), bag("New", ["X"], { hold: [0] })]),
+      frame("Two arrows have to be set.", [chain("Path", ["A", "B", "C", "D"], { now: [1, 2] }), bag("New", ["X"], { hold: [0] })], ["Which one goes first?", ["X points to C", "B points to X"], "B holds the only arrow to C. If B lets go first, C and D are lost."]),
+      frame("X now points to C. Nothing is lost, and B still points to C too.", [chain("From X", ["X", "C", "D"], { hold: [0] }), chain("From A", ["A", "B", "C", "D"])]),
+      frame("Then B points to X.", [chain("Path", ["A", "B", "X", "C", "D"], { good: [2] })]),
+      frame("To delete X, B simply points to C again.", [chain("Path", ["A", "B", "C", "D"], { good: [1, 2] })]),
+    ],
+    asks: [
+      order("Insert a node after prev, in the right order.", ["Create the new node", "Set new.next to prev.next", "Set prev.next to new"], "Save the way forward before you let go of it."),
+      pick("fill", "Which line deletes the node right after prev?", ["prev.next = prev.next.next", "prev = prev.next", "prev.next = None"], "It points past the deleted node. The other two move the pointer, or cut off the rest."),
+      pick("predict", "What does this print?", ["A C", "A B C", "A B"], "a's link now skips b.", "class Node:\n    def __init__(self, v, next=None):\n        self.v, self.next = v, next\nc = Node('C')\nb = Node('B', c)\na = Node('A', b)\na.next = a.next.next\nprint(a.v, a.next.v)"),
+      pick("world", "Which job suits a linked list?", ["A playlist where songs are often dropped in after the current one", "A table that you read by row number", "A sorted list for binary search"], "You already hold the current song, so adding after it is O(1). The other two need to jump by index."),
+    ],
+  }),
+  quest("river-reversed", "meadow", {
+    tale: ["A dam has burst upstream and the river now flows the other way. Every arrow points against the current.", "Stones can't be moved, and once you turn an arrow you can't see the old way any more.", "Work out where a stone's arrow points after the whole path is reversed.", "Boats follow the arrows blindly. Until all of them are turned, each boat drifts towards the falls."],
+    idea: ["Reversing with three pointers", "Walk along the list. For each node, save its next, turn its link backwards, and step forward.", "Use it to read a list backwards without extra memory, or as part of bigger list problems.", "O(n): one pass", "O(1): three pointers", "Copying the values to an array and back is easier, but takes O(n) memory. Recursion is short, but also uses O(n) on the call stack."],
+    example: [
+      frame("prev starts at nothing, and node at the head.", [chain("Still to turn", ["A", "B", "C"], { now: [0], tags: { 0: "node" } }), chain("Turned", [])]),
+      frame("Save A's next, which is B, and point A at prev.", [chain("Still to turn", ["B", "C"], { hold: [0], tags: { 0: "saved" } }), chain("Turned", ["A"], { good: [0], tags: { 0: "prev" } })], ["Why was B saved first?", ["A's arrow was the only way to B", "B is the new head"], "Once A points backwards, nothing else leads to B."]),
+      frame("Do the same with B. It points to A.", [chain("Still to turn", ["C"], { now: [0], tags: { 0: "node" } }), chain("Turned", ["B", "A"], { good: [0, 1], tags: { 0: "prev" } })]),
+      frame("And with C. Nothing is left, so prev is the new head.", [chain("Still to turn", []), chain("Turned", ["C", "B", "A"], { good: [0, 1, 2], tags: { 0: "head" } })]),
+    ],
+    asks: [
+      order("Put one round of the reversal in order.", ["Save node.next", "Point node.next at prev", "Move prev to node", "Move node to the saved one"], "Save, turn, then move both pointers along."),
+      pick("choice", "The loop has ended. What do you return as the new head?", ["prev", "node", "The old head"], "node has run off the end. prev is the last node that was turned."),
+      bug("After this, the list has a single node. Which line is wrong?", "prev, node = None, head\nwhile node:\n    node.next = prev\n    after = node.next\n    prev = node\n    node = after\nreturn prev", 3, "The link is turned before the old one is saved, so after becomes prev. Lines 3 and 4 have to change places."),
+    ],
+    task: code({
+      fn: "arrowAfter", params: ["next", "target"], title: "Turn the arrows", brief: `${NEXT} Every stone is on the path. Reverse the path and return where stone target points afterwards, or -1 if it is the new end.`,
+      hints: ["Copy next into a list that you can change.", "Walk with prev = -1 and node = 0: save the old next, write prev, then move on."],
+      tests: [["Middle stone", [2, 3, 1, -1], 2, 1], ["The old head", [2, 3, 1, -1], -1, 0], ["The new head", [2, 3, 1, -1], 1, 3], ["One stone", [-1], -1, 0], ["In order", [1, 2, 3, 4, 5, -1], 3, 4]],
+      js: `function arrowAfter(next, target) {
+  const links = [...next];
+  let prev = -1, node = 0;
+  while (node !== -1) {
+    const after = links[node];
+    links[node] = prev;
+    prev = node;
+    node = after;
+  }
+  return links[target];
+}`,
+      py: `def arrowAfter(next, target):
+    links = list(next)
+    prev, node = -1, 0
+    while node != -1:
+        after = links[node]
+        links[node] = prev
+        prev, node = node, after
+    return links[target]`,
+    }),
+  }),
+  quest("whirlpool", "meadow", {
+    tale: ["Travellers set out over the stones last week and were seen passing the same rock again and again.", "Somewhere an arrow points back to an earlier stone. Walking on would never end.", "Find out whether a path contains a loop, without marking any stones.", "Nobody leaves the whirlpool alone. A warning sign has to go up before the pilgrims arrive tomorrow."],
+    idea: ["Slow and fast pointers", "Send two walkers: one takes one step at a time, the other two. If there is a loop, the fast one catches the slow one.", "Use it to detect a loop, or to find the middle of a list in one pass.", "O(n)", "O(1)", "Remembering every visited node in a set is O(n) time too and easier to see, but needs O(n) memory."],
+    example: (() => {
+      const next = [1, 2, 3, 4, 2], places: Record<string, [number, number]> = { "0": [8, 28], "1": [30, 28], "2": [52, 28], "3": [80, 10], "4": [80, 46] };
+      const roads = next.map((b, a): [string, string] => [String(a), String(b)]);
+      const draw = (s: number, f: number, met = false) => net(places, roads, { way: true, [met ? "good" : "now"]: [String(f)], hold: [String(s)], tags: s === f ? { [s]: "both" } : { [s]: "slow", [f]: "fast" } });
+      return [
+        frame("Stone 4 points back to 2. Both walkers start at 0.", [draw(0, 0)]),
+        frame("Slow takes one step, fast takes two.", [draw(1, 2)]),
+        frame("Again: slow is at 2, fast at 4.", [draw(2, 4)], ["What happens if there is a loop?", ["Fast must catch slow", "Fast falls off the end"], "Inside a loop, fast gets one stone closer with every round, so it can't jump past forever."]),
+        frame("Slow moves to 3. Fast goes 4, 2, 3. They meet, so there is a loop.", [draw(3, 3, true)]),
+      ];
+    })(),
+    asks: [
+      pick("choice", "The path has no loop. How does the search end?", ["Fast reaches the end", "Slow meets fast", "Slow returns to the head"], "The fast walker runs out of stones first."),
+      pick("fill", "Which condition keeps fast from stepping off the path?", ["while fast and fast.next:", "while slow:", "while fast:"], "Fast takes two steps, so both the node and its next must exist.", "slow = fast = head\n________\n    slow = slow.next\n    fast = fast.next.next\n    if slow is fast:\n        return True\nreturn False"),
+      pick("world", "How do you find the middle of a list in one pass?", ["When fast reaches the end, slow is in the middle", "Count the nodes twice", "Follow fast only"], "Slow has gone half as far."),
+    ],
+    task: code({
+      fn: "hasLoop", params: ["next"], gives: "count", title: "Warn the pilgrims", brief: `${NEXT} Return 1 if the path runs into a loop, or 0 if it ends.`,
+      hints: ["Move slow by one link and fast by two.", "Before the second step, check that fast isn't already -1."], limit: (size) => Math.max(20, size * 6),
+      tests: [["Back to stone 2", [1, 2, 3, 4, 2], 1], ["It ends", [1, 2, 3, -1], 0], ["One stone, pointing at itself", [0], 1], ["One stone", [-1], 0], ["A loop off the path", [1, -1, 3, 2], 0]],
+      js: `function hasLoop(next) {
+  let slow = 0, fast = 0;
+  while (true) {
+    fast = next[fast];
+    if (fast === -1) return 0;
+    fast = next[fast];
+    if (fast === -1) return 0;
+    slow = next[slow];
+    if (slow === fast) return 1;
+  }
+}`,
+      py: `def hasLoop(next):
+    slow = fast = 0
+    while True:
+        for _ in range(2):
+            fast = next[fast]
+            if fast == -1:
+                return 0
+        slow = next[slow]
+        if slow == fast:
+            return 1`,
+    }),
+  }),
+  quest("loop-mouth", "meadow", {
+    tale: ["The whirlpool is real. Now the villagers want to close it by turning a single arrow.", "They need the exact stone where the loop begins, and your two walkers may meet anywhere inside it.", "Find the first stone of the loop.", "Cut the wrong arrow and the river breaks in two, with half the villages on the far side."],
+    idea: ["Floyd's second walk", "After the walkers meet, start a new one at the head. Move both one step at a time: they meet at the mouth of the loop.", "Use it when you need the entrance to a loop, or a repeated value in a chain of jumps.", "O(n)", "O(1)", "A set of visited nodes finds the mouth directly: it's the first node seen twice. That is simpler, but costs O(n) memory."],
+    example: (() => {
+      const next = [1, 2, 3, 4, 2], places: Record<string, [number, number]> = { "0": [8, 28], "1": [30, 28], "2": [52, 28], "3": [80, 10], "4": [80, 46] };
+      const roads = next.map((b, a): [string, string] => [String(a), String(b)]);
+      return [
+        frame("Slow and fast have met at stone 3, inside the loop.", [net(places, roads, { way: true, now: ["3"], tags: { "3": "met" } })]),
+        frame("Put one walker back at the head. Leave the other where they met.", [net(places, roads, { way: true, now: ["3"], hold: ["0"], tags: { "3": "one", "0": "two" } })]),
+        frame("Both take one step at a time.", [net(places, roads, { way: true, now: ["4"], hold: ["1"], tags: { "4": "one", "1": "two" } })], ["Where will they meet?", ["At stone 2, the mouth", "At stone 3 again", "Never"], "The way from the head to the mouth is as long as from the meeting point to the mouth, going round the loop."]),
+        frame("They meet at 2. That's where the loop begins.", [net(places, roads, { way: true, good: ["2"] })]),
+      ];
+    })(),
+    asks: [
+      order("Put the whole search in order.", ["Move slow by one and fast by two until they meet", "Send one walker back to the head", "Move both by one step at a time", "Return the stone where they meet again"], "First prove there's a loop, then use the meeting point to find its mouth."),
+      pick("choice", "Slow has taken 6 steps when they first meet. How many has fast taken?", ["12", "6", "18"], "Fast always takes twice as many. The extra 6 are full rounds of the loop, which is why the second walk works."),
+      pick("faster", "A version with a set runs out of memory on a billion nodes. What do you change?", ["Use the two walkers, which need O(1) memory", "Use a bigger set", "Sort the nodes"], "Both take O(n) time, but the walkers remember only two positions."),
+    ],
+    task: code({
+      fn: "loopStart", params: ["next"], title: "Find the mouth", brief: `${NEXT} Return the first stone of the loop, or -1 if the path ends.`,
+      hints: ["First let slow and fast meet, as in the last level. Return -1 if fast reaches the end.", "Then set slow to 0 and move both by one link until they are equal."], limit: (size) => Math.max(30, size * 8),
+      tests: [["Back to stone 2", [1, 2, 3, 4, 2], 2], ["The whole path is a loop", [1, 2, 0], 0], ["It ends", [1, 2, -1], -1], ["The last stone points at itself", [1, 2, 2], 2], ["Mixed order", [3, 4, 1, 2, 2], 2]],
+      js: `function loopStart(next) {
+  let slow = 0, fast = 0;
+  do {
+    fast = next[fast];
+    if (fast === -1) return -1;
+    fast = next[fast];
+    if (fast === -1) return -1;
+    slow = next[slow];
+  } while (slow !== fast);
+  slow = 0;
+  while (slow !== fast) {
+    slow = next[slow];
+    fast = next[fast];
+  }
+  return slow;
+}`,
+      py: `def loopStart(next):
+    slow = fast = 0
+    while True:
+        for _ in range(2):
+            fast = next[fast]
+            if fast == -1:
+                return -1
+        slow = next[slow]
+        if slow == fast:
+            break
+    slow = 0
+    while slow != fast:
+        slow, fast = next[slow], next[fast]
+    return slow`,
+    }),
+  }),
+];

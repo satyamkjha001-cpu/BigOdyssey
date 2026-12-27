@@ -1,7 +1,10 @@
+// The four languages and the code each one starts with.
 import type { Task } from "./types";
 
+/** In the order the menu shows them. */
 export const LANGUAGES = ["python", "java", "cpp", "javascript"] as const;
 export type Language = (typeof LANGUAGES)[number];
+/** The names people read. */
 export const LANGUAGE_NAMES: Record<Language, string> = { python: "Python", java: "Java", cpp: "C++", javascript: "JavaScript" };
 
 /** How to read the row in each language. Java can't use square brackets on it. */
@@ -31,6 +34,7 @@ const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
   },
 };
 
+/** The code a player starts from: a special starter if there is one, otherwise an empty function. */
 export function starterFor(task: Task, language: Language): string {
   if (language === "javascript") return task.starter;
   const special = SPECIAL[task.fn]?.[language];

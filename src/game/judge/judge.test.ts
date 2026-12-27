@@ -1,6 +1,7 @@
+// The judge accepts good answers and catches wrong, slow and endless ones.
 import { describe, expect, it } from "vitest";
-import { MISSIONS } from "../world/missions";
-import { filled } from "../world/filled";
+import { MISSIONS } from "@/content/missions";
+import { filled } from "@/game/lessons/filled";
 import { explain } from "./explain";
 import { toResult } from "./run";
 import type { Task, TestResult } from "./types";
@@ -13,7 +14,7 @@ function judge(code: string, task: Task): TestResult[] {
   new Function("self", workerSource(code, task))(self);
   return out;
 }
-const tasks = MISSIONS.flatMap((x) => [x.lesson?.task, x.boss.task]).filter((t): t is Task => !!t);
+const tasks = MISSIONS.flatMap((x) => [x.lesson?.task, x.quest?.task, x.boss?.task]).filter((t): t is Task => !!t);
 const task = (fn: string) => tasks.find((t) => t.fn === fn)!;
 const firstFail = (code: string, t: Task) => judge(code, t).find((r) => r.verdict !== "pass");
 

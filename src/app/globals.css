@@ -4,65 +4,126 @@
 @custom-variant short (@media (max-height: 500px) and (min-width: 560px));
 
 @theme inline {
-  --font-title: var(--font-title-face), Rockwell, serif;
+  --font-title: var(--font-title-face), monospace;
+  --radius-*: initial; /* Square corners everywhere, like the pixels. */
   --font-body: var(--font-body-face), Rockwell, serif;
-  --color-sea: #2f6468;
-  --color-wood: #2a1a10;
+  --color-sea: #172033;
+  --color-ocean: #1a5785;
+  --color-night: #172033;
+  --color-wood: #172033;
   --color-sand: #dcb878;
   --color-pale: #f5e6c0;
-  --color-ink: #33200f;
-  --color-nile: #4a2d18;
+  --color-ink: #241c2c;
+  --color-nile: #26344f;
   --color-ember: #a62c1a;
 }
 
 html, body { height: 100%; }
-body { background: #f5e6c0; color: #33200f; font: 500 17px/1.45 var(--font-body-face), Rockwell, serif; font-variant-numeric: lining-nums; }
+body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-face), Rockwell, serif; font-variant-numeric: lining-nums; }
 
 @layer components {
+  /* A chunky game button: dark edge, light top, and a shadow that closes when pressed. */
   .btn {
-    min-height: 48px; padding: 8px 20px; border-radius: 10px; font-weight: 700; cursor: pointer;
-    background: #4a2d18; color: #fff; box-shadow: 0 4px 0 #2b1a0e; transition: transform .1s, box-shadow .1s;
+    min-height: 48px; padding: 6px 20px; font-weight: 700; cursor: pointer; border: 3px solid #0b1220;
+    background: #34486e; color: #fff; box-shadow: inset 0 3px 0 #ffffff38, 0 4px 0 #0b1220; transition: transform .1s, box-shadow .1s;
   }
   /* Safari ignores height on its own menus, so the arrow is drawn here instead. */
   .menu {
-    appearance: none; min-height: 44px; padding: 0 36px 0 12px; border-radius: 8px; border: 2px solid #4a2d18; cursor: pointer;
-    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234a2d18' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 12px;
+    appearance: none; min-height: 44px; padding: 0 36px 0 12px; border: 3px solid #26344f; cursor: pointer;
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2326344f' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center / 12px;
   }
   .btn:hover { filter: brightness(1.12); }
-  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2b1a0e; }
-  .btn-go { background: #a62c1a; box-shadow: 0 4px 0 #6a180c; }
-  .btn-go:active { box-shadow: 0 1px 0 #6a180c; }
-  .btn-plain { background: #f5e6c0; color: #33200f; box-shadow: 0 4px 0 #a9803f; }
-  .btn-plain:active { box-shadow: 0 1px 0 #a9803f; }
+  .btn:active { transform: translateY(3px); box-shadow: inset 0 3px 0 #ffffff38, 0 1px 0 #0b1220; }
+  .btn-go { background: #c0392b; }
+  .btn-plain { background: #fff3d2; color: #241c2c; }
 }
-:focus-visible { outline: 3px solid #4a2d18; outline-offset: 3px; }
+:focus-visible { outline: 3px solid #26344f; outline-offset: 3px; }
 
 /* The slider lies over the map of all 1,000 tombs. */
 .map-slider { appearance: none; background: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.map-slider::-webkit-slider-thumb { appearance: none; width: 14px; height: 52px; border-radius: 7px; background: #a62c1a; border: 3px solid #fff; }
-.map-slider::-moz-range-thumb { width: 8px; height: 46px; border-radius: 7px; background: #a62c1a; border: 3px solid #fff; }
+.map-slider::-webkit-slider-thumb { appearance: none; width: 14px; height: 52px; background: #a62c1a; border: 3px solid #fff; }
+.map-slider::-moz-range-thumb { width: 8px; height: 46px; background: #a62c1a; border: 3px solid #fff; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 
-/* Titles use one heavy weight everywhere. */
-.font-title { font-weight: 800; }
+/* The pixel lettering has a single weight. */
+.font-title { font-weight: 400; }
 
-/* The treasure map. Places are set in percent of the drawing and sized by its width. */
-.chart { position: relative; container-type: inline-size; aspect-ratio: 750 / 3130; max-width: 640px; margin-inline: auto; box-shadow: 0 18px 50px #0009; }
-.chart .place { position: absolute; left: var(--tx); top: var(--ty); width: 42cqw; transform: translate(-50%, -50%); }
-.chart .icon { width: 30cqw; margin-inline: auto; }
-.chart-title { position: absolute; left: 50%; top: 2.1%; width: 60cqw; transform: translateX(-50%); }
-.ink-label { text-shadow: 0 0 3px #f7ebc8, 0 0 3px #f7ebc8, 0 0 6px #f7ebc8, 0 0 9px #f7ebc8, 0 0 12px #f7ebc8; }
-.wide-only { display: none; }
-@media (min-width: 64rem) {
-  .chart { aspect-ratio: 1400 / 1180; max-width: 1400px; }
-  .chart .place { left: var(--wx); top: var(--wy); width: 17.5cqw; }
-  .chart .icon { width: 10.5cqw; }
-  .chart-title { left: 45%; top: 4.3%; width: 42cqw; }
-  .wide-only { display: block; }
-  .tall-only { display: none; }
+/* ---- The world map ---- */
+/* Keeps enlarged pixel art crisp instead of blurry. */
+.pixels { image-rendering: pixelated; }
+/* The page is exactly one screen tall: a top bar, and the map in all the space that is left. */
+.world-page { display: flex; flex-direction: column; height: 100dvh; }
+.world-view { container-type: size; position: relative; flex: 1; min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--color-ocean); }
+/* The largest map that fits: as wide as the space, unless its height would then spill over. */
+.world { --ratio: 300 / 460; position: relative; container-type: inline-size; width: min(100cqw, 100cqh * var(--ratio)); aspect-ratio: var(--ratio); }
+/* The drawing melts into the sea around it, so no frame shows. */
+.sea-edge { mask-image: linear-gradient(90deg, #0000, #000 3%, #000 97%, #0000), linear-gradient(#0000, #000 3%, #000 98%, #0000); mask-composite: intersect; }
+/* A place hangs from the foot of its landmark: the landmark above that point, the name below it. */
+.place { position: absolute; left: var(--tx); top: var(--ty); width: 31cqw; transform: translate(-50%, -14cqw); }
+.landmark { position: relative; display: block; width: 25cqw; height: 14.6cqw; border-radius: 50%; }
+.group:hover .landmark, .landmark-on { background: radial-gradient(closest-side, #ffe79a66, #ffe79a00); }
+/* Name tags: a number to show the order, then the name. */
+.plate { display: inline-flex; align-items: stretch; max-width: 100%; background: #121a2ce0; border: 2px solid #0b1220; color: #fff; font-size: clamp(11px, 3.2cqw, 18px); font-weight: 700; line-height: 1.15; box-shadow: 0 2px 5px #0007; }
+.plate > span:not(.plate-number) { padding: .22em .5em .28em; }
+.plate-number { display: grid; place-items: center; min-width: 1.6em; padding: 0 .2em; background: #34486e; }
+.plate-number svg { width: .75em; height: .85em; }
+.group:hover .plate, .landmark-on + .plate { border-color: #ffd76a; }
+.plate-locked { color: #dbe1ec; background: #121a2cb8; }
+.plate-locked .plate-number { background: #0b1220; }
+.plate-won .plate-number { background: #3f8a3a; }
+.plate-next { background: #a62c1a; border-color: #ffd76a; }
+.plate-next .plate-number { background: #ffd76a; color: #241c2c; }
+.plate-name { display: none; }
+/* "You are here": the hero's face on a map pin. */
+.pin { position: absolute; left: 50%; bottom: 52%; width: 10cqw; aspect-ratio: 1; margin-left: -5cqw; animation: hover-pin 1.6s ease-in-out infinite; filter: drop-shadow(0 .5cqw .4cqw #0008); }
+.pin::after { content: ""; position: absolute; left: 50%; bottom: -26%; width: 34%; aspect-ratio: 1; margin-left: -17%; background: #ffd76a; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.pin-face { position: absolute; inset: 0; overflow: hidden; border: max(2px, .5cqw) solid #ffd76a; border-radius: 50%; background: #2c4f86; }
+.map-hero { position: absolute; left: 50%; top: -2%; height: 165%; transform: translateX(-50%); }
+@keyframes hover-pin { 50% { transform: translateY(-14%); } }
+/* Clouds sail slowly over the land. */
+.cloud { position: absolute; width: 26%; aspect-ratio: 2.1; background: url(/art/map/cloud.webp) center / 100% 100%; pointer-events: none; opacity: .8; animation: sail 150s linear infinite; }
+.cloud-0 { top: 1%; animation-delay: -20s; }
+.cloud-1 { top: 38%; width: 19%; animation-duration: 190s; animation-delay: -120s; }
+.cloud-2 { top: 80%; width: 22%; animation-duration: 170s; animation-delay: -70s; }
+@keyframes sail { from { left: -28%; } to { left: 104%; } }
+/* The card about one land. On a phone it takes the half of the screen the land is not in. */
+.land-card { position: absolute; z-index: 30; left: 8px; right: 8px; display: flex; flex-direction: column; max-height: min(60cqh, 440px); background: #172033f7; border: 3px solid #e3b04b; box-shadow: 0 6px 24px #0009; animation: unroll .22s ease-out; }
+.card-bottom { bottom: 8px; }
+.card-top { top: 8px; }
+@media (orientation: landscape) {
+  .world { --ratio: 800 / 448; }
+  .place { left: var(--wx); top: var(--wy); width: 19cqw; transform: translate(-50%, -5.6cqw); }
+  .landmark { width: 10cqw; height: 6cqw; }
+  .plate { font-size: clamp(13px, 1.12cqw, 19px); }
+  .plate-name { display: inline; white-space: nowrap; }
+  .plate { max-width: none; }
+  .plate-topic { display: none; }
+  .pin { width: 4.6cqw; margin-left: -2.3cqw; bottom: 92%; }
+  .pin-face { border-width: max(2px, .22cqw); }
+  .land-card { top: auto; bottom: 14px; width: min(360px, 46cqw); max-height: calc(100cqh - 28px); }
+  .card-left { left: 14px; right: auto; }
+  .card-right { left: auto; right: 14px; }
 }
+/* A phone held sideways is too short for sixteen readable names, so there the map scrolls. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .world-page { height: auto; min-height: 100dvh; }
+  .world-view { container-type: inline-size; }
+  .world { width: 100cqw; }
+  .plate-name { display: none; }
+  .plate-topic { display: inline; white-space: nowrap; }
+  .plate { font-size: 12px; }
+  .land-card { position: fixed; bottom: 8px; max-height: calc(100dvh - 16px); }
+}
+/* Two standing pictures take turns, so the hero seems to breathe. */
+.breathe { animation: breathe 1.1s steps(1) infinite; }
+@keyframes breathe { 50% { transform: translateX(-48px); } }
 
+.pixel-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 4px 16px; background: #a62c1a; border: 3px solid #ffd76a; color: #fff; font-weight: 700; cursor: pointer; }
+.pixel-btn:hover { filter: brightness(1.15); }
+.world-page :focus-visible, dialog :focus-visible { outline-color: #ffd76a; }
+
+/* ---- Land pages ---- */
 @keyframes drift { to { transform: translate(var(--dx), var(--dy)); } }
 .mote { animation: drift var(--time) linear infinite; animation-delay: var(--wait); }
 @keyframes unroll { from { opacity: 0; transform: translateY(8px); } }
@@ -72,3 +133,195 @@ body { background: #f5e6c0; color: #33200f; font: 500 17px/1.45 var(--font-body-
 .btn:disabled { opacity: .55; cursor: default; filter: none; }
 @keyframes boss-hit { 20% { transform: translateX(14px) rotate(7deg); } 50% { transform: translateX(-9px) rotate(-5deg); } }
 .boss-hit { animation: boss-hit .45s ease-out; }
+
+/* ---- The full-screen show of the player's code ---- */
+.show { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: clip; color: var(--color-ink); }
+.show[open] { display: flex; flex-direction: column; }
+/* The same layers as the walking world: ground, near scenery, far hills, sky. */
+.show-meadow { --art: url(/art/worlds/realm-meadow-ground.webp), url(/art/worlds/realm-meadow-mid.webp), url(/art/worlds/realm-meadow-far.webp), url(/art/worlds/realm-meadow-sky.webp); }
+.show-desert { --art: url(/art/worlds/realm-desert-ground.webp), url(/art/worlds/realm-desert-mid.webp), url(/art/worlds/realm-desert-far.webp), url(/art/worlds/realm-desert-sky.webp); }
+.show { --land: clamp(84px, 17dvh, 150px); background-color: #4fa3d1; background-image: var(--art); background-repeat: repeat-x; image-rendering: pixelated;
+  background-size: auto var(--land), auto calc(var(--land) * 2.4), auto calc(var(--land) * 2.4), max(100vw, 178dvh) 100%; background-position: 50% 100%, 50% calc(100% - var(--land) * .8), 30% calc(100% - var(--land) * 1), 50% 0; }
+/* The boxes stand on the ground. Their size follows the screen and how many there are. */
+.show-row { --box: min(calc(94vw / var(--boxes)), 19dvh, 124px); position: absolute; left: 50%; bottom: calc(var(--land) * .84); width: calc(var(--box) * var(--boxes)); transform: translateX(-50%); }
+.show-row-long { width: min(94vw, 1240px); --box: clamp(52px, 12dvh, 92px); }
+.show-box { position: relative; width: var(--box); aspect-ratio: 30 / 34; background-size: 100% 100%; }
+.show-box span { position: absolute; inset: 21% 14% 27%; display: grid; place-items: center; font: 400 calc(var(--box) * .42)/1 var(--font-title-face), monospace; }
+.show-box b { position: absolute; inset: auto 0 5%; text-align: center; font-size: clamp(11px, calc(var(--box) * .2), 20px); line-height: 1; color: #0b1220; }
+.show-now { filter: brightness(1.22); }
+.show-prize { filter: drop-shadow(0 0 12px #ffe27a) brightness(1.25); }
+.show-wall { position: relative; height: var(--box); background-size: auto 100%; background-repeat: repeat-x; box-shadow: inset 0 0 0 200px #0b122066; border-top: 4px solid #fff3; }
+.show-wall i { position: absolute; bottom: 0; width: 4px; height: 100%; margin-left: -2px; background: linear-gradient(#ffe27a, #ff5a2a); }
+.show-wall span { position: absolute; bottom: 6px; margin: 0 8px; padding: 2px 8px; background: #172033; color: #fff; font-weight: 700; font-size: 15px; }
+.show-hero { position: absolute; bottom: calc(var(--box) * 34 / 30 - 3px); width: max-content; display: flex; flex-direction: column; align-items: center; }
+.show-hero svg { height: clamp(76px, 21dvh, 180px); }
+.show-bubble { margin-bottom: 4px; padding: 3px 12px; background: #fff; border: 3px solid #0b1220; font-weight: 600; white-space: nowrap; }
+.show-chest { position: absolute; bottom: calc(var(--box) * 34 / 30 - 3px); height: clamp(48px, 12dvh, 100px); transform: translateX(-50%); animation: chest-up .5s cubic-bezier(.3, 1.7, .5, 1); }
+/* The long wall is exactly one box high. */
+.show-row-long .show-hero, .show-row-long .show-chest { bottom: var(--box); }
+@keyframes chest-up { from { transform: translate(-50%, 60%) scale(.3); opacity: 0; } }
+.show-sand { position: absolute; inset: auto 0 0; z-index: 12; background: linear-gradient(#fff0bd 0 6px, #f0cf86 6px 18px, #dcb878 18px); }
+/* Endings lie over everything. */
+.ending { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; overflow: hidden; animation: ending-in .3s ease-out; }
+@keyframes ending-in { from { opacity: 0; } }
+.rays { position: absolute; left: 50%; top: 42%; width: 220vmax; aspect-ratio: 1; margin: -110vmax; background: repeating-conic-gradient(#ffd76a55 0 9deg, #ffd76a00 9deg 18deg); mask-image: radial-gradient(closest-side, #000, #0000 62%); animation: turn 60s linear infinite; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.pop { animation: pop .5s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.confetti { position: absolute; inset: 0; pointer-events: none; }
+.confetti i { position: absolute; top: -20px; width: var(--size); height: var(--size); animation: confetti var(--fall) var(--wait) linear infinite backwards; }
+@keyframes confetti { from { transform: translate(0, 0) rotate(0); } to { transform: translate(var(--sway), 108dvh) rotate(720deg); } }
+.coin { position: absolute; left: 50%; top: 40%; width: 14px; height: 14px; margin-left: -7px; background: #ffcf45; border: 3px solid #df9327; animation: coin 1.5s var(--wait) cubic-bezier(.2, .7, .5, 1) infinite backwards; }
+@keyframes coin { 0% { transform: translate(0, 0) scale(.4); opacity: 0; } 12% { opacity: 1; } 55% { transform: translate(calc(var(--x) * .7), var(--y)); } 100% { transform: translate(var(--x), 120px); opacity: 0; } }
+.chest-shut { animation: chest-shut .7s steps(1) forwards; }
+@keyframes chest-shut { 0% { visibility: visible; transform: none; } 30% { transform: rotate(-4deg); } 60% { transform: rotate(4deg); } 99%, 100% { visibility: hidden; } }
+.chest-open { animation: chest-open .7s steps(1); }
+@keyframes chest-open { from { visibility: hidden; } 99% { visibility: hidden; } }
+.cheer-hero { animation: cheer .7s ease-in-out infinite alternate; }
+@keyframes cheer { to { translate: 0 -16%; } }
+.boss-falls { animation: boss-falls 1.1s .3s ease-in both; transform-origin: 80% 100%; }
+@keyframes boss-falls { to { transform: rotate(82deg) translateY(12%); filter: grayscale(1); opacity: .75; } }
+.stumble { animation: boss-hit .5s ease-out 2; }
+/* Without motion: straight to the open chest, and no confetti. */
+@media (prefers-reduced-motion: reduce) { .confetti, .coin, .chest-shut { display: none; } .boss-falls { transform: rotate(82deg); filter: grayscale(1); } }
+
+/* ---- Pip the guide, and arriving in a land ---- */
+/* clip, not hidden: a hidden overflow can still be scrolled when a button inside takes the focus. */
+.guide { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: clip; background: none; color: var(--color-ink); }
+.guide::backdrop { background: #0b122099; }
+.guide-panel { position: absolute; inset: auto 0 0; z-index: 2; max-height: 80dvh; overflow-y: auto; padding: 16px 16px 18px; background: var(--color-pale); border-top: 4px solid #e3b04b; animation: rise .35s cubic-bezier(.2, .9, .3, 1) both; }
+.guide-late { animation-delay: 1.1s; }
+@keyframes rise { from { transform: translateY(105%); } }
+.pip-in { animation: pip-in .45s ease-out; }
+@keyframes pip-in { from { transform: translateY(-14%); } }
+/* The screen opens like an eye: a growing hole in a dark sheet. */
+.iris { position: absolute; left: 50%; top: 45%; width: 250vmax; height: 250vmax; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 250vmax #0b1220; animation: iris 1.2s cubic-bezier(.6, 0, .3, 1); }
+@keyframes iris { from { width: 0; height: 0; } }
+.arrival-name { text-shadow: 0 4px 0 #0b1220, 0 0 18px #0b1220; animation: pop .55s .5s cubic-bezier(.3, 1.8, .5, 1) backwards; }
+/* A land comes closer, the clouds slide away, and its name appears. */
+.land-in { animation: land-in 3.2s cubic-bezier(.2, .6, .2, 1); transform-origin: 40% 80%; }
+@keyframes land-in { from { transform: scale(1.7); } }
+.veil { position: absolute; top: -10%; width: 90%; height: 120%; background: url(/art/map/cloud.webp) center / 100% 100%; pointer-events: none; visibility: hidden; animation: veil 2.2s ease-in; }
+.veil-left { left: -10%; --go: -110%; }
+.veil-right { right: -10%; --go: 110%; }
+@keyframes veil { from { visibility: visible; transform: scale(1.5); } to { visibility: visible; transform: translateX(var(--go)) scale(1.5); } }
+.arrival-title { animation: pop .6s 1s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.walk-in { animation: walk-in 2.6s .4s linear backwards; }
+@keyframes walk-in { from { transform: translateX(-150px); } }
+.fly-in { animation: fly-in 2.8s .6s ease-out backwards; }
+@keyframes fly-in { from { transform: translate(-200px, -110px); } 60% { transform: translate(24px, -34px); } }
+/* Pip's page unrolls, and the land makes room for it. */
+.story-in { max-height: 64dvh; animation: story-in .5s ease-out; }
+@keyframes story-in { from { max-height: 0; } }
+@media (max-height: 500px) and (min-width: 560px) { .story-in { max-height: none; width: 54%; animation-name: story-side; } @keyframes story-side { from { width: 0; } } }
+.found { animation: ending-in .35s .8s ease-out backwards; }
+
+/* ---- The trail of levels in a land ---- */
+.trail { position: relative; }
+/* The dashed road that joins the stops. */
+.trail::before { content: ""; position: absolute; top: 40px; bottom: 60px; left: 50%; width: 8px; margin-left: -4px; background: repeating-linear-gradient(#0b1220aa 0 18px, #0000 18px 32px); }
+.stop { position: relative; padding-bottom: 28px; }
+.stop-place { position: relative; width: fit-content; margin: 8px auto 14px; padding: 4px 14px; background: var(--color-night); color: #fff; font-size: 26px; line-height: 1.2; text-align: center; }
+.stop-card { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; width: 100%; padding: 16px; border: 4px solid #0b1220; box-shadow: 0 5px 0 #0b122055; }
+.stop-here { border-color: #a62c1a; }
+.stop-medal { display: grid; place-items: center; flex: none; width: 58px; height: 58px; border: 4px solid #0b1220; font-size: 30px; line-height: 1; }
+@media (min-width: 860px) { .stop-card { width: 86%; margin-left: calc(14% * var(--swing)); } }
+/* A cell of a worked example changes colour smoothly. */
+.board-cell, .board-node { transition: background-color .3s, fill .3s, opacity .3s; }
+
+/* ---- The adventure map of a land ---- */
+.adventure { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; user-select: none; }
+/* The screen's edges are a little darker, so the eye rests on the land. */
+.adventure::after { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 120px #0b122088, inset 0 -90px 70px -50px #0b1220cc; }
+.level-card { position: absolute; left: 0; top: 0; z-index: 12; width: max-content; max-width: min(320px, 86vw); padding: 10px 14px 12px; background: #172033f2; border: 3px solid #e3b04b; color: #fff; box-shadow: 0 6px 20px #0008; pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .15s; }
+.level-card-on { visibility: visible; opacity: 1; }
+/* On a touch screen a tap opens the briefing at once, so the card would only cover the map. */
+@media (hover: none) { .level-card { display: none; } }
+.level-bar { position: absolute; inset: auto 0 0; z-index: 10; overflow-x: auto; padding: 10px 12px 14px; scrollbar-width: none; touch-action: pan-x; }
+.level-bar ol { display: flex; gap: 8px; width: max-content; margin: 0 auto; }
+.level-chip { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 12px 0 5px; background: #172033e6; border: 3px solid #0b1220; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.level-chip:hover, .level-chip:focus-visible { border-color: #ffd76a; }
+.chip-number { display: grid; place-items: center; width: 32px; height: 32px; background: #d9a43a; color: #241c2c; font: 400 22px/1 var(--font-title); }
+.chip-done .chip-number { background: #3f8a3a; color: #ffe27a; }
+.chip-now { border-color: #ffd76a; background: #a62c1a; }
+.chip-now .chip-number { background: #ffd76a; }
+.chip-shut { color: #b9c1d2; }
+.chip-shut .chip-number { background: #4a5164; color: #cfd6e4; }
+/* Names only fit where there is room for them. */
+@media (max-width: 1180px) { .level-chip:not(.chip-now) .chip-name { display: none; } .level-chip:not(.chip-now) { padding-right: 5px; } }
+.hud-btn { display: grid; place-items: center; width: 46px; height: 46px; background: #172033e6; border: 3px solid #e3b04b; color: #fff; font-size: 24px; font-weight: 700; line-height: 1; cursor: pointer; }
+.hud-btn:hover { background: #34486e; }
+.hud-link { display: block; min-height: 44px; padding: 0 4px; font-weight: 700; text-align: left; text-decoration: underline; cursor: pointer; }
+.hud-menu { position: relative; }
+.hud-menu summary { display: grid; place-items: center; width: 46px; height: 46px; border: 3px solid #e3b04b; font-size: 20px; cursor: pointer; list-style: none; }
+.hud-menu summary::-webkit-details-marker { display: none; }
+.hud-menu > div { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; display: grid; gap: 2px; width: max-content; padding: 10px 16px; background: #172033; border: 3px solid #e3b04b; box-shadow: 0 8px 24px #000a; }
+.adventure :focus-visible, header :focus-visible { outline-color: #ffd76a; }
+/* A place's briefing, like a page from the hero's journal. */
+.briefing { width: min(760px, calc(100vw - 20px)); max-height: calc(100dvh - 20px); margin: auto; padding: 0; border: 4px solid #0b1220; outline: 4px solid #e3b04b; background: var(--color-pale); color: var(--color-ink); overflow: hidden; user-select: text; }
+.briefing[open] { display: flex; flex-direction: column; animation: pop .35s cubic-bezier(.3, 1.5, .5, 1); }
+.briefing::backdrop { background: #0b1220a6; }
+.briefing-page { overflow-y: auto; }
+.briefing-art { position: relative; height: clamp(110px, 27dvh, 230px); border-bottom: 4px solid #e3b04b; background-size: 1920px 1200px; background-position: var(--spot); background-color: #8fb4d4; }
+.briefing-place { position: absolute; left: 0; bottom: 10px; padding: 2px 14px; background: #172033e6; color: #fff; font-weight: 700; }
+
+/* ---- The final bosses ---- */
+.battle { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--color-night); }
+.stage { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.arena { position: absolute; inset: 0; overflow: hidden; }
+/* The lesson takes the left, the fighters keep the right. */
+.stage-work { position: absolute; inset: 0 min(420px, 31vw) 0 0; overflow-y: auto; padding: 14px 6px 20px 20px; animation: ending-in .35s ease-out; }
+.stage-story .stage-work { inset: 0; padding: 0; pointer-events: none; }
+.stage-story .stage-work > * { pointer-events: auto; }
+.stage-end .stage-work { display: grid; align-content: center; }
+.bb, .bb-board { display: block; width: 100%; background: #172033ee; border: 3px solid #0b1220; }
+.bb { max-height: 50dvh; user-select: none; font-family: var(--font-body); }
+/* A question needs more room than the picture. */
+.stage-work:has([id^="answer-"], [id^="line-"], [id^="step-"]) .bb { max-height: 28dvh; }
+.bb-board { padding: 12px 16px; max-width: 980px; margin: 0 auto; }
+.bb-scroll { max-width: 980px; margin: 0 auto; overflow-x: auto; }
+.bb-panel { max-width: 980px; margin: 10px auto 0; padding: 14px 18px 16px; background: var(--color-pale); border: 3px solid #0b1220; box-shadow: 0 4px 0 #0b122066; }
+.bb-panel > section:first-child { margin-top: 0; }
+.bb-item, .bb-move { transition: transform .45s cubic-bezier(.4, 0, .2, 1); }
+.bb-zone { transition: x .45s, y .45s, width .45s, height .45s; }
+.bb-shape { transition: opacity .3s; }
+.bb-shape * { transition: fill .3s, height .45s, y .45s; }
+.bb-link { animation: ending-in .35s ease-out; }
+.bb-halo { paint-order: stroke; stroke: #172033; stroke-width: .7px; stroke-linejoin: round; }
+.bb-pick { cursor: pointer; outline: none; }
+.bb-pick:hover .bb-shape, .bb-pick:focus-visible .bb-shape { filter: brightness(1.25) drop-shadow(0 0 1px #ffd76a) drop-shadow(0 0 1px #ffd76a); }
+.bb-pick:hover .bb-zone, .bb-pick:focus-visible .bb-zone { stroke: #ffd76a; stroke-width: .7; }
+.boss-says { position: absolute; right: 14px; top: 14px; z-index: 3; width: min(380px, 28vw); padding: 8px 14px 10px; background: #fff; border: 3px solid #0b1220; font-weight: 600; animation: pop .35s cubic-bezier(.3, 1.5, .5, 1); }
+.boss-says strong { display: block; color: var(--color-ember); font: 400 21px/1 var(--font-title); }
+.boss-says::after { content: ""; position: absolute; left: 60%; bottom: -13px; width: 18px; height: 13px; background: #0b1220; clip-path: polygon(0 0, 100% 0, 60% 100%); }
+.tale { position: absolute; inset: auto 0 0; padding: 16px max(20px, calc(50vw - 560px)) 20px; background: var(--color-pale); border-top: 4px solid #e3b04b; }
+.battle-title { position: absolute; inset: 6% 0 auto; text-align: center; color: #fff; text-shadow: 0 3px 0 #0b1220, 0 0 18px #0b1220; animation: pop .6s .4s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.battle-title h2 { font-size: clamp(38px, 7vw, 92px); line-height: .9; }
+.battle-title p { margin-top: 6px; font-size: clamp(16px, 2vw, 24px); font-weight: 700; }
+.ending-in { animation: ending-in .35s ease-out; }
+.duel { display: grid; gap: 14px; }
+.duel-code { width: 100%; margin-top: 0; }
+@media (min-width: 1360px) { .duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+/* On small screens the fighters stand in a strip above the lesson. */
+@media (max-width: 999px) {
+  .stage { display: flex; flex-direction: column; }
+  .arena { position: relative; inset: auto; flex: none; height: clamp(110px, 23dvh, 220px); }
+  .stage-work { position: relative; inset: auto; flex: 1; min-height: 0; padding: 8px 8px 20px; }
+  .stage-story .arena { flex: 1; height: auto; }
+  .stage-story .stage-work { position: static; flex: none; overflow: visible; }
+  .stage-story .tale { position: static; }
+  .boss-says { position: static; width: auto; margin: 0; border-width: 3px 0; padding: 4px 12px 6px; font-size: 15px; line-height: 1.3; }
+  .boss-says strong { display: inline; margin-right: 8px; font-size: 19px; }
+  .boss-says::after { display: none; }
+  .bb { width: max(100%, 520px); max-width: none; max-height: none; }
+  .bb-panel { padding: 12px; }
+}
+/* On a wide screen the boss stands on the right, so its name goes to the left. */
+@media (min-width: 1000px) { .battle-title { inset: 7% auto auto 6%; max-width: 52%; text-align: left; } }
+/* A phone held sideways: the lesson needs nearly all of the height. */
+@media (max-height: 500px) and (max-width: 999px) {
+  .battle header a { display: none; }
+  .stage:not(.stage-story) .arena { height: 62px; }
+  .stage:not(.stage-story) .bb { width: 100%; max-height: 52dvh; }
+  .boss-says { padding: 2px 12px 3px; border-width: 2px 0; }
+}

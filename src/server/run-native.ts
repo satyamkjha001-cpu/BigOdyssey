@@ -1,8 +1,9 @@
+// Runs Python, Java and C++ inside a macOS sandbox, with time limits.
 import { spawn } from "node:child_process";
 import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sizeOf, type RunResult, type Task, type TestResult } from "../game/judge/types";
+import { sizeOf, type RunResult, type Task, type TestResult } from "@/game/judge/types";
 import { buildProgram, compileMessage, type NativeLanguage } from "./programs";
 
 const COMPILE_MS = 20_000;
@@ -35,6 +36,7 @@ function execute(command: string[], folder: string, ms: number, running: boolean
   });
 }
 
+/** Reads the program's results file. S starts a test, D ends one, X is a syntax error. */
 export function parseResults(text: string, task: Task, ended: { late: boolean }): RunResult {
   const tests: TestResult[] = [];
   let open = -1;
@@ -60,6 +62,7 @@ export function parseResults(text: string, task: Task, ended: { late: boolean })
   return { tests };
 }
 
+/** Compiles if needed, runs every test, and always deletes the temporary folder. */
 export async function runNative(language: NativeLanguage, task: Task, code: string): Promise<RunResult> {
   if (process.platform !== "darwin") return { tests: [], unavailable: "This language can only run on a Mac for now. Try JavaScript." };
   const folder = await realpath(await mkdtemp(join(tmpdir(), "big-odyssey-")));

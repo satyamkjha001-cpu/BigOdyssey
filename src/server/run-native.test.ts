@@ -1,13 +1,16 @@
+// Real programs in all three languages, including ones that try to escape the sandbox.
 import { describe, expect, it } from "vitest";
-import { explain } from "../game/judge/explain";
-import { starterFor } from "../game/judge/languages";
-import type { Task } from "../game/judge/types";
-import { MISSIONS } from "../game/world/missions";
-import { filled } from "../game/world/filled";
+import { explain } from "@/game/judge/explain";
+import { starterFor } from "@/game/judge/languages";
+import type { Task } from "@/game/judge/types";
+import { MISSIONS } from "@/content/missions";
+import { filled } from "@/game/lessons/filled";
 import type { NativeLanguage } from "./programs";
 import { runNative } from "./run-native";
 
-const tasks = MISSIONS.flatMap((x) => [x.lesson?.task, x.boss.task]).filter((t): t is Task => !!t);
+const tasks = MISSIONS.flatMap((x) => [x.lesson?.task, x.quest?.task, x.boss?.task]).filter((t): t is Task => !!t);
+/** Quests carry their own Python answer and are checked in run-native-quests.test.ts. */
+const old = tasks.filter((t) => !t.python);
 const task = (fn: string) => tasks.find((t) => t.fn === fn)!;
 const LANGS: NativeLanguage[] = ["python", "java", "cpp"];
 
@@ -20,6 +23,12 @@ const PY: Record<string, string> = {
   tallestPosition: "    at, best = -1, float('-inf')\n    for i, v in enumerate(r):\n        if v > best: at, best = i, v\n    return at",
   findScroll: "    lo, hi = 0, len(r) - 1\n    while lo <= hi:\n        m = (lo + hi) // 2\n        v = r[m]\n        if v == x: return m\n        if v < x: lo = m + 1\n        else: hi = m - 1\n    return -1",
   firstAtLeast: "    lo, hi = 0, len(r)\n    while lo < hi:\n        m = (lo + hi) // 2\n        if r[m] < x: lo = m + 1\n        else: hi = m\n    return lo",
+  firstWell: "    lo, hi, first = 0, len(r) - 1, -1\n    while lo <= hi:\n        m = (lo + hi) // 2\n        v = r[m]\n        if v == x: first = m\n        if v < x: lo = m + 1\n        else: hi = m - 1\n    return first",
+  countWells: "    from bisect import bisect_left, bisect_right\n    return bisect_right(r, x) - bisect_left(r, x)",
+  findDune: "    lo, hi = 0, len(r) - 1\n    while lo <= hi:\n        m = (lo + hi) // 2\n        if r[m] == x: return m\n        if r[lo] <= r[m]:\n            if r[lo] <= x < r[m]: hi = m - 1\n            else: lo = m + 1\n        elif r[m] < x <= r[hi]: lo = m + 1\n        else: hi = m - 1\n    return -1",
+  findBreak: "    lo, hi = 0, len(r) - 1\n    while lo < hi:\n        m = (lo + hi) // 2\n        if r[m] > r[hi]: lo = m + 1\n        else: hi = m\n    return lo",
+  bestRation: "    lo, hi = 0, len(r) - 1\n    while lo < hi:\n        m = (lo + hi + 1) // 2\n        if r[m] >= x: lo = m\n        else: hi = m - 1\n    return lo",
+  smallestBucket: "    lo, hi = 1, max(r)\n    while lo < hi:\n        m = (lo + hi) // 2\n        if sum((v + m - 1) // m for v in r) <= x: hi = m\n        else: lo = m + 1\n    return lo",
 };
 const BRACES: Record<string, string> = {
   findTreasure: "for (int i = 0; i < #; i++) if ($i$ == x) return i; return -1;",
@@ -29,6 +38,12 @@ const BRACES: Record<string, string> = {
   tallestPosition: "int at = -1, b = -1000000; for (int i = 0; i < #; i++) { int v = $i$; if (v > b) { b = v; at = i; } } return at;",
   findScroll: "int lo = 0, hi = # - 1; while (lo <= hi) { int m = (lo + hi) / 2; int v = $m$; if (v == x) return m; if (v < x) lo = m + 1; else hi = m - 1; } return -1;",
   firstAtLeast: "int lo = 0, hi = #; while (lo < hi) { int m = (lo + hi) / 2; if ($m$ < x) lo = m + 1; else hi = m; } return lo;",
+  firstWell: "int lo = 0, hi = # - 1, f = -1; while (lo <= hi) { int m = (lo + hi) / 2; int v = $m$; if (v == x) f = m; if (v < x) lo = m + 1; else hi = m - 1; } return f;",
+  countWells: "int lo = 0, hi = #; while (lo < hi) { int m = (lo + hi) / 2; if ($m$ < x) lo = m + 1; else hi = m; } int a = lo; hi = #; while (lo < hi) { int m = (lo + hi) / 2; if ($m$ <= x) lo = m + 1; else hi = m; } return lo - a;",
+  findDune: "int lo = 0, hi = # - 1; while (lo <= hi) { int m = (lo + hi) / 2; int v = $m$; if (v == x) return m; if ($lo$ <= v) { if ($lo$ <= x && x < v) hi = m - 1; else lo = m + 1; } else if (v < x && x <= $hi$) lo = m + 1; else hi = m - 1; } return -1;",
+  findBreak: "int lo = 0, hi = # - 1; while (lo < hi) { int m = (lo + hi) / 2; if ($m$ > $hi$) lo = m + 1; else hi = m; } return lo;",
+  bestRation: "int lo = 0, hi = # - 1; while (lo < hi) { int m = (lo + hi + 1) / 2; if ($m$ >= x) lo = m; else hi = m - 1; } return lo;",
+  smallestBucket: "int lo = 1, hi = 1; for (int i = 0; i < #; i++) { int v = $i$; if (v > hi) hi = v; } while (lo < hi) { int m = (lo + hi) / 2, need = 0; for (int i = 0; i < #; i++) need += ($i$ + m - 1) / m; if (need <= x) hi = m; else lo = m + 1; } return lo;",
 };
 function wrap(t: Task, lang: NativeLanguage, body: string) {
   const two = t.params.length > 1;
@@ -43,7 +58,7 @@ const last = async (lang: NativeLanguage, t: Task, code: string) => {
 };
 
 describe.skipIf(process.platform !== "darwin").concurrent("Python, Java and C++", { timeout: 40_000 }, () => {
-  const all = LANGS.flatMap((l) => tasks.map((t) => [l, t.fn] as const));
+  const all = LANGS.flatMap((l) => old.map((t) => [l, t.fn] as const));
   it.each(all)("%s accepts a correct %s", async (lang, fn) => {
     const t = task(fn);
     const r = await runNative(lang, t, wrap(t, lang, (lang === "python" ? PY : BRACES)[fn]));
