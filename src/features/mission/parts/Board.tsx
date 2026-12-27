@@ -1,4 +1,6 @@
 // Draws the pictures of a worked example: rows, piles, tables, trees and maps.
+"use client";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Cell, Panel, Tone } from "@/game/lessons/frames";
 
 const FILL: Record<Tone | "plain", string> = { now: "bg-ember text-white", hold: "bg-[#ecc24e] text-ink", good: "bg-[#3f8a3a] text-white", off: "bg-nile text-white opacity-35", plain: "bg-nile text-white" };
@@ -6,7 +8,7 @@ const PAINT: Record<Tone | "plain", string> = { now: "#a62c1a", hold: "#ecc24e",
 const SAID: Record<Tone, string> = { now: "looking at it", hold: "kept", good: "done", off: "ruled out" };
 
 const Box = ({ c, wide }: { c: Cell; wide?: boolean }) => (
-  <span className={`board-cell flex h-11 items-center justify-center px-1.5 font-title text-xl ${wide ? "w-28" : "min-w-11"} ${FILL[c.tone ?? "plain"]}`}>{c.v}{c.tone && <span className="sr-only"> ({SAID[c.tone]})</span>}</span>
+  <span data-tone={c.tone} className={`board-cell flex h-11 items-center justify-center px-1.5 font-title text-xl ${wide ? "w-28" : "min-w-11"} ${FILL[c.tone ?? "plain"]}`}>{c.v}{c.tone && <span className="sr-only"> ({SAID[c.tone]})</span>}</span>
 );
 
 function Net({ nodes, edges }: Extract<Panel, { kind: "net" }>) {
@@ -35,6 +37,18 @@ function Net({ nodes, edges }: Extract<Panel, { kind: "net" }>) {
   );
 }
 
+/** Something that can be wider than a phone. It scrolls by itself to the box being looked at, or to the newest finished one. */
+function Slide({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current!, now = el.querySelector("[data-tone=now]") ?? [...el.querySelectorAll("[data-tone=good]")].at(-1);
+    if (!now || el.scrollWidth <= el.clientWidth) return;
+    const a = el.getBoundingClientRect(), b = now.getBoundingClientRect();
+    if (b.left < a.left || b.right > a.right) el.scrollBy({ left: (b.left + b.right - a.left - a.right) / 2, behavior: "smooth" });
+  }, [children]);
+  return <div ref={box} className="relative overflow-x-auto pb-1">{children}</div>;
+}
+
 function One({ p }: { p: Panel }) {
   if (p.kind === "net") return <Net {...p} />;
   if (p.kind === "pile") return (
@@ -44,14 +58,14 @@ function One({ p }: { p: Panel }) {
     </ol>
   );
   if (p.kind === "grid") return (
-    <div className="overflow-x-auto"><table className="border-separate border-spacing-1">
+    <Slide><table className="border-separate border-spacing-1">
       {p.top && <thead><tr>{p.side && <td />}{p.top.map((h, i) => <th key={i} className="text-[14px]">{h}</th>)}</tr></thead>}
       <tbody>{p.rows.map((r, y) => <tr key={y}>{p.side && <th className="pr-1 text-right text-[14px]">{p.side[y]}</th>}{r.map((c, x) => <td key={x} className="p-0"><Box c={c} /></td>)}</tr>)}</tbody>
-    </table></div>
+    </table></Slide>
   );
   const tagged = p.cells.some((c) => c.tag);
   return (
-    <div className="overflow-x-auto pb-1">
+    <Slide>
       <ol className="flex w-max items-end">
         {p.cells.map((c, i) => (
           <li key={i} className="flex items-end">
@@ -65,14 +79,14 @@ function One({ p }: { p: Panel }) {
         ))}
         {!p.cells.length && <li className="flex h-11 items-center">Empty</li>}
       </ol>
-    </div>
+    </Slide>
   );
 }
 
 /** All the pictures of one frame, each with its name. */
 export default function Board({ panels }: { panels: Panel[] }) {
   return (
-    <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+    <div className="flex min-w-0 max-w-full flex-wrap items-end gap-x-10 gap-y-4">
       {panels.map((p, i) => <figure key={i} className={`min-w-0 max-w-full ${p.kind === "net" ? "w-full" : ""}`}>{p.label && <figcaption className="mb-1 font-bold">{p.label}</figcaption>}<One p={p} /></figure>)}
     </div>
   );
