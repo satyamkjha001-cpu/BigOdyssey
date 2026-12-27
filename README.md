@@ -2,19 +2,23 @@
 
 **Learn data structures and algorithms by playing through them.**
 
-The cartographer Isolde Marr hid her treasure in the last citadel and locked it with fifteen seals. Big Odyssey is the hunt for it: one map of sixteen lands, each with its own story and its own topic to learn. You walk, run and jump through it, perform each algorithm by hand, watch it run, then write it yourself. If your code is too slow, the clock drains and the sand buries your explorer.
+The cartographer Isolde Marr hid her treasure in the last citadel and locked it with fifteen seals. Big Odyssey is the hunt for it: one map of sixteen lands, each with its own story and its own topic to learn. You choose one of two heroes, Kael the crystal blade or Nyra the star mage, then walk, run and jump through it, perform each algorithm by hand, watch it run, then write it yourself. Your code is acted out on the full screen: get it right and the treasure chest opens, but if it is too slow the clock drains and the sand buries your hero.
 
 ![The treasure map](docs/world-map.jpg)
+
+Tap any land to see what it teaches, how far you are and what unlocks it.
 
 ## How it works
 
 | Level | In the game | Example |
 |---|---|---|
 | Land | A topic, with its own story and seal | Array Kingdom |
-| Location | A subtopic | Stone Field |
-| Mission | One concept | The Lost Treasure |
+| Level | One concept, at its own place on the land's map | The Lost Treasure |
+| Final boss | Everything the land taught, in one battle | The Stone King |
 
-Every mission has seven stages, and each one unlocks the next:
+Every land is an animated map of its own. The levels are places along one road: hover over a place to see its concept, difficulty and XP, and click it to walk there and read its briefing. Finished places light up and raise a flag. **Reduce effects** in the menu stops the moving water, particles and camera flights, and the same levels are also there as a list.
+
+Most levels have a **story**, a **lesson** with a worked example, a set of **challenges** in different formats and, where it fits, a **code** stage. The first missions are longer, with seven stages:
 
 1. **Explore**: walk through the world and discover the data.
 2. **Learn**: read the idea, then pass a quick test.
@@ -24,11 +28,38 @@ Every mission has seven stages, and each one unlocks the next:
 6. **Code**: write the solution.
 7. **Boss battle**: solve a new problem with no hints.
 
+### The sixteen final bosses
+
+Each land ends in a battle where every blow is an act of understanding:
+
+1. **Understand** the problem behind the boss's defence.
+2. **Discover** the algorithm: a film of its real run, one step at a time.
+3. **Practise** it on new data, by choosing every next move yourself.
+4. **Write the code**. The arena replays the path your code really took and shows where it fails.
+5. **Make it better**: compare two ways as the input grows, then face the edge cases.
+6. **Victory**: the boss falls, and you see which skills are firm and which level to play again.
+
+A mistake costs nothing. The game explains it, and after a second one it lights up the answer.
+
 Stages earn XP. Missions unlock in order, clearing a land wins its seal and opens the next one, and some missions need concepts from elsewhere. Backtracking, for example, stays locked until recursion is cleared.
 
-![The story that opens Sorting Volcano](docs/story.jpg)
+![Arriving in Recursion Mountains](docs/story.jpg)
 
 ![Performing a traversal by hand](docs/interact.jpg)
+
+## Pip shows you the way
+
+Pip the owl greets you by your hero's name, welcomes you to each land, tells its story, and explains what to do before every stage. Press **Ask Pip** to hear it again, or **Read aloud** to listen instead.
+
+![Pip welcoming the hero to a land](docs/arrival.jpg)
+
+## Your code on the big screen
+
+Press **Run** and every test is performed: the hero leaps to each box your code reads, in the order it reads them.
+
+![The hero acting out a search](docs/show.jpg)
+
+![The celebration after every test passes](docs/victory.jpg)
 
 ## Time limits you can see
 
@@ -40,11 +71,7 @@ The game tells wrong answers, time limits, endless loops and errors apart, and e
 
 ## What's playable
 
-| Kingdom | Missions | Status |
-|---|---|---|
-| Array Kingdom | The Lost Treasure, The Tallest Tower, The Stone King (boss) | Playable |
-| Search Desert | The Scroll of Halves | Playable |
-| The other fourteen lands | Stories written, missions planned on the map | Coming soon |
+All sixteen lands: 104 levels, sixteen of them final bosses. While developing, every level is open, so you can try any of them. In a production build they unlock in order.
 
 ## Run it
 
@@ -97,27 +124,88 @@ Python, Java and C++ programs run on your own machine inside the macOS sandbox. 
 
 ## Project structure
 
-| Path | What it holds |
-|---|---|
-| `src/game/world` | Lands, stories, missions, locks, XP and step-by-step traces |
-| `src/game/judge` | Tasks, languages, step counting and explanations |
-| `src/game/rules` | The 1,000-tomb Search Desert game |
-| `src/game/view` | Phaser scenes. They only draw the state they are given |
-| `src/account` | Sign-in and saved progress |
-| `supabase` | The database table and its access rules |
-| `src/server` | The sandboxed runner for Python, Java and C++ |
-| `src/components` | Pages, stages and controls, in React |
+```text
+src/
+  app/          Web addresses. Each file only picks which screen to show
+  content/      What the game teaches: change this to change the game
+    curriculum.ts   lands, their order, and the missions in them
+    missions/       the long missions, and quests/ with the other levels, one file per land
+    bosses/         one file per final boss: story, film, questions, code and tests
+    adventure/      where everything stands on each land's map (made by draw_worlds.py)
+    atmosphere.ts   the weather and light of each land
+    stories.ts      the tale of each land
+    heroes.ts       the heroes to choose from
+    guide.ts        everything Pip says
+  features/     The screens, one folder each
+    map/            the world map and its cards
+    land/           a land's story, its adventure map (world/) and the list of levels
+    battle/         the final bosses: stages/ and parts/, shared by all sixteen
+    mission/        stages/ (one file per stage), show/ (the full-screen code run), parts/ (shared pieces)
+    guide/          Pip the owl: speech, voice and what was already told
+    hero/           choosing and drawing the hero
+    account/        sign-in and saved progress
+    shared/         small things used on several screens
+  game/         The rules. No drawing here
+    judge/          languages, step counting, explaining mistakes
+    lessons/        step-by-step walkthroughs, fill-in lines and questions
+    battle/         pictures of data, and what a battle says about your skills
+    progress/       locks, levels and XP
+    search-desert/  the 1,000-tomb game
+  scenes/       The moving worlds, drawn with Phaser
+    motion.ts       gravity, speed, jump height and solid sizes
+    world/          the adventure maps
+    battle/         the boss arena
+  server/       The sandboxed runner for Python, Java and C++
+public/art/     Finished pictures, sorted by where they appear
+scripts/art/    The programs that draw those pictures
+supabase/       The database table and its access rules
+```
 
 Rules never depend on drawing, so a 3D view can replace the 2D one later.
 
-### Redraw the map
+### Where to change things
 
-`node scripts/draw-map.mjs <folder>` draws both maps as SVG and updates the places in `src/game/world/map.json`. Convert the drawings to `public/art/map-wide.webp` and `public/art/map-tall.webp`.
+| To change | Open |
+|---|---|
+| How the hero moves or jumps | `src/scenes/motion.ts` |
+| The words, numbers or tests of a mission | `src/content/missions/` |
+| Whether locks are on while testing | `src/content/testing.ts` |
+| What Pip says | `src/content/guide.ts` |
+| A land's name, topic or order | `src/content/curriculum.ts` |
+| The celebration | `src/features/mission/show/Celebration.tsx` |
+| A boss's words, questions or tests | `src/content/bosses/` |
+| Colours, buttons and sizes | `src/app/globals.css` |
+| What grows or stands in a land on the map | `scripts/art/draw_map.py` |
 
-### Add a mission
+### Redraw the art
 
-1. Set `built: true` on it in `src/game/world/curriculum.ts`.
-2. Add its story, lesson, tasks and boss to `src/game/world/missions.ts`.
+All pictures are drawn by Python programs that need numpy and Pillow:
+
+| Command | Draws |
+|---|---|
+| `python3 scripts/art/draw_map.py` | The world map, lit as a small 3D landscape by `relief.py` |
+| `python3 scripts/art/draw_scenes.py` | Story scenes, mission worlds, bosses and the treasure chest |
+| `python3 scripts/art/draw_worlds.py [land]` | The adventure maps. `places.py` builds one place for each level |
+| `python3 scripts/art/draw_bosses.py` | The final bosses and their moving parts |
+| `python3 scripts/art/draw_heroes.py` | The two heroes |
+| `python3 scripts/art/draw_guide.py` | Pip the owl |
+
+### Add a level
+
+1. Add it to its land in `src/content/curriculum.ts` and write it in `src/content/missions/quests/`.
+2. Build its place in `scripts/art/places.py`, give it a spot in `draw_worlds.py`, and draw the land again.
+3. Run `npm test`. It checks the questions, the answers, the map and the art.
+
+### Add a final boss
+
+1. Copy a file in `src/content/bosses/` and list it in `index.ts`. `run` films the algorithm, and the arena does the rest.
+2. Draw the boss in `scripts/art/draw_bosses.py`.
+3. Run `npm test`. It checks that the film gives the right answer and that every question can be solved.
+
+### Add a long mission
+
+1. Set `built: true` on it in `src/content/curriculum.ts`.
+2. Copy a file in `src/content/missions/`, change its story, lesson, tasks and boss, and list it in `index.ts`.
 3. Run `npm test`. It checks the locks, the quiz, the walkthrough and that the model answers pass.
 
 ## Built with
@@ -126,6 +214,5 @@ Next.js, React, TypeScript, Tailwind CSS, Phaser, Supabase and Vitest.
 
 ## Roadmap
 
-- More missions, starting with Sorting Volcano
 - An isolated judge server, so every language works online
 - A 3D world
