@@ -37,7 +37,7 @@ export default function KingdomPage({ slug }: { slug: string }) {
   const status = isKingdomComplete(progress, k) ? `You hold ${seal}.` : `Clear every level to win ${seal}.`;
   const game = isKingdomOpen(progress, k) ? GAMES[slug] : undefined;
   // eslint-disable-next-line @next/next/no-img-element
-  const door = game && <Link id="play-door" href={`/kingdoms/${slug}/play`} className="play-door" title={game.line}><img src="/art/games/shield-3.webp" alt="" /><span>Play {game.name}</span></Link>;
+  const door = game && <Link id="play-door" href={`/kingdoms/${slug}/play`} className="play-door" title={game.line}><img src={`/art/games/${game.icon}.webp`} alt="" /><span>Play {game.name}</span></Link>;
   const choices = (
     <>
       <button id="toggle-view" className="hud-link" onClick={() => { setList(!list); scrollTo(0, 0); }}>{list ? "Show the map" : "Show as a list"}</button>

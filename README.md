@@ -71,6 +71,10 @@ Every level ends with an **item**, and the item is that level's technique as a t
 
 Stack Fortress has a mini-game, reached from its map. Shields arrive on a cart, Captain Hild calls for them in an order you can see, and only the top of a tower can be touched. Every wave can be cleared without digging, by a player who never covers a shield that is wanted sooner. That is the whole idea of a stack. It can be played without a clock, and it gives no XP, only a best score kept in the browser.
 
+## The Last Train
+
+Queue City has one too. Travellers walk in with bags to check and a train to catch, and one tap sends each of them to a line. A gate serves only whoever is at the front, so the shortest line isn't always the fastest. A player who counts bags can win every wave, and one who counts heads can't. Both games share `src/features/play/GameFrame.tsx`, so a third needs only its rules and its own screen.
+
 ## Your code on the big screen
 
 Press **Run** and every test is performed: the hero leaps to each box your code reads, in the order it reads them. The run plays in front of the land the level belongs to.
@@ -203,7 +207,7 @@ Rules never depend on drawing, so a 3D view can replace the 2D one later.
 | A boss's words, questions or tests | `src/content/bosses/` |
 | What a level lets you explore, run, fill in or fight | `src/content/labs/` |
 | Where the editor opens in a land or level, and what holds it | `src/content/presentation.ts` |
-| How hard The Shield Tower is | `src/game/play/shieldTower.ts` |
+| How hard a mini-game is | `src/game/play/` |
 | Colours, buttons and sizes | `src/app/globals.css` |
 | What grows or stands in a land on the map | `scripts/art/draw_map.py` |
 
