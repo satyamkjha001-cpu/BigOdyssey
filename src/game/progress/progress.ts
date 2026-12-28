@@ -28,6 +28,9 @@ export const isMissionCleared = (p: Progress, info: MissionInfo) => !!info.built
 /** Whether a mission still blocks what comes after it. Levels finished before they grew longer don't. */
 const isPassed = (p: Progress, info: MissionInfo) => isMissionCleared(p, info) || hasStage(p, info.slug, "veteran");
 
+/** Whether the player holds the item of a level. It is won by clearing the level, so there is nothing extra to save. */
+export const holdsItem = (p: Progress, level: string) => isPassed(p, findMission(level)!);
+
 /** Adds a cleared stage. Returns a new object and never changes the old one. */
 export function clearStage(p: Progress, slug: string, stage: Mark): Progress {
   if (hasStage(p, slug, stage)) return p;
@@ -54,10 +57,11 @@ export function isKingdomOpen(p: Progress, k: Kingdom): boolean {
   return locksOff || i === 0 || missionsOf(KINGDOMS[i - 1]).every((x) => !x.built || isPassed(p, x)) || missionsOf(k).some((x) => isStarted(p, x));
 }
 
-/** Missions that come directly before this one: the previous playable one, plus its named prerequisites. */
+/** Missions that come directly before this one: the previous playable one, plus its named prerequisites. A final boss needs every level of its land, because each gives an item for the fight. */
 export function prerequisites(info: MissionInfo): MissionInfo[] {
   const list = missionsOf(kingdomOf(info.slug));
   const before = list.slice(0, list.indexOf(info));
+  if (info.finale) return before.filter((x) => x.built);
   // Skip missions still to be built when the mission itself is playable, so they never block it.
   const previous = (info.built ? before.filter((x) => x.built) : before).at(-1);
   const named = (info.requires ?? []).map((slug) => findMission(slug)!);

@@ -1,11 +1,12 @@
-// A final boss: seven acts in one arena, from the story to the victory. All words, pictures and tests come from the battle's data.
+// A final boss: eight acts in one arena, from the story to the victory. All words, pictures and tests come from the battle's data.
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { findBattle, type Skill } from "@/content/bosses";
 import type { Kingdom } from "@/content/curriculum";
 import { locksOff } from "@/content/testing";
-import { ACT_NAMES, ACTS, answered, isOpen, newRecord, parseRecord, ran, reach, type Act, type BattleRecord } from "@/game/battle/record";
+import { ACT_NAMES, ACTS, answered, isOpen, newRecord, parseRecord, ran, reach, usedItem, type Act, type BattleRecord } from "@/game/battle/record";
+import { holdsItem, type Progress } from "@/game/progress/progress";
 import { useHero } from "@/features/hero/useHero";
 import type { Onward } from "@/features/mission/show/Celebration";
 import { Lock } from "@/features/shared/Lock";
@@ -16,11 +17,12 @@ import Arena, { type Beat } from "./parts/Arena";
 import CodeDuel from "./stages/CodeDuel";
 import { Optimise, Victory } from "./stages/Ending";
 import { Discover, Practice, Understand } from "./stages/Lessons";
+import Wards from "./stages/Wards";
 
-type Props = { slug: string; land: Kingdom; xp: number; cleared: boolean; onward: Onward; onClear: () => void };
+type Props = { slug: string; land: Kingdom; progress: Progress; xp: number; cleared: boolean; onward: Onward; onClear: () => void };
 const keyOf = (slug: string) => `big-odyssey-boss:${slug}`;
 
-export default function BossBattle({ slug, land, xp, cleared, onward, onClear }: Props) {
+export default function BossBattle({ slug, land, progress, xp, cleared, onward, onClear }: Props) {
   const battle = findBattle(slug)!, hero = useHero(), calm = useCalm(), sound = useSound();
   // The page is drawn only after the browser's progress is known, so storage is there.
   const [record, setRecord] = useState<BattleRecord>(() => { try { return parseRecord(localStorage.getItem(keyOf(slug))); } catch { return newRecord(); } });
@@ -60,8 +62,8 @@ export default function BossBattle({ slug, land, xp, cleared, onward, onClear }:
   const again = () => { setRecord((r) => ({ ...newRecord(), reached: r.reached, best: r.best })); setSaid(battle.taunt); enter("story"); };
 
   const index = ACTS.indexOf(act), next = ACTS[index + 1], done = () => enter(next);
-  // Each act that was finished took a piece of the defence. While code runs, every passed test cracks the next one.
-  const shield = act === "victory" ? 0 : Math.max(1, 6 - Math.max(1, index)) - (act === "code" && hits === battle.task.tests.length ? 1 : 0);
+  // Behind the wards, each act that was finished took a piece of the defence. While code runs, every passed test cracks the next one.
+  const shield = act === "victory" ? 0 : Math.max(1, 6 - Math.max(1, index - 1)) - (act === "code" && hits === battle.task.tests.length ? 1 : 0);
   const props = { battle, onAnswer: answer, onDone: done };
   const telling = act === "story";
   return (
@@ -83,6 +85,8 @@ export default function BossBattle({ slug, land, xp, cleared, onward, onClear }:
         {!telling && act !== "victory" && <p key={beat.n} className="boss-says" aria-live="polite"><strong>{battle.name}</strong>{said}</p>}
         <div key={`${act}-${round}`} className="stage-work">
           {telling && <Story battle={battle} onTalk={() => setBeat((b) => ({ n: b.n + 1, kind: "talk" }))} onDone={done} />}
+          {act === "wards" && <Wards land={land} boss={battle.name} from={record.wards} holds={(level) => locksOff || holdsItem(progress, level)} onDone={() => { setRecord((r) => ({ ...r, wards: 0 })); done(); }}
+            onAnswer={(item, right) => { setRecord((r) => usedItem(r, item.level, right)); react(right ? "strike" : "attack"); }} onBroken={(n) => setRecord((r) => ({ ...r, wards: Math.max(r.wards, n) }))} />}
           {act === "understand" && <Understand {...props} />}
           {act === "discover" && <Discover {...props} />}
           {act === "practice" && <Practice {...props} />}

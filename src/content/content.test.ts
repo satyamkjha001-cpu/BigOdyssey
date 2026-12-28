@@ -53,7 +53,8 @@ describe("progress", () => {
     const [array, search] = KINGDOMS;
     let p = clearMission(NO_PROGRESS, "lost-treasure");
     expect(missionLock(p, findMission("tallest-tower")!).open).toBe(true);
-    expect(missionLock(p, findMission("stone-king")!)).toMatchObject({ open: false, missions: [{ slug: "toll-road" }] });
+    expect(missionLock(p, findMission("stone-king")!)).toMatchObject({ open: false, missions: [{ slug: "tallest-tower" }, { slug: "mirror-lake" }, { slug: "moving-window" }, { slug: "toll-road" }] });
+    expect(missionLock({ cleared: { "toll-road": ["veteran"] } }, findMission("stone-king")!)).toMatchObject({ open: false });
     for (const slug of ["tallest-tower", "mirror-lake", "moving-window", "toll-road"]) p = clearMission(p, slug);
     expect(isKingdomOpen(p, search)).toBe(false);
     p = clearMission(p, "stone-king");

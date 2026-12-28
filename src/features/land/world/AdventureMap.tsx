@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadMap, type AdventureMap as MapData } from "@/content/adventure";
 import { ATMOSPHERES } from "@/content/atmosphere";
-import type { Kingdom } from "@/content/curriculum";
+import { findBattle } from "@/content/bosses";
+import { missionsOf, type Kingdom } from "@/content/curriculum";
 import { useHero } from "@/features/hero/useHero";
 import { useCalm } from "@/features/shared/useEffects";
 import type { Progress } from "@/game/progress/progress";
@@ -24,7 +25,7 @@ export default function AdventureMap({ land, progress }: { land: Kingdom; progre
   const [focus, setFocus] = useState<string | null>(null), [chosen, setChosen] = useState<string | null>(null);
   const levels = useMemo(() => levelsOf(land, progress), [land, progress]);
   const current = currentLevel(levels);
-  const state = useMemo<WorldState>(() => ({ current: current.info.slug, focus, levels: levels.map((l) => ({ slug: l.info.slug, number: l.number, open: l.open, cleared: l.cleared, boss: !!l.info.finale })) }), [levels, current, focus]);
+  const state = useMemo<WorldState>(() => ({ current: current.info.slug, focus, levels: levels.map((l) => ({ slug: l.info.slug, number: l.number, open: l.open, cleared: l.cleared, boss: !!l.info.finale, hidden: l.hidden })) }), [levels, current, focus]);
 
   /** Keeps the card above its place while the camera moves, without redrawing the page. */
   const pin = useCallback((slug: string | null) => {
@@ -49,14 +50,14 @@ export default function AdventureMap({ land, progress }: { land: Kingdom; progre
       try { localStorage.setItem(seenKey(land.slug), JSON.stringify(done)); } catch { /* Private windows may refuse. */ }
       setMap(data);
       view.current = mountWorld(box.current!, {
-        land: land.slug, map: data, atmosphere: ATMOSPHERES[land.slug], hero, font, calm, fresh,
+        land: land.slug, boss: findBattle(missionsOf(land).at(-1)!.slug)?.art, map: data, atmosphere: ATMOSPHERES[land.slug], hero, font, calm, fresh,
         onPick: (s) => latest.current.pick(s), onHover: (s) => setFocus(s),
         onMove: (spots) => { where.current = spots; pin(latest.current.focus); },
       }, latest.current.state);
       setReady(true);
     }).catch(() => live && setFailed(true));
     return () => { live = false; view.current?.destroy(); view.current = null; setReady(false); };
-  }, [land.slug, hero, calm, pin]);
+  }, [land, hero, calm, pin]);
 
   const shown = levels.find((l) => l.info.slug === focus), open = levels.find((l) => l.info.slug === chosen);
   // The briefing's picture shows the very spot on the map.
@@ -69,10 +70,10 @@ export default function AdventureMap({ land, progress }: { land: Kingdom; progre
 
       <div ref={card} id="level-card" className={`level-card ${shown ? "level-card-on" : ""}`} aria-hidden="true">
         {shown && <>
-          <p className="font-title text-[26px] leading-none">{shown.info.finale && "Boss: "}{shown.info.name}</p>
-          <p className="mt-1 font-bold text-[#ffd76a]">{shown.info.concept}</p>
+          <p className="font-title text-[26px] leading-none">{shown.hidden ? "Something hides here" : <>{shown.info.finale && "Boss: "}{shown.info.name}</>}</p>
+          <p className="mt-1 font-bold text-[#ffd76a]">{shown.hidden ? "The final boss of this land" : shown.info.concept}</p>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 text-[15px]"><Hardness level={shown.info.difficulty} /><strong>{shown.xp} XP</strong></p>
-          <p className="mt-1 text-[15px]">{shown.cleared ? "Cleared" : !shown.open ? `Locked. Needs ${shown.needs}` : shown.started ? `${shown.done} of ${shown.stages} stages done` : "Not started"}</p>
+          <p className="mt-1 text-[15px]">{shown.cleared ? "Cleared" : shown.hidden ? `It shows itself when you win ${shown.needs}` : !shown.open ? `Locked. Needs ${shown.needs}` : shown.started ? `${shown.done} of ${shown.stages} stages done` : "Not started"}</p>
         </>}
       </div>
 
@@ -80,7 +81,7 @@ export default function AdventureMap({ land, progress }: { land: Kingdom; progre
         <ol>{levels.map((l) => {
           const slug = l.info.slug;
           return <li key={slug}><button id={`level-${slug}`} onClick={() => pick(slug)} onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) { setFocus(slug); view.current?.look(slug); } }} onBlur={() => setFocus(null)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setFocus(slug); }} onPointerLeave={() => setFocus(null)} aria-current={l === current ? "step" : undefined}
-            className={`level-chip ${l.cleared ? "chip-done" : !l.open ? "chip-shut" : l === current ? "chip-now" : ""}`}><span className="chip-number">{l.cleared ? "★" : l.number}</span><span className="chip-name">{l.info.name}</span><span className="sr-only">, {l.info.concept}, {l.cleared ? "cleared" : l.open ? "open" : `locked, needs ${l.needs}`}</span></button></li>;
+            className={`level-chip ${l.cleared ? "chip-done" : !l.open ? "chip-shut" : l === current ? "chip-now" : ""}`}><span className="chip-number">{l.cleared ? "★" : l.hidden ? "?" : l.number}</span><span className="chip-name">{l.hidden ? "Final boss" : l.info.name}</span><span className="sr-only">, {l.hidden ? "still hidden" : l.info.concept}, {l.cleared ? "cleared" : l.open ? "open" : `locked, needs ${l.needs}`}</span></button></li>;
         })}</ol>
       </nav>
       <div className="absolute bottom-[92px] right-3 z-10 grid gap-2 short:bottom-[70px]">
@@ -88,7 +89,7 @@ export default function AdventureMap({ land, progress }: { land: Kingdom; progre
         <button id="zoom-out" className="hud-btn" aria-label="Zoom out" onClick={() => view.current?.zoom(1 / 1.35)}>−</button>
         <button id="find-me" className="hud-btn" aria-label="Go to the current level" title="Go to the current level" onClick={() => view.current?.look(current.info.slug)}><svg viewBox="0 0 20 20" className="h-5 w-5" aria-hidden="true"><circle cx="10" cy="10" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" /><path d="M10 0v5M10 15v5M0 10h5M15 10h5" stroke="currentColor" strokeWidth="2" /></svg></button>
       </div>
-      {open && <Briefing key={open.info.slug} land={land.slug} level={open} onClose={() => setChosen(null)} />}
+      {open && <Briefing key={open.info.slug} land={land} progress={progress} level={open} onClose={() => setChosen(null)} />}
     </div>
   );
 }

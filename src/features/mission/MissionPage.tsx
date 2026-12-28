@@ -6,6 +6,8 @@ import { recordClear, useProgress } from "@/features/account/store";
 import { findMission, KINGDOMS, kingdomOf, missionsOf, stagesOf, type Stage } from "@/content/curriculum";
 import { stageLines } from "@/content/guide";
 import { HEROES } from "@/content/heroes";
+import ItemBag from "@/features/land/ItemBag";
+import { itemOf } from "@/content/items";
 import BossBattle from "@/features/battle/BossBattle";
 import GuideDialog from "@/features/guide/GuideDialog";
 import PipArt from "@/features/guide/PipArt";
@@ -67,6 +69,16 @@ export default function MissionPage({ slug }: { slug: string }) {
   const home = `/kingdoms/${kingdom.slug}`;
   if (!progress || !stage) return <main className="h-dvh bg-pale" aria-busy="true" />;
   const lock = missionLock(progress, info);
+  if (!lock.open && info.finale) {
+    return (
+      <main className="min-h-dvh bg-pale px-4 py-8 sm:px-6"><div className="mx-auto max-w-[900px]">
+        <h1 className="font-title text-4xl leading-tight">The final boss hasn&apos;t shown itself yet</h1>
+        <p className="mt-1 mb-5 max-w-[60ch] text-lg">It hides behind wards, and each item from {kingdom.name} breaks one of them. Win them all, and it has to come out.</p>
+        <ItemBag land={kingdom} progress={progress} />
+        <Link href={home} className="btn btn-go mt-5 inline-flex items-center">Back to {kingdom.name}</Link>
+      </div></main>
+    );
+  }
   if (!lock.open) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-nile px-6 text-center text-white">
@@ -86,7 +98,7 @@ export default function MissionPage({ slug }: { slug: string }) {
   const kingdomDone = isKingdomComplete(progress, kingdom);
   if (info.finale) {
     const world = KINGDOMS[KINGDOMS.indexOf(kingdom) + 1];
-    return <BossBattle slug={slug} land={kingdom} xp={stageXp(info, "boss")} cleared={cleared} onClear={clear} onward={world ? { label: `Travel to ${world.name}`, href: `/kingdoms/${world.slug}` } : { label: "Back to the treasure map", href: "/" }} />;
+    return <BossBattle slug={slug} land={kingdom} progress={progress} xp={stageXp(info, "boss")} cleared={cleared} onClear={clear} onward={world ? { label: `Travel to ${world.name}`, href: `/kingdoms/${world.slug}` } : { label: "Back to the treasure map", href: "/" }} />;
   }
   const { quest, tale, idea } = content;
   // After a win in the full-screen show, one button leads to whatever comes next.
@@ -145,7 +157,7 @@ export default function MissionPage({ slug }: { slug: string }) {
           code={(won) => <CodeStage {...coding} onward={{ label: "The last blow", onClick: won }} onClear={() => {}} task={boss.task} boss={boss} start={lab.guard.curse && ((l) => cursed(task, lab.guard, l))} clue={lab.guard.curse?.clue} />} />}
       </div>
       {talking && <GuideDialog key={talk} lines={stageLines(stage, HEROES.find((h) => h.id === hero)!.name, place, content)} doneLabel={stage === "boss" ? "I'm ready" : "Let's go"} arrival={!asked && stage === "explore" ? place : undefined} onDone={() => { markHeard(talk); setAsked(false); }} />}
-      {finished && <Complete lab={lab} name={info.name} concept={info.concept} idea={idea!} xp={missionXp(info)} art={boss.art} map={{ href: home, name: kingdom.name }} next={nextMission && { href: `/missions/${nextMission.slug}`, name: nextMission.name }} onClose={() => setFinished(false)} />}
+      {finished && <Complete item={itemOf(slug)!} land={kingdom.name} lab={lab} name={info.name} concept={info.concept} idea={idea!} xp={missionXp(info)} art={boss.art} map={{ href: home, name: kingdom.name }} next={nextMission && { href: `/missions/${nextMission.slug}`, name: nextMission.name }} onClose={() => setFinished(false)} />}
       {cleared && (
         <footer id="cleared" className="flex flex-wrap items-center justify-between gap-3 bg-[#ecc24e] px-4 py-2 sm:px-6 short:py-1">
           <p className="font-bold">{complete && !following ? (kingdomDone ? `${kingdom.name} is complete!` : `${info.name} is complete!`) : `${NAMES[stage]} cleared.`} +{stageXp(info, stage)} XP{complete && !following && nextMission ? ` ${nextMission.name} is unlocked.` : ""}</p>

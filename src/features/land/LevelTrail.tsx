@@ -1,6 +1,8 @@
 // The levels of a land as stops on a winding trail.
 import Link from "next/link";
 import { DIFFICULTIES, bonusesOf, missionsOf, stagesOf, type Kingdom } from "@/content/curriculum";
+import { itemOf } from "@/content/items";
+import ItemIcon from "@/features/shared/ItemIcon";
 import { findContent } from "@/content/missions";
 import { BONUS_XP, hasStage, isMissionCleared, missionLock, missionXp, nextStage, type Progress } from "@/game/progress/progress";
 import { Lock } from "@/features/shared/Lock";
@@ -23,7 +25,8 @@ export default function LevelTrail({ land, progress }: { land: Kingdom; progress
         const won = extra.filter((b) => hasStage(progress, x.slug, b)).length;
         const content = findContent(x.slug);
         const place = land.locations.find((l) => l.missions.includes(x))!;
-        const needs = lock.open ? "" : lock.missions.length ? lock.missions.map((y) => y.name).join(", ") : `all of ${lock.kingdom!.name}`;
+        const hidden = !!x.finale && !lock.open, item = itemOf(x.slug);
+        const needs = lock.open ? "" : hidden && lock.missions.length ? `${lock.missions.length} more ${lock.missions.length === 1 ? "item" : "items"}` : lock.missions.length ? lock.missions.map((y) => y.name).join(", ") : `all of ${lock.kingdom!.name}`;
         const started = done > 0 && nextStage(progress, x) !== null;
         return (
           <li key={x.slug} id={`level-${x.slug}`} className="stop" style={{ "--swing": SWING[i % SWING.length] } as React.CSSProperties}>
@@ -31,9 +34,10 @@ export default function LevelTrail({ land, progress }: { land: Kingdom; progress
             <article className={`stop-card ${lock.open ? "bg-pale" : "bg-[#e6d9b8] text-ink/80"} ${i === here ? "stop-here" : ""}`}>
               <div className={`stop-medal font-title ${cleared ? "bg-[#3f8a3a] text-white" : !lock.open ? "bg-[#0b1220] text-white" : i === here ? "bg-ember text-white" : "bg-[#ecc24e]"}`} aria-hidden="true">{cleared ? "✓" : lock.open ? i + 1 : <Lock />}</div>
               <div className="min-w-0 flex-1 basis-56">
-                <h3 className="text-xl font-bold leading-tight"><span className="sr-only">Level {i + 1}: </span>{x.finale && "Boss: "}{x.name}</h3>
-                <p className="font-bold text-ember">{x.concept}</p>
-                <p className="mt-1 text-[15px] leading-snug">{content?.tale?.goal ?? content?.story}</p>
+                <h3 className="text-xl font-bold leading-tight"><span className="sr-only">Level {i + 1}: </span>{hidden ? "The final boss hides here" : <>{x.finale && "Boss: "}{x.name}</>}</h3>
+                {!hidden && <p className="font-bold text-ember">{x.concept}</p>}
+                <p className="mt-1 text-[15px] leading-snug">{hidden ? "It shows itself when you hold every item of this land." : content?.tale?.goal ?? content?.story}</p>
+                {item && <p className="mt-1.5 flex items-center gap-2 text-[15px]"><ItemIcon level={x.slug} won={cleared} className="h-9 w-9" /><span><strong>{item.name}</strong>{cleared ? " won" : " to win"}</span></p>}
                 <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[15px]">
                   <span className="flex items-center gap-1.5"><span className="flex gap-0.5" aria-hidden="true">{DIFFICULTIES.map((d, k) => <i key={d} className={`block h-3 w-2 ${k < x.difficulty ? "bg-ember" : "bg-black/20"}`} />)}</span>{DIFFICULTIES[x.difficulty - 1]}</span>
                   <strong>{missionXp(x)} XP</strong>

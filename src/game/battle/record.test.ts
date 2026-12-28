@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { findBattle } from "@/content/bosses";
-import { ACTS, accuracy, advice, answered, isOpen, levelOf, newRecord, parseRecord, ran, reach } from "./record";
+import { ACTS, accuracy, advice, answered, isOpen, levelOf, newRecord, parseRecord, ran, reach, usedItem } from "./record";
 
 const battle = findBattle("dark-guardian")!;
 describe("battle record", () => {
@@ -8,7 +8,7 @@ describe("battle record", () => {
     const r = reach(newRecord(), "practice");
     expect(isOpen(r, "code")).toBe(false);
     expect(reach(r, "understand")).toBe(r);
-    expect(ACTS.filter((a) => isOpen(r, a))).toEqual(["story", "understand", "discover", "practice"]);
+    expect(ACTS.filter((a) => isOpen(r, a))).toEqual(["story", "wards", "understand", "discover", "practice"]);
   });
   it("forgives a slip, and notices a struggle", () => {
     let r = newRecord();
@@ -24,6 +24,13 @@ describe("battle record", () => {
     expect(advice(battle, r)).toEqual([{ slug: "scroll-of-halves", skills: ["Reasoning step by step", "Time and space"] }]);
     r = answered(r, "steps", true);
     expect(advice(battle, newRecord())).toEqual([]);
+  });
+  it("sends the player to the level whose item was not recognised", () => {
+    let r = usedItem(usedItem(newRecord(), "lost-package", false), "lost-package", true);
+    expect(advice(battle, r)).toEqual([{ slug: "lost-package", skills: ["Knowing when to use its item"] }]);
+    r = usedItem(r, "lost-package", false);
+    expect(r.slips).toEqual(["lost-package"]);
+    expect(parseRecord(JSON.stringify({ ...r, slips: ["lost-package", "gone", 7] }))).toEqual(r);
   });
   it("keeps the best run and counts failed ones", () => {
     let r = ran(newRecord(), false);

@@ -8,10 +8,10 @@ import { createHeroMoves, loadHero, moveHero } from "../heroSprite";
 import { addProp, flag, propImage } from "./props";
 import { WATER_SHADER } from "./water";
 
-export type LevelLook = { slug: string; number: number; open: boolean; cleared: boolean; boss: boolean };
+export type LevelLook = { slug: string; number: number; open: boolean; cleared: boolean; boss: boolean; /** A final boss that hasn't shown itself: only a question mark. */ hidden: boolean };
 export type WorldState = { levels: LevelLook[]; /** Where the hero should be going next. */ current: string; /** Shown with a highlight, because the pointer or the keyboard is on it. */ focus: string | null };
 export type WorldOptions = {
-  land: string; map: AdventureMap; atmosphere: Atmosphere; hero: HeroId; font: string;
+  land: string; /** The final boss's picture in public/art/bosses. */ boss?: string; map: AdventureMap; atmosphere: Atmosphere; hero: HeroId; font: string;
   /** Still pictures and no particles: for weak devices and for people who asked for less motion. */
   calm: boolean;
   /** Cleared since the last visit. Their places light up while the player watches. */
@@ -31,6 +31,8 @@ export class WorldScene extends Phaser.Scene {
   private road!: Phaser.GameObjects.Graphics;
   private beacon!: Phaser.GameObjects.Container;
   private hero!: Phaser.GameObjects.Sprite;
+  /** The final boss in front of its lair, once it has shown itself and until it is beaten. */
+  private boss?: Phaser.GameObjects.Image;
   private sky!: Phaser.GameObjects.Image;
   /** The hero's place on the road, counted in points of the path. */
   private at = 0;
@@ -50,6 +52,7 @@ export class WorldScene extends Phaser.Scene {
     this.load.image("sky", `${dir}/sky.webp`);
     this.load.atlas("places", `${dir}/places.webp`, `${dir}/places.json`);
     this.load.atlas("props", "/art/adventure/props.webp", "/art/adventure/props.json");
+    if (this.o.boss) this.load.image("boss", `/art/bosses/${this.o.boss}.webp`);
     loadHero(this, this.o.hero);
   }
 
@@ -64,6 +67,8 @@ export class WorldScene extends Phaser.Scene {
     } else this.add.image(map.w / 2, map.h / 2, "land").setDepth(DEPTH.land);
     this.road = this.add.graphics().setDepth(DEPTH.road);
 
+    const lair = map.levels.find((p) => this.state.levels.some((l) => l.slug === p.slug && l.boss));
+    if (this.o.boss && lair) this.boss = this.add.image(lair.foot[0], lair.foot[1] - 2, "boss").setOrigin(0.5, 1).setDisplaySize(118, 118).setDepth(DEPTH.medal - 2);
     map.levels.forEach((place) => this.addPlace(place));
     this.beacon = this.makeBeacon();
     createHeroMoves(this);
@@ -110,7 +115,8 @@ export class WorldScene extends Phaser.Scene {
     // Locked places are dim and still. Cleared ones have their lights on and flags up.
     if (look.open) image.clearTint(); else image.setTint(0x6a7088);
     extras.forEach((e) => e.setVisible(look.open));
-    gate.setVisible(!look.open);
+    gate.setVisible(!look.open && !look.hidden);
+    if (look.boss) this.boss?.setVisible(look.open && !look.cleared);
     prize.setVisible(look.cleared);
     const bright = look.cleared ? 0.55 + night * 0.35 : look.open ? 0.12 + night * 0.4 : 0;
     this.tweens.killTweensOf(light);
@@ -120,7 +126,7 @@ export class WorldScene extends Phaser.Scene {
     plate.clear().fillStyle(0x0b1220, 0.45).fillEllipse(0, 5, r * 2.3, r * 2.1).fillStyle(look.boss ? 0x5a1a14 : 0x0b1220).fillCircle(0, 0, r + 3)
       .fillStyle(look.cleared ? 0x3f8a3a : !look.open ? 0x4a5164 : current ? 0xc0392b : 0xd9a43a).fillCircle(0, 0, r).fillStyle(0xffffff, 0.22).fillEllipse(-r * 0.2, -r * 0.42, r * 1.2, r * 0.7)
       .lineStyle(2, look.cleared || current ? 0xffe27a : 0xffffff, look.open ? 0.9 : 0.25).strokeCircle(0, 0, r);
-    number.setText(String(look.number)).setAlpha(look.open ? 1 : 0.6);
+    number.setText(look.hidden ? "?" : String(look.number)).setAlpha(look.open ? 1 : 0.6);
     stars.setVisible(look.cleared).setY(-r - 3);
   }
 
@@ -211,6 +217,12 @@ export class WorldScene extends Phaser.Scene {
       this.time.delayedCall(2200, () => burst.destroy());
     }
     const next = this.spots.get(this.state.current)!;
+    // The last item is won: the final boss shows itself.
+    if (this.boss && next.look.boss && next !== spot && !this.o.calm) {
+      const at = this.boss.y;
+      this.boss.setAlpha(0).setY(at + 26);
+      this.tweens.add({ targets: this.boss, alpha: 1, y: at, duration: 1300, delay: 2600, ease: "Back.easeOut", onStart: () => this.cameras.main.shake(700, 0.004) });
+    }
     if (next !== spot) this.time.delayedCall(this.o.calm ? 0 : 1300, () => { this.goTo(next.place.stop); this.look(next.place.slug); });
   }
 

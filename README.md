@@ -57,6 +57,10 @@ Pip the owl greets you by your hero's name, welcomes you to each land, tells its
 
 ![Pip welcoming the hero to a land](docs/arrival.jpg)
 
+## Items for the final boss
+
+Every level ends with an **item**, and the item is that level's technique as a tool: the Twin Compass moves two pointers, the Halving Blade cuts a sorted row in half. A land's final boss stays hidden until you hold all of its items. Then it raises one ward for each. A ward is a problem without the name of its technique, so you have to see which item fits, and the item then runs its real algorithm on the boss's data.
+
 ## Your code on the big screen
 
 Press **Run** and every test is performed: the hero leaps to each box your code reads, in the order it reads them.
@@ -198,6 +202,7 @@ All pictures are drawn by Python programs that need numpy and Pillow:
 | `python3 scripts/art/draw_level_bosses.py [level]` | The boss at the end of each level |
 | `python3 scripts/art/draw_heroes.py` | The two heroes |
 | `python3 scripts/art/draw_guide.py` | Pip the owl |
+| `python3 scripts/art/draw_items.py` | The item of every level |
 
 ### Add a level
 
@@ -205,7 +210,10 @@ All pictures are drawn by Python programs that need numpy and Pillow:
 2. Build its place in `scripts/art/places.py`, give it a spot in `draw_worlds.py`, and draw the land again.
 3. Write its lab in `src/content/labs/`: the plan, a `film` that runs the real algorithm, and the guard. The screens need no new code.
 4. Draw its boss in `scripts/art/draw_level_bosses.py`.
-5. Run `npm test`. It checks the questions, the answers, the map, the lab and the art.
+5. Give it an item in `src/content/items.ts` and draw it in `scripts/art/draw_items.py`. No other ward of the land may fit it.
+6. Run `npm test`. It checks the questions, the answers, the map, the lab and the art.
+
+A coding task gets a list of whole numbers by default. Set `tree: true` to pass the root of a real tree, and `words: true` for strings, as in `quests/tree.ts`. All four languages follow by themselves.
 
 ### Add a final boss
 

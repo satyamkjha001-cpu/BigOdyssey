@@ -45,6 +45,8 @@ function Net({ nodes, edges, k }: Extract<Panel, { kind: "net" }> & { k: number 
         );
       })}
       {edges.map((e, i) => e.label && <g key={`${e.a}-${e.b}`}><rect x={prices[i][0] - 3.2} y={prices[i][1] - 3} width="6.4" height="6" fill="#f5e6c0" /><text x={prices[i][0]} y={prices[i][1] + 1.7} textAnchor="middle" fontSize="4.6" fontWeight="700" fill="#241c2c">{e.label}</text></g>)}
+      {/* Dimmed nodes are see-through, so they need a ground that hides the lines. */}
+      {nodes.map((n) => n.tone === "off" && <rect key={n.id} x={n.x - 5.4} y={n.y - 5.4} width="10.8" height="10.8" fill="#fff3d2" />)}
       {nodes.map((n) => (
         <g key={n.id} opacity={n.tone === "off" ? 0.5 : 1} {...(tap ? { role: "button", tabIndex: 0, "aria-label": n.label, "data-place": `${k}:${n.id}`, className: "net-tap", onClick: () => tap.onTap(`${k}:${n.id}`), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap.onTap(`${k}:${n.id}`); } } } : {})}>
           <rect className="board-node" x={n.x - 5} y={n.y - 5} width="10" height="10" fill={PAINT[n.tone ?? "plain"]} stroke={{ yes: "#3f8a3a", no: "#a62c1a", on: "#e3b04b", none: "#0b1220" }[tap?.mark?.[`${k}:${n.id}`] ?? "none"]} strokeWidth={tap?.mark?.[`${k}:${n.id}`] ? 2 : 0.8} />
