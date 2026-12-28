@@ -101,8 +101,8 @@ export const QUEUE_LABS: Lab[] = [
       return h[0];
     },
     tell: (r, _, t) => `At turn ${t}, the patient with urgency ${r} is treated.`,
-    hunts: [hunt("The heap begins with one patient. Tap them.", "0:0", "Alone at the top. The top is always the most urgent.")
-      , hunt("Four more will come, with 1, 9, 2 and 5. Tap the one who will lose the top place.", "0:0", "4 has to make room as soon as 1 arrives."), hunt("Tap the place that you read to know who is next.", "0:0", "Always the root: one look, O(1). The rest needn't be in full order.")],
+    scene: [tree([1, 2, 9, 4, 5])],
+    hunts: [hunt("Five patients wait, and 1 is the most urgent. Tap the one who is treated next.", "0:0", "Always the root: one look, O(1). The rest needn't be in full order."), hunt("Once the top is free, the last patient of the heap jumps there. Tap them.", "0:4", "Taking the last one leaves no hole in the tree."), hunt("5 is at the top now and sinks again. Tap the patient who rises to the top instead.", "0:1", "2 is the more urgent of the two below. 9 stays where it is.")],
     edges: ["Two patients with the same urgency.", "Turn 1: just the top.", "The last turn: everybody else was treated."],
     slips: ["Sorting everybody again whenever someone arrives.", "Swapping with the less urgent of the two children, which breaks the heap."],
     gaps: [

@@ -15,6 +15,9 @@ class Reel implements Film {
 }
 export type Run = { shots: Shot[]; answer: number };
 
+/** What the Explore stage shows. */
+export const sceneOf = (lab: Lab): Panel[] => lab.scene ?? filmOf(lab, lab.tries[0]).shots[0].panels.slice(0, 1);
+
 /** Films the algorithm. The input must have passed `checkInput`. */
 export function filmOf(lab: Lab, [list, target]: Input): Run {
   const reel = new Reel();

@@ -57,6 +57,8 @@ export type Lab = {
   tell: (answer: number, list: number[], target: number) => string;
   /** Anything the boxes alone can't check. Returns what is wrong. */
   rule?: (list: number[], target: number) => string | null;
+  /** What lies there to explore, when the start of the first example shows too little. */
+  scene?: Panel[];
   hunts: Hunt[];
   edges: string[];
   slips: string[];

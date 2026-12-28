@@ -24,16 +24,25 @@ const Look = ({ c, wide }: { c: Cell; wide?: boolean }) => (
 function Net({ nodes, edges, k }: Extract<Panel, { kind: "net" }> & { k: number }) {
   const tap = useContext(Tapping);
   const at = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  /** Each price sits on its road, away from the towns and from the prices already placed. */
+  const taken = nodes.map((n) => [n.x, n.y, 9]), prices = edges.map((e) => {
+    if (!e.label) return [0, 0];
+    const spots = [0.5, 0.4, 0.6, 0.32, 0.68].map((t) => [at[e.a].x + (at[e.b].x - at[e.a].x) * t, at[e.a].y + (at[e.b].y - at[e.a].y) * t]);
+    const spot = spots.find(([x, y]) => taken.every(([u, v, r]) => Math.hypot(u - x, v - y) >= r)) ?? spots[0];
+    taken.push([...spot, 6.6]);
+    return spot;
+  });
   return (
     <svg viewBox="-6 -3 112 66" className="w-full max-w-[640px]" role={tap ? "group" : "img"} aria-label={`${nodes.map((n) => `${n.label}${n.tone ? ` ${SAID[n.tone]}` : ""}${n.tag ? ` ${n.tag}` : ""}`).join(", ")}`}>
       <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#26344f" /></marker></defs>
-      {edges.map((e) => {
+      {edges.map((e, i) => {
+        const [px, py] = prices[i];
         const a = at[e.a], b = at[e.b], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = 6 / d;
         const x2 = b.x - (b.x - a.x) * k, y2 = b.y - (b.y - a.y) * k;
         return (
           <g key={`${e.a}-${e.b}`}>
             <line x1={a.x} y1={a.y} x2={e.way ? x2 : b.x} y2={e.way ? y2 : b.y} stroke={e.tone ? PAINT[e.tone] : "#26344f"} strokeWidth={e.tone ? 1.8 : 0.8} markerEnd={e.way ? "url(#tip)" : undefined} />
-            {e.label && <><rect x={(a.x + b.x) / 2 - 3.2} y={(a.y + b.y) / 2 - 3} width="6.4" height="6" fill="#f5e6c0" /><text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 + 1.7} textAnchor="middle" fontSize="4.6" fontWeight="700" fill="#241c2c">{e.label}</text></>}
+            {e.label && <><rect x={px - 3.2} y={py - 3} width="6.4" height="6" fill="#f5e6c0" /><text x={px} y={py + 1.7} textAnchor="middle" fontSize="4.6" fontWeight="700" fill="#241c2c">{e.label}</text></>}
           </g>
         );
       })}
@@ -41,7 +50,7 @@ function Net({ nodes, edges, k }: Extract<Panel, { kind: "net" }> & { k: number 
         <g key={n.id} opacity={n.tone === "off" ? 0.5 : 1} {...(tap ? { role: "button", tabIndex: 0, "aria-label": n.label, "data-place": `${k}:${n.id}`, className: "net-tap", onClick: () => tap.onTap(`${k}:${n.id}`), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap.onTap(`${k}:${n.id}`); } } } : {})}>
           <rect className="board-node" x={n.x - 5} y={n.y - 5} width="10" height="10" fill={PAINT[n.tone ?? "plain"]} stroke={{ yes: "#3f8a3a", no: "#a62c1a", on: "#e3b04b", none: "#0b1220" }[tap?.mark?.[`${k}:${n.id}`] ?? "none"]} strokeWidth={tap?.mark?.[`${k}:${n.id}`] ? 2 : 0.8} />
           <text x={n.x} y={n.y + 1.9} textAnchor="middle" fontSize={n.label.length > 3 ? 3.6 : 5.2} fontWeight="700" fill={n.tone === "hold" ? "#241c2c" : "#fff"}>{n.label}</text>
-          {n.tag && <text x={n.x + 6} y={n.y - 2.6} fontSize="4.4" fontWeight="700" fill="#a62c1a">{n.tag}</text>}
+          {n.tag && <text {...(n.x + 6 + String(n.tag).length * 2.5 > 105 ? { x: n.x - 6, textAnchor: "end" as const } : { x: n.x + 6 })} y={n.y - 2.6} fontSize="4.4" fontWeight="700" fill="#a62c1a">{n.tag}</text>}
         </g>
       ))}
     </svg>

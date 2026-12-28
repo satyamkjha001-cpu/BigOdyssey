@@ -18,15 +18,19 @@ Tap any land to see what it teaches, how far you are and what unlocks it.
 
 Every land is an animated map of its own. The levels are places along one road: hover over a place to see its concept, difficulty and XP, and click it to walk there and read its briefing. Finished places light up and raise a flag. **Reduce effects** in the menu stops the moving water, particles and camera flights, and the same levels are also there as a list.
 
-Most levels have a **story**, a **lesson** with a worked example, a set of **challenges** in different formats and, where it fits, a **code** stage. The first missions are longer, with seven stages:
+Every level follows the same road, with its own story, data, visualizer, code task and boss:
 
-1. **Explore**: walk through the world and discover the data.
-2. **Learn**: read the idea, then pass a quick test.
-3. **Interact**: perform the algorithm yourself, one decision at a time.
-4. **Visualise**: watch each step beside the matching line of code.
-5. **Fill in**: complete the missing lines, and see why each wrong line fails.
-6. **Code**: write the solution.
-7. **Boss battle**: solve a new problem with no hints.
+1. **Story**: who needs help, why, and what stands in the way.
+2. **Explore**: look around in the level's structure and find three things before any theory.
+3. **Learn**: the idea, when to use it, a worked example, the plan line by line, edge cases and common mistakes.
+4. **Interact**: type **your own data** and watch the real algorithm run on it. Play, pause, step forward or back, change the speed.
+5. **Fill in**: put the missing pieces back into a working program. Anything that makes it run is right.
+6. **Code**: write the solution, try the examples, then submit it against every test.
+7. **Boss battle**: play the algorithm by hand, repair the code the boss has spoiled, then build the input that beats it.
+
+At the end you see what you learned, how your code did, and what to practise.
+
+![Some of the bosses at the end of the levels](docs/level-bosses.jpg)
 
 ### The sixteen final bosses
 
@@ -130,6 +134,7 @@ src/
   content/      What the game teaches: change this to change the game
     curriculum.ts   lands, their order, and the missions in them
     missions/       the long missions, and quests/ with the other levels, one file per land
+    labs/           one file per land: what to find, the visualizer, the gaps and the guard of every level
     bosses/         one file per final boss: story, film, questions, code and tests
     adventure/      where everything stands on each land's map (made by draw_worlds.py)
     atmosphere.ts   the weather and light of each land
@@ -140,6 +145,7 @@ src/
     map/            the world map and its cards
     land/           a land's story, its adventure map (world/) and the list of levels
     battle/         the final bosses: stages/ and parts/, shared by all sixteen
+    lab/            the visualizer, the search, the gaps, the level boss and the ending, shared by all 88 levels
     mission/        stages/ (one file per stage), show/ (the full-screen code run), parts/ (shared pieces)
     guide/          Pip the owl: speech, voice and what was already told
     hero/           choosing and drawing the hero
@@ -148,6 +154,7 @@ src/
   game/         The rules. No drawing here
     judge/          languages, step counting, explaining mistakes
     lessons/        step-by-step walkthroughs, fill-in lines and questions
+    labs/           filming an algorithm, checking the player's input, cutting gaps
     battle/         pictures of data, and what a battle says about your skills
     progress/       locks, levels and XP
     search-desert/  the 1,000-tomb game
@@ -174,6 +181,7 @@ Rules never depend on drawing, so a 3D view can replace the 2D one later.
 | A land's name, topic or order | `src/content/curriculum.ts` |
 | The celebration | `src/features/mission/show/Celebration.tsx` |
 | A boss's words, questions or tests | `src/content/bosses/` |
+| What a level lets you explore, run, fill in or fight | `src/content/labs/` |
 | Colours, buttons and sizes | `src/app/globals.css` |
 | What grows or stands in a land on the map | `scripts/art/draw_map.py` |
 
@@ -187,6 +195,7 @@ All pictures are drawn by Python programs that need numpy and Pillow:
 | `python3 scripts/art/draw_scenes.py` | Story scenes, mission worlds, bosses and the treasure chest |
 | `python3 scripts/art/draw_worlds.py [land]` | The adventure maps. `places.py` builds one place for each level |
 | `python3 scripts/art/draw_bosses.py` | The final bosses and their moving parts |
+| `python3 scripts/art/draw_level_bosses.py [level]` | The boss at the end of each level |
 | `python3 scripts/art/draw_heroes.py` | The two heroes |
 | `python3 scripts/art/draw_guide.py` | Pip the owl |
 
@@ -194,7 +203,9 @@ All pictures are drawn by Python programs that need numpy and Pillow:
 
 1. Add it to its land in `src/content/curriculum.ts` and write it in `src/content/missions/quests/`.
 2. Build its place in `scripts/art/places.py`, give it a spot in `draw_worlds.py`, and draw the land again.
-3. Run `npm test`. It checks the questions, the answers, the map and the art.
+3. Write its lab in `src/content/labs/`: the plan, a `film` that runs the real algorithm, and the guard. The screens need no new code.
+4. Draw its boss in `scripts/art/draw_level_bosses.py`.
+5. Run `npm test`. It checks the questions, the answers, the map, the lab and the art.
 
 ### Add a final boss
 

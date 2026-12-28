@@ -41,7 +41,7 @@ export const tallestTower: Mission = {
     },
   },
   boss: {
-    name: "Tower Golem", art: "golem", taunt: "Anyone can find one champion. Count them all!",
+    name: "Tower Golem", art: "levels/tallest-tower", taunt: "Anyone can find one champion. Count them all!",
     task: {
       fn: "countRecords", params: ["towers"], gives: "count", title: "Count the record breakers",
       brief: "A record breaker is taller than every tower before it. The first tower always counts. Return how many record breakers there are, or 0 if there are no towers.",

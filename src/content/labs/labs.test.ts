@@ -1,11 +1,13 @@
 // Every level has a complete lab, and its pictures come from an algorithm that gives the same answers as the real code.
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 import { ALL_MISSIONS } from "@/content/curriculum";
 import { findContent } from "@/content/missions";
 import { sizeOf, valueAt, type Task } from "@/game/judge/types";
-import { filmOf, movesIn, placesOf } from "@/game/labs/film";
+import { filmOf, movesIn, placesOf, sceneOf } from "@/game/labs/film";
 import { cursed, holeOf } from "@/game/labs/gaps";
 import { checkInput, readField, textsOf } from "@/game/labs/input";
 import type { Field, Input, Lab } from "@/game/labs/types";
@@ -61,7 +63,8 @@ describe.each(LABS.map((x) => [x.slug, x] as const))("%s", (slug, lab: Lab) => {
     expect(lab.plan.map((_, i) => i).filter((i) => !seen.has(i))).toEqual([]);
   });
   it("has things to find, a fair duel and a dare that can be met", () => {
-    const board = new Set(placesOf(filmOf(lab, lab.tries[0]).shots[0].panels.slice(0, 1)).map((p) => p.id));
+    const board = new Set(placesOf(sceneOf(lab)).map((p) => p.id));
+    expect(board.size, "something to explore").toBeGreaterThan(1);
     expect(lab.hunts).toHaveLength(3);
     for (const h of lab.hunts) { expect(h.want.length).toBeGreaterThan(0); for (const w of h.want) expect(board.has(w), `${h.ask} ${w}`).toBe(true); }
     expect(lab.edges.length).toBeGreaterThanOrEqual(2); expect(lab.slips.length).toBeGreaterThanOrEqual(2); expect(lab.plan.length).toBeGreaterThanOrEqual(3);
@@ -95,6 +98,11 @@ for j in json.load(sys.stdin):
 print(json.dumps(good))`;
   expect(JSON.parse(execFileSync("python3", ["-c", run], { input: JSON.stringify(jobs), encoding: "utf8" })), "curses that change nothing").toEqual([]);
 }, 60000);
+
+it("draws a different boss for every level", () => {
+  const pictures = LABS.map((x) => createHash("sha1").update(readFileSync(`public/art/bosses/${findContent(x.slug)!.boss?.art ?? `levels/${x.slug}`}.webp`)).digest("hex"));
+  expect(new Set(pictures).size).toBe(LABS.length);
+});
 
 it("explains bad input", () => {
   const find = findLab("scroll-of-halves")!, [list] = find.fields;

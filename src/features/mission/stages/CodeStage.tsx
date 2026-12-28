@@ -150,7 +150,7 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
           {!playing && (bad || run?.syntax) && (
             <div id="verdict" className="mt-3 rounded-xl bg-ember p-4 text-white"><p className="font-title text-[26px]">{bad ? FAIL[bad.verdict as keyof typeof FAIL] : FAIL.error}</p><p className="mt-1 break-words">{bad ? explain(bad) : run!.syntax}</p></div>
           )}
-          {won && <div id="verdict" className="mt-3 rounded-xl bg-[#c3d48a] p-4"><p className="font-title text-[26px]">{boss ? `${boss.name} is defeated` : "Every test cleared"}</p><p className="mt-1">The last test had {n(run!.tests.at(-1)!.size)} elements and took {n(run!.tests.at(-1)!.steps)} of {n(run!.tests.at(-1)!.limit)} steps.{alone && onUnaided ? ` Solved without a hint: +${BONUS_XP.unaided} bonus XP.` : ""}</p></div>}
+          {won && <div id="verdict" className="mt-3 rounded-xl bg-[#c3d48a] p-4"><p className="font-title text-[26px]">{boss ? `${boss.name} is defeated` : "Every test cleared"}</p><p className="mt-1">The last test had {n(run!.tests.at(-1)!.size)} elements and took {n(run!.tests.at(-1)!.steps)} of {n(run!.tests.at(-1)!.limit)} steps.{alone && onUnaided ? ` Solved without a hint: +${BONUS_XP.unaided} bonus XP.` : ""}</p>{boss && onward?.onClick && <button id="go-on" className="btn btn-go mt-3" onClick={onward.onClick}>{onward.label}</button>}</div>}
           {won && model && (
             <details id="model" className="mt-3 bg-nile p-4 text-white">
               <summary className="cursor-pointer font-bold">Compare with a model answer in {LANGUAGE_NAMES[model.language]}</summary>

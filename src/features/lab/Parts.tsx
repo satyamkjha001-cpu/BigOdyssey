@@ -1,6 +1,6 @@
 // A stage made of several parts, such as "watch it" and then "try your own input". It is cleared when every part is done.
 "use client";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { note, readJournal } from "@/game/progress/journal";
 
 export type Part = { id: string; name: string; body: (done: () => void, onward?: () => void) => ReactNode };
@@ -10,7 +10,11 @@ export default function Parts({ slug, stage, parts, cleared, onClear }: { slug: 
   const [at, setAt] = useState(() => { const i = parts.findIndex((p) => !done.includes(p.id)); return i < 0 ? 0 : i; });
   const part = parts[at], all = parts.every((p) => done.includes(p.id));
   useEffect(() => { if (all) onClear(); }, [all, onClear]);
+  /** The last part may lead straight to the next stage, so the stage is cleared at once and not only after a render. */
+  const settle = useRef(() => {});
+  useEffect(() => { settle.current = () => { if (parts.every((p) => p.id === part.id || done.includes(p.id))) onClear(); }; });
   const finish = useCallback(() => {
+    settle.current();
     setDone((d) => (d.includes(part.id) ? d : [...d, part.id]));
     note(slug, (j) => ({ parts: [...new Set([...j.parts, `${stage}/${part.id}`])] }));
   }, [slug, stage, part.id]);

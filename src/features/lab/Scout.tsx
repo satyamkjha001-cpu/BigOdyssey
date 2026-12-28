@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import HeroArt from "@/features/hero/HeroArt";
 import { useHero } from "@/features/hero/useHero";
 import Board from "@/features/mission/parts/Board";
-import { describe, filmOf } from "@/game/labs/film";
+import { describe, sceneOf } from "@/game/labs/film";
 import type { Panel } from "@/game/lessons/frames";
 import type { Lab } from "@/game/labs/types";
 
@@ -13,7 +13,7 @@ export const calm = (panels: Panel[]): Panel[] => panels.map((p) => p.kind === "
 
 export default function Scout({ lab, land, scene, onDone }: { lab: Lab; land: string; scene: string; onDone: () => void }) {
   const hero = useHero();
-  const panels = useMemo(() => calm(filmOf(lab, lab.tries[0]).shots[0].panels.slice(0, 1)), [lab]);
+  const panels = useMemo(() => calm(sceneOf(lab)), [lab]);
   const [at, setAt] = useState<string | null>(null);
   const [k, setK] = useState(0);
   const [found, setFound] = useState<string[]>([]);
@@ -29,7 +29,7 @@ export default function Scout({ lab, land, scene, onDone }: { lab: Lab; land: st
   const mark = { ...Object.fromEntries(found.map((f) => [f, "yes" as const])), ...(misses > 1 && !done && said !== "yes" ? { [hunt.want[0]]: "on" as const } : {}), ...(at && !found.includes(at) ? { [at]: said === "no" ? ("no" as const) : ("on" as const) } : {}) };
   return (
     <div className="h-full overflow-y-auto bg-pale">
-      <div className="pixels relative h-[clamp(84px,18dvh,170px)] border-b-4 border-[#e3b04b] bg-cover bg-[center_78%]" style={{ backgroundImage: `url(/art/lands/${land}.webp)` }}>
+      <div className="pixels relative overflow-hidden h-[clamp(84px,18dvh,170px)] border-b-4 border-[#e3b04b] bg-cover bg-[center_78%]" style={{ backgroundImage: `url(/art/lands/${land}.webp)` }}>
         <div className="mx-auto flex h-full max-w-[1000px] items-end px-4 transition-transform duration-500 sm:px-6" style={{ transform: `translateX(${Math.min(k, 3) * 14}%)` }}><HeroArt id={hero} alive className="h-[78%]" /></div>
       </div>
       <div className="mx-auto max-w-[1000px] px-4 py-5 sm:px-6">
