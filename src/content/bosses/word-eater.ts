@@ -1,11 +1,11 @@
 // Trie Grove: the Word Eater, who bites names short.
 import { bug, order, pick } from "@/game/lessons/asks";
 import { choice, click, film, pitch, row, seen, type Input, type Item, type Link, type Picture } from "@/game/battle/picture";
+import { codeOf, lowOf, wordList } from "@/game/judge/nodes";
 import { code } from "../missions/quests/make";
 import type { Battle } from "./types";
 
-/** Words are numbers whose digits are letters: 1 is A, 9 is I. */
-const word = (v: number) => [...String(v)].map((d) => String.fromCharCode(64 + Number(d))).join("");
+const word = lowOf;
 
 function run({ list, target = 0 }: Input) {
   const f = film(), counts = new Map<string, number>(), name = word(target), words = list.map(word);
@@ -47,11 +47,11 @@ export const wordEater: Battle = {
   goal: "Find how many letters it takes until only one name can be meant.",
   understand: {
     problem: "You type a name letter by letter. After how many letters is it the only word in the grove that still fits?",
-    input: "words: each word written with digits, 1 for A up to 9 for I. target: the name, which is one of them", output: "The number of letters needed", limits: ["If other words fit even after the last letter, return -1.", "All words are different.", "Words can have up to 9 letters."],
-    example: "Words CAB, CAD and BED: for BED one letter is enough. For CAB you need three.",
-    asks: [pick("predict", "The words are HA and HAD. How many letters does HA need?", ["-1: HAD still fits", "2", "1"], "Even after both letters, HAD begins the same way. HA can never be the only one left.")],
+    input: "words: a list of words in small letters. name: one of these words", output: "The number of letters needed", limits: ["If other words fit even after the last letter, return -1.", "All words are different.", "Words can have up to 5 letters."],
+    example: "Words cab, cad and bed: for bed one letter is enough. For cab you need three.",
+    asks: [pick("predict", "The words are be and bed. How many letters does be need?", ["-1: bed still fits", "2", "1"], "Even after both letters, bed begins the same way. be can never be the only one left.")],
   },
-  sample: { list: [312, 314, 254, 3189, 25], target: 314 }, drill: { list: [812, 814, 95, 8145], target: 812 },
+  sample: { list: wordList("cab cad bed cave be"), target: codeOf("cad") }, drill: { list: wordList("hat ham ice hams"), target: codeOf("hat") },
   plan: ["Start with an empty root", "Plant each word, and count the words on every branch", "Walk along the letters of the name", "More than one word here? Take the next letter", "Exactly one? Return the letters used", "Letters used up? Return -1"],
   run,
   look: ({ list }, path) => ({ items: row(list, { art: "leaf", y: 26, label: word, tone: seen(path), size: Math.min(1.1, pitch(list.length) / 8) }) }),
@@ -62,15 +62,44 @@ export const wordEater: Battle = {
     order("Arrange planting one word.", ["Stand at the root", "Look for a branch with the next letter", "Grow it if it's missing", "Step onto it and add 1 to its count", "Go on with the next letter"], "You can only step onto a branch that exists, and every word that passes has to be counted."),
   ],
   task: code({
-    fn: "lettersNeeded", params: ["words", "target"], gives: "count", title: "Whisper the name", brief: "Words are written with the digits 1 to 9 as letters, so 123 is the word 1, 2, 3. target is one of the words, and all words are different. Return how many of its letters are needed until no other word starts the same way, or -1 if that never happens.",
-    limit: (n) => Math.max(20, n * 3), hints: ["Turn each number into text first, to get its letters.", "A map from each beginning to its count works like a trie: for 314, count 3, 31 and 314.", "Then go through the beginnings of target and return the first length whose count is 1."],
-    tests: [["The grove", [312, 314, 254, 3189, 25], 3, 314], ["One letter is enough", [312, 314, 95], 1, 95], ["Hidden in another", [25, 254], -1, 25], ["The longer one", [25, 254], 3, 254], ["Alone", [777], 1, 777], ["Different lengths", [1, 21, 221, 2221], 2, 21], ["150 words", Array.from({ length: 150 }, (_, i) => Number([6561, 729, 81, 9, 1].map((k) => (Math.floor((i * 389) / k) % 9) + 1).join(""))), 3, 56182]],
-    js: "function lettersNeeded(words, target) {\n  const counts = new Map();\n  for (let i = 0; i < words.length; i++) {\n    const word = String(words[i]);\n    for (let k = 1; k <= word.length; k++) {\n      const start = word.slice(0, k);\n      counts.set(start, (counts.get(start) ?? 0) + 1);\n    }\n  }\n  const name = String(target);\n  for (let k = 1; k <= name.length; k++) if (counts.get(name.slice(0, k)) === 1) return k;\n  return -1;\n}",
-    py: "def lettersNeeded(words, target):\n    counts = {}\n    for number in words:\n        word = str(number)\n        for k in range(1, len(word) + 1):\n            counts[word[:k]] = counts.get(word[:k], 0) + 1\n    name = str(target)\n    for k in range(1, len(name) + 1):\n        if counts[name[:k]] == 1:\n            return k\n    return -1",
+    fn: "lettersNeeded", words: true, trie: "build", params: ["words", "name"], gives: "count", title: "Whisper the name", brief: "words is a list of strings in small letters, all different, and name is one of them. Return how many letters of name are needed until no other word starts the same way, or -1 if that never happens.",
+    limit: (n) => Math.max(20, n * 3), hints: ["Plant every word in a trie. new TrieNode(), or TrieNode() in Python, makes a node.", "Add 1 to count at each node that a word steps onto.", "Then walk along name from the root, and return the letters used at the first node whose count is 1."],
+    tests: [["The grove", wordList("cab cad bed cave be"), 3, codeOf("cad")], ["One letter is enough", wordList("cab cad ice"), 1, codeOf("ice")], ["Hidden in another", wordList("be bed"), -1, codeOf("be")], ["The longer one", wordList("be bed"), 3, codeOf("bed")], ["Alone", wordList("egg"), 1, codeOf("egg")], ["Different lengths", wordList("i at ash arch"), 2, codeOf("at")], ["150 words", Array.from({ length: 150 }, (_, i) => codeOf([6561, 729, 81, 9, 1].map((k) => "abcdefghi"[Math.floor((i * 389) / k) % 9]).join(""))), 3, codeOf("efahb")]],
+    js: `function lettersNeeded(words, name) {
+  const root = new TrieNode();
+  for (let i = 0; i < words.length; i++) {
+    let node = root;
+    for (const letter of words[i]) {
+      node = node.next[letter] ??= new TrieNode();
+      node.count++;
+    }
+  }
+  let node = root;
+  for (let k = 0; k < name.length; k++) {
+    node = node.next[name[k]];
+    if (node.count === 1) return k + 1;
+  }
+  return -1;
+}`,
+    py: `def lettersNeeded(words, name):
+    root = TrieNode()
+    for word in words:
+        node = root
+        for letter in word:
+            if letter not in node.next:
+                node.next[letter] = TrieNode()
+            node = node.next[letter]
+            node.count += 1
+    node = root
+    for k in range(len(name)):
+        node = node.next[name[k]]
+        if node.count == 1:
+            return k + 1
+    return -1`,
   }),
   ways: [
-    { name: "Check all words again", how: "For every letter typed, scan the whole grove.", steps: (n) => n * 9, time: "O(n · letters) for each name", space: "O(1)" },
-    { name: "Walk the trie", how: "Once it's planted, only follow the name.", steps: () => 9, time: "O(letters) for each name", space: "O(all letters)" },
+    { name: "Check all words again", how: "For every letter typed, scan the whole grove.", steps: (n) => n * 5, time: "O(n · letters) for each name", space: "O(1)" },
+    { name: "Walk the trie", how: "Once it's planted, only follow the name.", steps: () => 5, time: "O(letters) for each name", space: "O(all letters)" },
   ],
   edge: pick("choice", "Which name can never be told apart?", ["One that is the beginning of another word", "One with only one letter", "The longest one"], "Its last letter is a stop on the way to a longer word. So at least two words always pass through."),
   costs: [pick("cost", "Once the trie is planted, how long does one lookup take?", ["As long as the name has letters", "As long as there are words", "Always one step"], "One step for each letter. A million words or ten make no difference."), pick("faster", "You only have to answer for one single name, once. Is a trie worth it?", ["Not really: planting costs as much as one scan", "Yes, always", "No, tries are never faster"], "Planting reads every letter of every word. It pays off when many names are looked up in the same grove.")],

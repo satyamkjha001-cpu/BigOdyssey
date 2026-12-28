@@ -19,7 +19,12 @@ export type Task = {
   text?: boolean;
   /** The second input is a string too: the first `target` letters of the text. */
   phrase?: boolean;
-  /** The values are words. Tests keep them as numbers: see codeOf in nodes.ts. */
+  /**
+   * The task is about a trie. With "build", the code gets the list of words and a TrieNode class to build with.
+   * With "root", it gets the root of a trie in which the words of the test are planted already.
+   */
+  trie?: "build" | "root";
+  /** The values are words. Without a tree or a trie, the code gets a list of strings. Tests keep them as numbers: see codeOf in nodes.ts. */
   words?: boolean;
   brief: string;
   /**
@@ -54,6 +59,8 @@ export type TestResult = {
   tree?: boolean;
   /** The path holds nodes of a linked list. */
   chain?: boolean;
+  /** The path holds nodes of a trie. */
+  trie?: boolean;
   /** The path holds places in a string. */
   text?: boolean;
   gives?: Task["gives"];

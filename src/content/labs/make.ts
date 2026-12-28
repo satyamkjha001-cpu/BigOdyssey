@@ -10,6 +10,9 @@ export const treeField = (label: string, high = 99, help = "Floor by floor, up t
 /** Names on a tree, and one name to look for. */
 export const nameTree = (label: string): Field => ({ kind: "tree", label, max: 15, low: 0, high: 0, words: true, help: "Names of up to 5 letters, floor by floor, up to 15 places. A dash is an empty place." });
 export const word = (label: string): Field => ({ kind: "word", label, help: "One name of up to 5 letters." });
+/** Words for a trie, and the one word, beginning or pattern to look for. */
+export const wordsField = (label: string, max = 5): Field => ({ kind: "words", label, min: 1, max, help: `Up to ${max} words of 1 to 5 letters.` });
+export const lowWord = (label: string, help: string, faded = false): Field => ({ kind: "word", label, help, low: true, faded });
 export const roads = (label: string, towns: number, o: { priced?: boolean; way?: boolean; max?: number; help?: string } = {}): Field => ({ kind: "roads", label, towns, max: o.max ?? 12, priced: o.priced, way: o.way, help: o.help ?? (o.priced ? `Such as 0-1:7 for a road that costs 7. Towns 0 to ${towns - 1}.` : o.way ? `Such as 0>1: 0 comes before 1. Use 0 to ${towns - 1}.` : `Such as 0-1. Towns 0 to ${towns - 1}.`) });
 
 export const lab = (slug: string, rest: Omit<Lab, "slug">): Lab => ({ slug, ...rest });
@@ -29,7 +32,8 @@ export const hunt = (ask: string, want: string | string[], why: string): Hunt =>
 export const swap = (js: string, jsBad: string, py: string, pyBad: string, clue: string): Guard["curse"] => ({ js: [js, jsBad], py: [py, pyBad], clue });
 
 type NetMarks = Partial<Record<Tone, string[]>> & { tags?: Record<string, string | number>; used?: [string, string][] };
-/** Draws a trie. Each node's id is the beginning it stands for, and the root is "root". */
+/** Draws a trie. Each node's id is the beginning it stands for, and the root is ROOT, which nobody can type as a word. */
+export const ROOT = "^";
 export function trie(words: string[], m: NetMarks = {}): Panel {
   const below = new Map<string, Set<string>>();
   for (const w of words) [...w].forEach((_, k) => { const from = w.slice(0, k); below.set(from, (below.get(from) ?? new Set()).add(w.slice(0, k + 1))); });
@@ -37,10 +41,10 @@ export function trie(words: string[], m: NetMarks = {}): Panel {
   let leaf = 0; const x = new Map<string, number>();
   const put = (id: string): void => { const kids = [...(below.get(id) ?? [])]; kids.forEach(put); x.set(id, kids.length ? (x.get(kids[0])! + x.get(kids.at(-1)!)!) / 2 : leaf++); };
   put("");
-  const walk = (id: string) => { place[id || "root"] = [((x.get(id)! + 0.5) / leaf) * 100, 6 + (id.length * 46) / deep]; for (const k of below.get(id) ?? []) { edges.push([id || "root", k]); walk(k); } };
+  const walk = (id: string) => { place[id || ROOT] = [((x.get(id)! + 0.5) / leaf) * 100, 6 + (id.length * 46) / deep]; for (const k of below.get(id) ?? []) { edges.push([id || ROOT, k]); walk(k); } };
   walk("");
   const p = net(place, edges, m);
-  return p.kind === "net" ? { ...p, shape: "tree", nodes: p.nodes.map((n) => ({ ...n, label: n.id === "root" ? "·" : n.id.slice(-1) })) } : p;
+  return p.kind === "net" ? { ...p, shape: "tree", nodes: p.nodes.map((n) => ({ ...n, label: n.id === ROOT ? "·" : n.id.slice(-1) })) } : p;
 }
 export const names = (list: number[], a = 0, b = list.length) => list.slice(a, b).map(String);
 /** Every beginning of a word, without the root. */

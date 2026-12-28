@@ -48,6 +48,25 @@ static int canBeSaved(String letters) { int l = 0, r = letters.length() - 1; whi
     `bool mirror(const string& s, int a, int b) { while (a < b) if (s[a++] != s[b--]) return false; return true; }
 int canBeSaved(string letters) { int l = 0, r = (int)letters.size() - 1; while (l < r && letters[l] == letters[r]) { l++; r--; } return mirror(letters, l + 1, r) || mirror(letters, l, r - 1) ? 1 : 0; }`],
 };
+/** Java and C++ answers to the tasks of Trie Grove that work with words. */
+const PLANT_J = "TrieNode root = new TrieNode(); for (int i = 0; i < words.length(); i++) { TrieNode n = root; for (char c : words.get(i).toCharArray()) { n = n.next.computeIfAbsent(c, k -> new TrieNode()); n.count++; } }";
+const PLANT_C = "TrieNode* root = new TrieNode(); for (int i = 0; i < words.size(); i++) { TrieNode* n = root; for (char c : words[i]) { if (!n->next[c]) n->next[c] = new TrieNode(); n = n->next[c]; n->count++; } }";
+const TRIES: Record<string, [java: string, cpp: string]> = {
+  countBranches: [`static int size(TrieNode n) { int all = n.next.size(); for (TrieNode x : n.next.values()) all += size(x); return all; }
+static int countBranches(Row words) { ${PLANT_J} return size(root); }`,
+    `int size(TrieNode* n) { int all = n->next.size(); for (auto& [c, x] : n->next) all += size(x); return all; }
+int countBranches(Row& words) { ${PLANT_C} return size(root); }`],
+  countNames: [`static int countNames(Row words, String start) { ${PLANT_J} TrieNode n = root; for (char c : start.toCharArray()) { n = n.next.get(c); if (n == null) return 0; } return n.count; }`,
+    `int countNames(Row& words, string start) { ${PLANT_C} TrieNode* n = root; for (char c : start) { n = n->next[c]; if (!n) return 0; } return n->count; }`],
+  sharedLetters: [`static int sharedLetters(Row words) { String shared = words.get(0); for (int i = 1; i < words.length(); i++) { String word = words.get(i); while (!word.startsWith(shared)) shared = shared.substring(0, shared.length() - 1); } return shared.length(); }`,
+    `int sharedLetters(Row& words) { string shared = words[0]; for (int i = 1; i < words.size(); i++) { string word = words[i]; while (word.substr(0, shared.size()) != shared) shared.pop_back(); } return shared.size(); }`],
+  countFits: [`static int fits(TrieNode n, String p, int k) { if (n == null) return 0; if (k == p.length()) return n.ends(); if (p.charAt(k) != '?') return fits(n.next().get(p.charAt(k)), p, k + 1); int sum = 0; for (TrieNode x : n.next().values()) sum += fits(x, p, k + 1); return sum; }
+static int countFits(TrieNode root, String pattern) { return fits(root, pattern, 0); }`,
+    `int fits(TrieNode* n, const string& p, int k) { if (!n) return 0; if (k == p.size()) return n->ends; if (p[k] != '?') return fits(n->next[p[k]], p, k + 1); int sum = 0; for (auto& [c, x] : n->next) sum += fits(x, p, k + 1); return sum; }
+int countFits(TrieNode* root, string pattern) { return fits(root, pattern, 0); }`],
+  lettersNeeded: [`static int lettersNeeded(Row words, String name) { ${PLANT_J} TrieNode n = root; for (int k = 0; k < name.length(); k++) { n = n.next.get(name.charAt(k)); if (n.count == 1) return k + 1; } return -1; }`,
+    `int lettersNeeded(Row& words, string name) { ${PLANT_C} TrieNode* n = root; for (int k = 0; k < name.size(); k++) { n = n->next[name[k]]; if (n->count == 1) return k + 1; } return -1; }`],
+};
 const chainInCpp = (java: string) => java.replace(/\.setNext\((.*?)\);/g, "->next = $1;").replaceAll(".next()", "->next").replaceAll(".value()", "->value").replace(/(?<!new )ListNode (?=\w)/g, "ListNode* ").replaceAll("static ", "").replaceAll("null", "nullptr");
 const inCpp = (java: string) => java
   .replace("StringBuilder out = new StringBuilder();", "string out;").replace("StringBuilder out", "string& out").replace("out.append(\" \")", "out += \" \"").replace(/out\.append\((.*?\(\))\)/, "out += $1").replace("out.toString()", "out")
@@ -64,7 +83,7 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
     expect(r.tests.map((x) => [x.name, x.verdict])).toEqual(t.tests.map((x) => [x.name, "pass"]));
   });
   // Java and C++ get the same starting code from one template, so one task of each shape covers them all.
-  const shapes = [...new Map(own.map((t) => [`${t.params.length} ${t.gives} ${!!t.tree} ${!!t.chain} ${!!t.text} ${!!t.words} ${typeof t.tests[0].expected}`, t])).values()];
+  const shapes = [...new Map(own.map((t) => [`${t.params.length} ${t.gives} ${!!t.tree} ${!!t.chain} ${!!t.text} ${t.trie} ${!!t.words} ${typeof t.tests[0].expected}`, t])).values()];
   it.each((["java", "cpp"] as const).flatMap((l) => shapes.map((t) => [l, t.fn, t] as const)))("%s can be written for %s", async (lang, _, t) => {
     const r = await runNative(lang, t, starterFor(t, lang).replace(/\n\s*\n\}/, `\n    return ${givesNode(t) ? (lang === "java" ? "null" : "nullptr") : typeof t.tests[0].expected === "string" ? '""' : 0};\n}`));
     expect(r.syntax).toBeUndefined();
@@ -91,6 +110,37 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
     expect(r.syntax).toBeUndefined();
     expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
     expect(r.tests.every((x) => !x.size || x.path.length > 0)).toBe(true);
+  });
+  const grove = own.filter((t) => t.words && !t.tree);
+  it("has Java and C++ answers to every task with a list of words", () => { expect(grove.map((t) => t.fn).filter((f) => !TRIES[f])).toEqual([]); });
+  it.each((["java", "cpp"] as const).flatMap((l) => grove.map((t) => [l, t.fn, t] as const)))("%s reads real words in %s", async (lang, fn, t) => {
+    const r = await runNative(lang, t, TRIES[fn][lang === "java" ? 0 : 1]);
+    expect(r.syntax).toBeUndefined();
+    expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
+  });
+  const wild = () => grove.find((x) => x.fn === "countFits")!;
+  it("numbers and counts the nodes of a planted trie alike in every language", async () => {
+    const all = await Promise.all([runNative("python", wild(), wild().python!), runNative("java", wild(), TRIES.countFits[0])]);
+    for (const r of all) { expect(r.tests[0]).toMatchObject({ steps: 6, path: [0, 1, 2, 3, 4, 5] }); expect(r.tests.map((x) => x.steps)).toEqual(all[0].tests.map((x) => x.steps)); }
+    const cpp = await runNative("cpp", wild(), TRIES.countFits[1]);
+    expect(cpp.tests.map((x) => x.steps)).toEqual(all[0].tests.map((x) => x.steps));
+  });
+  it.each([
+    ["java", "countBranches", "static class TrieNode { TrieNode[] kids = new TrieNode[26]; }\nstatic int countBranches(Row words) { TrieNode root = new TrieNode(); int all = 0; for (int i = 0; i < words.length(); i++) { TrieNode n = root; for (char c : words.get(i).toCharArray()) { if (n.kids[c - 'a'] == null) { n.kids[c - 'a'] = new TrieNode(); all++; } n = n.kids[c - 'a']; } } return all; }"],
+    ["cpp", "countBranches", "struct TrieNode { TrieNode* kids[26] = {}; };\nint countBranches(Row& words) { TrieNode root; int all = 0; for (int i = 0; i < words.size(); i++) { TrieNode* n = &root; for (char c : words[i]) { if (!n->kids[c - 'a']) { n->kids[c - 'a'] = new TrieNode(); all++; } n = n->kids[c - 'a']; } } return all; }"],
+    ["cpp", "countFits", "int fits(TrieNode* n, string p) { if (p.empty()) return n->ends; int sum = 0; map<char, TrieNode*> kids = n->next; for (auto it = n->next.begin(); it != n->next.end(); ++it) if (p[0] == '?' || p[0] == it->first) sum += fits(it->second, p.substr(1)); return n->next.count('!') || n->next.find('!') != n->next.end() || kids.size() != n->next.size() ? -5 : sum; }\nint countFits(TrieNode* root, string pattern) { return fits(root, pattern); }"],
+  ] as const)("%s allows other ways to write %s", async (l, fn, code) => {
+    const t = grove.find((x) => x.fn === fn)!, r = await runNative(l, t, code);
+    expect(r.syntax).toBeUndefined();
+    expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
+  });
+  it("protects a planted trie, and reports a missing branch", async () => {
+    for (const [l, code, verdict] of [
+      ["python", "def countFits(root, pattern):\n    root.next['z'] = None", "error"], ["python", "def countFits(root, pattern):\n    root.count = 2\n    return 2", "error"], ["python", "def countFits(root, pattern):\n    return root.next.get('z').ends", "error"],
+      ["java", "static int countFits(TrieNode root, String pattern) { root.next().put('z', null); return 2; }", "error"], ["java", "static int countFits(TrieNode root, String pattern) { return root.next().get('z').ends(); }", "error"],
+      ["cpp", "int countFits(TrieNode* root, string pattern) { return root->next['z']->ends; }", "error"],
+      ["cpp", "int countFits(TrieNode* root, string pattern) { for (;;) { root->next['c']->ends; root->ends; } }", "slow"],
+    ] as const) { const r = await runNative(l, wild(), code); expect([code, r.syntax, r.tests.at(-1)?.verdict]).toEqual([code, undefined, verdict]); }
   });
   const mirror = () => texts.find((x) => x.fn === "isMirror")!;
   it.each([

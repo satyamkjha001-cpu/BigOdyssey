@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { KINGDOMS, findMission, kingdomOf, missionsOf } from "@/content/curriculum";
-import { argumentsOf, resultOf } from "@/game/judge/nodes";
+import { argumentsOf, resultOf, TrieNode } from "@/game/judge/nodes";
 import { sizeOf } from "@/game/judge/types";
 import type { Ask } from "@/game/lessons/asks";
 import type { Input, Picture } from "@/game/battle/picture";
@@ -27,7 +27,7 @@ describe("final bosses", () => {
     for (const of of [(b: (typeof BATTLES)[number]) => b.name, (b: (typeof BATTLES)[number]) => b.art, (b: (typeof BATTLES)[number]) => b.taunt, (b: (typeof BATTLES)[number]) => b.task.fn, (b: (typeof BATTLES)[number]) => b.defence.name]) expect(new Set(BATTLES.map(of)).size).toBe(16);
   });
   it.each(all)("%s films the real algorithm", (_, b) => {
-    const answer = new Function(`${b.task.answer}\nreturn ${b.task.fn};`)() as (...inputs: unknown[]) => unknown;
+    const answer = new Function("TrieNode", `${b.task.answer}\nreturn ${b.task.fn};`)(TrieNode) as (...inputs: unknown[]) => unknown;
     const small: Input[] = [b.sample, b.drill, ...b.task.tests.filter((t) => sizeOf(t.list) <= (b.slug === "endless-echo" ? 3 : 12) && Array.isArray(t.list)).map((t) => ({ list: t.list as number[], target: t.target }))];
     for (const input of small) {
       const steps = b.run(input), say = JSON.stringify(input);

@@ -1,4 +1,4 @@
-import { amountOf, givesNode, placesOf, secondOf, textOf } from "./nodes";
+import { amountOf, givesNode, placesOf, secondOf, textOf, wordsIn } from "./nodes";
 import type { Task } from "./types";
 
 /**
@@ -41,15 +41,37 @@ function watchedText(text, read) {
 }
 `;
 
+/** The class to build a trie with. It stays on one line, like the linked list. */
+const TRIE = "function TrieNode() { this.next = {}; this.count = 0; this.ends = 0; } ";
+/** A trie that is planted already. Its nodes are numbered as they grow, and looking at one goes through `look`. */
+const PLANTED = `
+function planted(words, look) {
+  let nodes = 0;
+  const node = () => ({ at: nodes++, next: {}, count: 0, ends: 0 }), root = node();
+  root.count = words.length;
+  for (const word of words) { let n = root; for (const c of word) { n = n.next[c] ??= node(); n.count++; } n.ends++; }
+  const no = () => { throw new Error("This trie can't be changed. Only read from it."); };
+  const watch = (n) => new Proxy({ next: Object.freeze(Object.fromEntries(Object.entries(n.next).map(([c, x]) => [c, watch(x)]))), count: n.count, ends: n.ends }, {
+    get(o, key) {
+      if (typeof key !== "string") return o[key];
+      if (!Object.hasOwn(o, key)) { if (key in o) return o[key]; throw new Error("A node has next, count and ends, but no " + key + "."); }
+      look(n.at);
+      return o[key];
+    }, set: no, deleteProperty: no,
+  });
+  return watch(root);
+}
+`;
+
 /**
  * Builds the script that runs a student's code. The list they receive counts every opening,
  * so "time" is steps taken, not seconds, and is the same on every computer.
  * The student's first line stays on line 1, so error line numbers match the editor.
  */
 export function workerSource(code: string, task: Task): string {
-  const tests = task.tests.map((t) => ({ list: task.text ? textOf(t.list) : task.tree ? placesOf(task, t.list) : t.list, target: t.target === undefined ? null : secondOf(task, t.list, t.target), limit: task.limit(amountOf(task, t.list)) }));
-  return `${task.chain ? CHAIN : ""}const __solve = (() => { "use strict"; ${code}
-;return typeof ${task.fn} === "function" ? ${task.fn} : null; })();${task.text ? TEXT : ""}
+  const tests = task.tests.map((t) => ({ list: task.text ? textOf(t.list) : task.tree ? placesOf(task, t.list) : task.words ? wordsIn(t.list) : t.list, target: t.target === undefined ? null : secondOf(task, t.list, t.target), limit: task.limit(amountOf(task, t.list)) }));
+  return `${task.chain ? CHAIN : task.trie === "build" ? TRIE : ""}const __solve = (() => { "use strict"; ${code}
+;return typeof ${task.fn} === "function" ? ${task.fn} : null; })();${task.text ? TEXT : task.trie === "root" ? PLANTED : ""}
 const __post = self.postMessage.bind(self);
 for (const [index, test] of ${JSON.stringify(tests)}.entries()) {
   const list = typeof test.list === "string" || Array.isArray(test.list) ? test.list : Array.from({ length: test.list.n }, (_, i) => test.list.start + test.list.step * ((i + (test.list.turn || 0)) % test.list.n));
@@ -74,7 +96,7 @@ for (const [index, test] of ${JSON.stringify(tests)}.entries()) {
     deleteProperty() { throw new Error("This tree can't be changed. Only read from it."); },
   });
   ${task.chain ? "__look = (i) => { if (i >= 0) look(i); };" : ""}
-  const watched = ${task.tree ? "grow(0)" : task.chain ? "__chain(list)" : task.text ? "watchedText(list, read)" : "watchedList()"};
+  const watched = ${task.tree ? "grow(0)" : task.chain ? "__chain(list)" : task.trie === "root" ? "planted(list, look)" : task.text ? "watchedText(list, read)" : "watchedList()"};
   /** Every letter costs a step, even the same one twice. */
   function read(i) { last = -1; look(i); }
   function watchedList() { return new Proxy(list, {

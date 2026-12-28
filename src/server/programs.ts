@@ -1,4 +1,4 @@
-import { amountOf, givesNode, givesWords, placesOf, secondOf, textOf } from "@/game/judge/nodes";
+import { amountOf, givesNode, givesWords, placesOf, secondOf, textOf, wordsIn, onNodes } from "@/game/judge/nodes";
 import { sizeOf, type Task } from "@/game/judge/types";
 
 /**
@@ -9,22 +9,27 @@ import { sizeOf, type Task } from "@/game/judge/types";
 export type Program = { files: Record<string, string>; compile?: string[]; run: string[]; userFile: RegExp };
 export type NativeLanguage = "python" | "java" | "cpp";
 
+/** The first input is a list of words, or a trie grown from one. */
+const hasWords = (task: Task) => !!task.words && !task.tree;
 const spec = (task: Task) =>
   task.tests.map((t) => ({
-    list: Array.isArray(t.list) && !task.tree && !task.text ? t.list : [], n: sizeOf(t.list), start: Array.isArray(t.list) ? 0 : t.list.start, step: Array.isArray(t.list) ? 0 : t.list.step, turn: Array.isArray(t.list) ? 0 : t.list.turn ?? 0,
-    formula: !Array.isArray(t.list), target: t.target === undefined ? null : secondOf(task, t.list, t.target), expected: t.expected, limit: task.limit(amountOf(task, t.list)),
+    list: hasWords(task) ? wordsIn(t.list) : Array.isArray(t.list) && !task.tree && !task.text ? t.list : [], n: sizeOf(t.list), start: Array.isArray(t.list) ? 0 : t.list.start, step: Array.isArray(t.list) ? 0 : t.list.step, turn: Array.isArray(t.list) ? 0 : t.list.turn ?? 0,
+    formula: !Array.isArray(t.list) && !hasWords(task), target: t.target === undefined ? null : secondOf(task, t.list, t.target), expected: t.expected, limit: task.limit(amountOf(task, t.list)),
     places: task.tree ? placesOf(task, t.list) : [], text: task.text ? textOf(t.list) : "",
   }));
 /** Words are plain letters and spaces, so the quotes of JSON are right in every language. */
 const literal = (v: number | string) => JSON.stringify(v);
 /** What Java and C++ call the values, the second input and the result. */
-const kinds = (task: Task, text: string) => ({ value: task.words ? text : "int", second: task.words || task.phrase ? text : "int", none: task.words || task.phrase ? '""' : "0", gives: givesWords(task) ? text : "long", big: givesWords(task) ? text : "long long" });
+const kinds = (task: Task, text: string) => ({ value: task.words ? text : "int", item: hasWords(task) ? text : "int", second: task.words || task.phrase ? text : "int", none: task.words || task.phrase ? '""' : "0", gives: givesWords(task) ? text : "long", big: givesWords(task) ? text : "long long" });
 
 /** A call whose returned node is turned into what the tests expect. */
 const told = (task: Task, on: string, call: string) => (givesNode(task) ? `${on}${task.gives === "list" ? "whole" : "one"}(${call})` : call);
 
+/** The runs of these tasks count looks at nodes or letters, not reads of a row. */
+const onLooks = (task: Task) => onNodes(task) || !!task.text;
+
 function python(task: Task, code: string): Program {
-  const main = `import json, sys, traceback
+  const main = `import json, sys, traceback, types
 class Stop(BaseException): pass
 class Row:
     def __init__(self, t):
@@ -107,6 +112,31 @@ class ListNode:
     def value(self): self._see(); return self._value
     @property
     def next(self): self._see(); return self._next
+class ${task.trie === "root" ? "Growing" : "TrieNode"}:
+    """The class to build a trie with."""
+    def __init__(self): self.next = {}; self.count = 0; self.ends = 0
+class Planted:
+    """A node of a trie that is planted already."""
+    __slots__ = ("_n",)
+    def __init__(self, *n): object.__setattr__(self, "_n", n)
+    def __setattr__(self, k, v): raise TypeError("This trie can't be changed. Only read from it.")
+    @property
+    def next(self): self._n[0].at(self._n[1]); return self._n[2]
+    @property
+    def count(self): self._n[0].at(self._n[1]); return self._n[3]
+    @property
+    def ends(self): self._n[0].at(self._n[1]); return self._n[4]
+Planted.__name__ = Planted.__qualname__ = "TrieNode"
+def plant(looks, words):
+    all = [[{}, len(words), 0]]
+    for word in words:
+        i = 0
+        for c in word:
+            if c not in all[i][0]: all[i][0][c] = len(all); all.append([{}, 0, 0])
+            i = all[i][0][c]; all[i][1] += 1
+        all[i][2] += 1
+    def node(i): return Planted(looks, i, types.MappingProxyType({c: node(k) for c, k in all[i][0].items()}), all[i][1], all[i][2])
+    return node(0)
 def chain(looks, next):
     all = [ListNode(i) for i in range(len(next))]
     for i, n in enumerate(all):
@@ -131,7 +161,7 @@ def say(*parts):
 def where(e):
     lines = [f.lineno for f in traceback.extract_tb(e.__traceback__) if f.filename == "your code"]
     return f"{type(e).__name__}: {e}" + (f" (line {lines[-1]})" if lines else "")
-space = {"__name__": "solution"${task.chain ? ', "ListNode": ListNode' : ""}}
+space = {"__name__": "solution"${task.chain ? ', "ListNode": ListNode' : task.trie === "build" ? ', "TrieNode": TrieNode' : ""}}
 try:
     exec(compile(open("solution.py", encoding="utf-8").read(), "your code", "exec"), space)
 except SyntaxError as e:
@@ -143,8 +173,8 @@ if not callable(fn):
     say("X", "There is no function called ${task.fn}."); sys.exit()
 for i, t in enumerate(json.load(open("tests.json"))):
     say("S", i)
-    row = ${task.tree || task.chain || task.text ? "Looks(t)" : "Row(t)"}; kind = "ok"; got = None
-    first = ${task.text ? 'text(row, t["text"])' : task.chain ? 'chain(row, t["list"])' : task.tree ? 'grow(row, t["places"])' : "row"}
+    row = ${onLooks(task) ? "Looks(t)" : "Row(t)"}; kind = "ok"; got = None
+    first = ${task.text ? 'text(row, t["text"])' : task.chain ? 'chain(row, t["list"])' : task.tree ? 'grow(row, t["places"])' : task.trie === "root" ? 'plant(row, t["list"])' : "row"}
     try:
         got = fn(first) if t["target"] is None else fn(first, t["target"])
         ${givesNode(task) ? `got = tell(got, ${task.gives === "list" ? "True" : "False"})` : "pass"}
@@ -253,6 +283,37 @@ public:
 }
 template <> struct std::hash<play::string> { size_t operator()(const play::string& s) const { return std::hash<std::string>()(s); } };
 `;
+const CPP_BUILD = "struct TrieNode { std::map<char, TrieNode*> next; int count = 0; int ends = 0; };\n";
+/** A trie that is planted already. Asking for a branch that isn't there gives nullptr, and grows nothing. */
+const CPP_PLANTED = `${CPP_LOOKS}class TrieNode;
+class Branches : public std::map<char, TrieNode*> {
+public:
+  TrieNode* operator[](char c) const { auto it = find(c); return it == end() ? nullptr : it->second; }
+};
+class TrieNode {
+  Looks* looks_; int at_; Branches next_; int count_ = 0, ends_ = 0;
+  TrieNode(Looks* looks, int at) : looks_(looks), at_(at) {}
+  static const TrieNode* see(const TrieNode* n) { if (!n) throw std::runtime_error("You read from a nullptr. Check that the node is there first."); n->looks_->at(n->at_); return n; }
+public:
+  const Branches& readNext() const { return see(this)->next_; }
+  int readCount() const { return see(this)->count_; }
+  int readEnds() const { return see(this)->ends_; }
+  __declspec(property(get = readNext)) Branches next;
+  __declspec(property(get = readCount)) int count;
+  __declspec(property(get = readEnds)) int ends;
+  static TrieNode* plant(Looks* looks, const std::vector<std::string>& words) {
+    int all = 0; TrieNode* root = new TrieNode(looks, all++); root->count_ = (int)words.size();
+    for (const std::string& word : words) {
+      TrieNode* n = root;
+      for (char c : word) { if (!n->next_.count(c)) n->next_.insert({c, new TrieNode(looks, all++)}); n = n->next_.at(c); n->count_++; }
+      n->ends_++;
+    }
+    return root;
+  }
+};
+`;
+/** The player's code gets a namespace of its own, for its own string or for a TrieNode class that the player writes. */
+const inside = (task: Task) => !!task.text || !!task.trie;
 /** Everything has to be included before the namespace opens. */
 const CPP_MORE = ["array", "bitset", "cctype", "cstring", "deque", "iostream", "list", "numeric", "optional", "queue", "sstream", "stack", "string_view", "tuple", "utility"].map((h) => `#include <${h}>\n`).join("");
 
@@ -270,37 +331,37 @@ function cpp(task: Task, code: string): Program {
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-${task.text ? CPP_MORE : ""}struct Stop {};
+${inside(task) ? CPP_MORE : ""}struct Stop {};
 class Row {
-  std::vector<int> list_; int n_, start_, step_, turn_, limit_; bool formula_;
+  std::vector<${k.item}> list_; int n_, start_, step_, turn_, limit_; bool formula_;
 public:
   int steps = 0; bool slow = false; std::vector<int> path;
-  Row(std::vector<int> list, int n, int start, int step, int turn, bool formula, int limit) : list_(list), n_(n), start_(start), step_(step), turn_(turn), limit_(limit), formula_(formula) {}
+  Row(std::vector<${k.item}> list, int n, int start, int step, int turn, bool formula, int limit) : list_(list), n_(n), start_(start), step_(step), turn_(turn), limit_(limit), formula_(formula) {}
   Row(const Row&) = delete;
   int size() const { return n_; }
   int length() const { return n_; }
   bool empty() const { return n_ == 0; }
-  int operator[](long long i) {
+  ${k.item} operator[](long long i) {
     if (i < 0 || i >= n_) throw std::out_of_range("Index " + std::to_string(i) + " is outside this row of " + std::to_string(n_));
     if (steps >= limit_) { slow = true; throw Stop{}; }
     steps++; path.push_back((int)i);
-    return formula_ ? start_ + step_ * (((int)i + turn_) % n_) : list_[i];
+    return ${hasWords(task) ? "" : "formula_ ? start_ + step_ * (((int)i + turn_) % n_) : "}list_[i];
   }
 };
-${task.tree ? cppTree(k.value) : task.chain ? CPP_CHAIN : task.text ? CPP_TEXT : ""}using namespace std;
-${task.text ? "namespace play {\n" : ""}#line 1 "solution.cpp"
+${task.tree ? cppTree(k.value) : task.chain ? CPP_CHAIN : task.text ? CPP_TEXT : task.trie ? (task.trie === "root" ? CPP_PLANTED : CPP_BUILD) : ""}using namespace std;
+${inside(task) ? "namespace play {\n" : ""}#line 1 "solution.cpp"
 ${code}
 #line 1 "main.cpp"
-${task.text ? "}\n" : ""}int main() {
+${inside(task) ? "}\n" : ""}int main() {
   std::ofstream out("results.txt");
-  struct Test { std::vector<int> list; int n, start, step, turn; bool formula; ${k.second} target; ${k.big} expected; int limit;${task.tree ? " std::vector<Place> places;" : task.text ? " const char* text;" : ""} };
-  std::vector<Test> tests = {${spec(task).map((t) => `{{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target === null ? k.none : literal(t.target)},${literal(t.expected)},${t.limit}${places(t)}}`).join(",\n")}};
+  struct Test { std::vector<${k.item}> list; int n, start, step, turn; bool formula; ${k.second} target; ${k.big} expected; int limit;${task.tree ? " std::vector<Place> places;" : task.text ? " const char* text;" : ""} };
+  std::vector<Test> tests = {${spec(task).map((t) => `{{${t.list.map(literal).join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target === null ? k.none : literal(t.target)},${literal(t.expected)},${t.limit}${places(t)}}`).join(",\n")}};
   for (int i = 0; i < (int)tests.size(); i++) {
     Test& t = tests[i];
     out << "S\\t" << i << std::endl;
-    ${task.tree || task.chain || task.text ? "Looks row(t.limit);" : "Row row(t.list, t.n, t.start, t.step, t.turn, t.formula, t.limit);"}
+    ${onLooks(task) ? "Looks row(t.limit);" : "Row row(t.list, t.n, t.start, t.step, t.turn, t.formula, t.limit);"}
     std::string kind = "ok", message; ${k.big} got = ${givesWords(task) ? '""' : "0"};
-    try { got = ${told(task, "ListNode::", `${task.text ? "play::" : ""}${task.fn}(${task.text ? "play::string(&row, t.text)" : task.tree ? "grow(&row, t.places)" : task.chain ? "ListNode::chain(&row, t.list)" : "row"}${task.params.length > 1 ? ", t.target" : ""})`)}; }
+    try { got = ${told(task, "ListNode::", `${inside(task) ? "play::" : ""}${task.fn}(${task.text ? "play::string(&row, t.text)" : task.tree ? "grow(&row, t.places)" : task.chain ? "ListNode::chain(&row, t.list)" : task.trie === "root" ? "TrieNode::plant(&row, t.list)" : "row"}${task.params.length > 1 ? ", t.target" : ""})`)}; }
     catch (Stop&) {}
     catch (std::exception& e) { kind = "error"; message = e.what(); }
     out << "D\\t" << i << "\\t" << row.steps << "\\t" << row.slow << "\\t" << kind << "\\t";
@@ -358,6 +419,25 @@ const javaTree = (value: string) => `${JAVA_LOOKS}class TreeNode {
   public ${value} value() { looks.at(at); return value; }
   public TreeNode left() { looks.at(at); return left; }
   public TreeNode right() { looks.at(at); return right; }
+}
+`;
+
+const JAVA_BUILD = "class TrieNode { final java.util.Map<Character, TrieNode> next = new java.util.HashMap<>(); int count = 0, ends = 0; }\n";
+const JAVA_PLANTED = `${JAVA_LOOKS}class TrieNode {
+  private final Looks looks; private final int at; private final java.util.Map<Character, TrieNode> next = new java.util.LinkedHashMap<>(); private int count = 0, ends = 0;
+  private TrieNode(Looks looks, int at) { this.looks = looks; this.at = at; }
+  public java.util.Map<Character, TrieNode> next() { looks.at(at); return java.util.Collections.unmodifiableMap(next); }
+  public int count() { looks.at(at); return count; }
+  public int ends() { looks.at(at); return ends; }
+  static TrieNode plant(Looks looks, String[] words) {
+    int all = 0; TrieNode root = new TrieNode(looks, all++); root.count = words.length;
+    for (String word : words) {
+      TrieNode n = root;
+      for (char c : word.toCharArray()) { if (!n.next.containsKey(c)) n.next.put(c, new TrieNode(looks, all++)); n = n.next.get(c); n.count++; }
+      n.ends++;
+    }
+    return root;
+  }
 }
 `;
 
@@ -433,31 +513,31 @@ function java(task: Task, code: string): Program {
   const k = kinds(task, "String"), boxed = task.words ? "String" : "Integer";
   const row = `class Row {
   static class Stop extends Error { Stop() { super(null, null, false, false); } }
-  private final int[] list; private final int n, start, step, turn, limit; private final boolean formula;
+  private final ${k.item}[] list; private final int n, start, step, turn, limit; private final boolean formula;
   int steps = 0; boolean slow = false; final StringBuilder path = new StringBuilder();
-  Row(int[] list, int n, int start, int step, int turn, boolean formula, int limit) { this.list = list; this.n = n; this.start = start; this.step = step; this.turn = turn; this.formula = formula; this.limit = limit; }
+  Row(${k.item}[] list, int n, int start, int step, int turn, boolean formula, int limit) { this.list = list; this.n = n; this.start = start; this.step = step; this.turn = turn; this.formula = formula; this.limit = limit; }
   public int length() { return n; }
   public int size() { return n; }
-  public int get(int i) {
+  public ${k.item} get(int i) {
     if (i < 0 || i >= n) throw new IndexOutOfBoundsException("Index " + i + " is outside this row of " + n);
     if (steps >= limit) { slow = true; throw new Stop(); }
     path.append(steps++ == 0 ? "" : ",").append(i);
-    return formula ? start + step * ((i + turn) % n) : list[i];
+    return ${hasWords(task) ? "" : "formula ? start + step * ((i + turn) % n) : "}list[i];
   }
 }
 `;
   const main = `import java.io.*;
 class Main {
-  record Test(int[] list, int n, int start, int step, int turn, boolean formula, ${k.second} target, ${k.gives} expected, int limit${task.tree ? `, ${boxed}[] places` : task.text ? ", String text" : ""}) {}
+  record Test(${k.item}[] list, int n, int start, int step, int turn, boolean formula, ${k.second} target, ${k.gives} expected, int limit${task.tree ? `, ${boxed}[] places` : task.text ? ", String text" : ""}) {}
   public static void main(String[] a) throws Exception {
     PrintWriter out = new PrintWriter(new FileWriter("results.txt"), true);
-    Test[] tests = {${spec(task).map((t) => `new Test(new int[]{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target === null ? k.none : literal(t.target)},${literal(t.expected)}${givesWords(task) ? "" : "L"},${t.limit}${task.tree ? `,new ${boxed}[]{${t.places.map((v) => (v === null ? "null" : literal(v))).join(",")}}` : task.text ? `,${literal(t.text)}` : ""})`).join(",\n")}};
+    Test[] tests = {${spec(task).map((t) => `new Test(new ${k.item}[]{${t.list.map(literal).join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target === null ? k.none : literal(t.target)},${literal(t.expected)}${givesWords(task) ? "" : "L"},${t.limit}${task.tree ? `,new ${boxed}[]{${t.places.map((v) => (v === null ? "null" : literal(v))).join(",")}}` : task.text ? `,${literal(t.text)}` : ""})`).join(",\n")}};
 ${task.text ? "    Watch.install();\n" : ""}    for (int i = 0; i < tests.length; i++) {
       Test t = tests[i];
       out.println("S\\t" + i);
-      ${task.text ? "Looks row = Watch.looks = new Looks(t.limit()); Watch.text = new String(t.text());" : task.tree || task.chain ? "Looks row = new Looks(t.limit());" : "Row row = new Row(t.list(), t.n(), t.start(), t.step(), t.turn(), t.formula(), t.limit());"}
+      ${task.text ? "Looks row = Watch.looks = new Looks(t.limit()); Watch.text = new String(t.text());" : onLooks(task) ? "Looks row = new Looks(t.limit());" : "Row row = new Row(t.list(), t.n(), t.start(), t.step(), t.turn(), t.formula(), t.limit());"}
       String kind = "ok", message = ""; ${k.gives} got = ${givesWords(task) ? '""' : "0"};
-      try { got = ${told(task, "ListNode.", `Solution.${task.fn}(${task.text ? "Watch.text" : task.tree ? "TreeNode.grow(row, t.places(), 0)" : task.chain ? "ListNode.chain(row, t.list())" : "row"}${task.params.length > 1 ? ", t.target()" : ""})`)}; }
+      try { got = ${told(task, "ListNode.", `Solution.${task.fn}(${task.text ? "Watch.text" : task.tree ? "TreeNode.grow(row, t.places(), 0)" : task.chain ? "ListNode.chain(row, t.list())" : task.trie === "root" ? "TrieNode.plant(row, t.list())" : "row"}${task.params.length > 1 ? ", t.target()" : ""})`)}; }
       catch (Row.Stop e) {}
       catch (Throwable e) {
         kind = "error"; message = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
@@ -471,7 +551,7 @@ ${givesWords(task) ? `      if (got == null) { got = ""; kind = "none"; }\n` : "
 `;
   // The student's first line stays on line 1, so error line numbers match the editor.
   return {
-    files: { "Row.java": (task.text ? "import java.io.*;\n" : "") + row + (task.tree ? javaTree(k.value) : task.chain ? JAVA_CHAIN : task.text ? JAVA_TEXT : ""), "Main.java": main, "Solution.java": `import java.util.*; class Solution { ${code}\n}\n` },
+    files: { "Row.java": (task.text ? "import java.io.*;\n" : "") + row + (task.tree ? javaTree(k.value) : task.chain ? JAVA_CHAIN : task.text ? JAVA_TEXT : task.trie ? (task.trie === "root" ? JAVA_PLANTED : JAVA_BUILD) : ""), "Main.java": main, "Solution.java": `import java.util.*; class Solution { ${code}\n}\n` },
     compile: ["javac", "-nowarn", "-encoding", "UTF-8", "Row.java", "Solution.java", "Main.java"],
     run: ["java", "-Xmx256m", "-Xss2m", "-XX:TieredStopAtLevel=1", "-cp", ".", "Main"], userFile: /Solution\.java/,
   };

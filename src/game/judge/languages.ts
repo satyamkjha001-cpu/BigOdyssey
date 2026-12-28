@@ -1,5 +1,5 @@
 // The four languages and the code each one starts with.
-import { givesNode, givesWords } from "./nodes";
+import { givesNode, givesWords, onNodes } from "./nodes";
 import type { Task } from "./types";
 
 /** In the order the menu shows them. */
@@ -38,11 +38,26 @@ export const STONE: Record<Language, { read: (head: string) => string; made: str
   cpp: { read: (h) => `Read with ${h}->value and ${h}->next, and turn a link with ${h}->next = other. After the last node comes nullptr.`, made: "struct ListNode {\n    int value;\n    ListNode* next;\n};" },
   javascript: { read: (h) => `Read with ${h}.value and ${h}.next, and turn a link with ${h}.next = other. After the last node comes null.`, made: "class ListNode {\n  value; // number\n  next;  // ListNode or null\n}" },
 };
+/** A trie: built by the player, or planted already. Java and C++ read a planted one like the other nodes, so that every look can be counted. */
+export const TRIE: Record<"build" | "root", Record<Language, { read: (root: string) => string; made: string }>> = {
+  build: {
+    python: { read: () => "TrieNode() makes an empty node.", made: "class TrieNode:\n    next: dict[str, TrieNode]  # empty at first\n    count: int = 0\n    ends: int = 0" },
+    java: { read: () => "new TrieNode() makes an empty node.", made: "class TrieNode {\n    Map<Character, TrieNode> next; // empty at first\n    int count = 0;\n    int ends = 0;\n}" },
+    cpp: { read: () => "new TrieNode() makes an empty node.", made: "struct TrieNode {\n    map<char, TrieNode*> next; // empty at first\n    int count = 0;\n    int ends = 0;\n};" },
+    javascript: { read: () => "new TrieNode() makes an empty node.", made: "class TrieNode {\n  next = {};  // letter to TrieNode\n  count = 0;\n  ends = 0;\n}" },
+  },
+  root: {
+    python: { read: (r) => `Read with ${r}.next.get(letter), ${r}.count and ${r}.ends. A missing branch is None.`, made: "class TrieNode:\n    next: dict[str, TrieNode]\n    count: int  # words that pass here\n    ends: int   # words that end here" },
+    java: { read: (r) => `Read with ${r}.next().get(letter), ${r}.count() and ${r}.ends(). A missing branch is null.`, made: "class TrieNode {\n    Map<Character, TrieNode> next();\n    int count(); // words that pass here\n    int ends();  // words that end here\n}" },
+    cpp: { read: (r) => `Read with ${r}->next[letter], ${r}->count and ${r}->ends. A missing branch is nullptr.`, made: "struct TrieNode {\n    map<char, TrieNode*> next;\n    int count; // words that pass here\n    int ends;  // words that end here\n};" },
+    javascript: { read: (r) => `Read with ${r}.next[letter], ${r}.count and ${r}.ends. A missing branch is undefined.`, made: "class TrieNode {\n  next;  // letter to TrieNode\n  count; // words that pass here\n  ends;  // words that end here\n}" },
+  },
+};
 const TEXT: Record<Language, string> = { python: "str", java: "String", cpp: "string", javascript: "string" };
 const WHOLE: Record<Language, string> = { python: "int", java: "int", cpp: "int", javascript: "number" };
 /** What stands beside the editor about the first input. */
-export const readingOf = (task: Task, l: Language) => (task.text ? LETTERS[l](task.params[0]) : task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
-export const nodeClass = (task: Task, l: Language) => (task.chain ? STONE[l].made : NODE[l].made((task.words ? TEXT : WHOLE)[l]));
+export const readingOf = (task: Task, l: Language) => (task.trie === "root" ? TRIE.root[l].read(task.params[0]) : task.trie ? `${READING[l](task.params[0])} ${TRIE.build[l].read("")}` : task.text ? LETTERS[l](task.params[0]) : task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
+export const nodeClass = (task: Task, l: Language) => (task.trie ? TRIE[task.trie][l].made : task.chain ? STONE[l].made : NODE[l].made((task.words ? TEXT : WHOLE)[l]));
 
 /** Starters that hold more than an empty function. */
 const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
@@ -63,8 +78,8 @@ const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
   },
 };
 
-/** Where a player's draft is kept. Tasks that moved from lists to nodes or strings start afresh, because the old drafts can't work any more. */
-export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${task.tree || task.chain ? ":nodes" : task.text ? ":text" : ""}:${language}`;
+/** Where a player's draft is kept. Tasks that moved from numbers to nodes, strings or words start afresh, because the old drafts can't work any more. */
+export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${onNodes(task) ? ":nodes" : task.text ? ":text" : task.words ? ":words" : ""}:${language}`;
 
 /** The code a player starts from: a special starter if there is one, otherwise an empty function. */
 export function starterFor(task: Task, language: Language): string {
@@ -74,7 +89,7 @@ export function starterFor(task: Task, language: Language): string {
   const [row, ...rest] = task.params;
   if (language === "python") return `def ${task.fn}(${task.params.join(", ")}):\n    pass\n`;
   const node = (name: string) => (language === "java" ? name : `${name}*`);
-  const first = task.text ? TEXT[language] : task.chain ? node("ListNode") : task.tree ? node("TreeNode") : language === "java" ? "Row" : "Row&", kind = task.words || task.phrase ? TEXT[language] : "int";
+  const first = task.text ? TEXT[language] : task.chain ? node("ListNode") : task.tree ? node("TreeNode") : task.trie === "root" ? node("TrieNode") : language === "java" ? "Row" : "Row&", kind = task.words || task.phrase ? TEXT[language] : "int";
   const inputs = [`${first} ${row}`, ...rest.map((p) => `${kind} ${p}`)].join(", ");
   return `${language === "java" ? "static " : ""}${givesNode(task) ? node("ListNode") : givesWords(task) ? TEXT[language] : "int"} ${task.fn}(${inputs}) {\n\n}\n`;
 }

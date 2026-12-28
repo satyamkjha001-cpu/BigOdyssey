@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 import { ALL_MISSIONS } from "@/content/curriculum";
 import { findContent } from "@/content/missions";
-import { argumentsOf, codeOf, resultOf } from "@/game/judge/nodes";
+import { argumentsOf, codeOf, resultOf, TrieNode } from "@/game/judge/nodes";
 import { sizeOf, valueAt, type Task } from "@/game/judge/types";
 import { filmOf, movesIn, placesOf, sceneOf } from "@/game/labs/film";
 import { cursed, holeOf } from "@/game/labs/gaps";
@@ -19,15 +19,18 @@ const taskOf = (slug: string) => { const c = findContent(slug)!; return (c.lesso
 const written = (t: Task) => t.tests.map((x) => ({ list: Array.from({ length: sizeOf(x.list) }, (_, i) => valueAt(x.list, i)), target: x.target, expected: x.expected }));
 /** Runs JavaScript with a time limit, so a broken program can't hang the tests. */
 function solve(code: string, task: Task, [list, target]: Input): unknown {
-  try { return resultOf(task, vm.runInNewContext(`${code};${task.fn}(...args)`, { args: argumentsOf(task, list, target) }, { timeout: 1500 })); } catch (e) { return String(e); }
+  try { return resultOf(task, vm.runInNewContext(`${code};${task.fn}(...args)`, { args: argumentsOf(task, list, target), TrieNode }, { timeout: 1500 })); } catch (e) { return String(e); }
 }
 const NAMES = ["ada", "bo", "cy", "eva", "finn", "gus", "hana", "ivo", "jo", "maja"];
+const TWIGS = ["a", "an", "ant", "at", "ten", "tent", "tea", "to", "ton", "root", "roots"];
 let seed = 7;
 const pick = (a: number, b: number) => { seed = (seed * 16807) % 2147483647; return a + (seed % (b - a + 1)); };
 function invent(f: Field): number[] | number {
   if (f.kind === "number") return pick(f.low, Math.min(f.high, f.low + 40));
   if (f.kind === "letters") return Array.from({ length: pick(f.min, f.max) }, () => pick(1, 4));
   if (f.kind === "roads") { const seen = new Set<string>(), out: number[] = []; for (let i = pick(1, f.max); i > 0; i--) { const a = pick(0, f.towns - 1), b = pick(0, f.towns - 1), key = [a, b].sort().join(); if (a === b || seen.has(key)) continue; seen.add(key); out.push(a, b, ...(f.priced ? [pick(1, 20)] : [])); } return out; }
+  if (f.kind === "words") return Array.from({ length: pick(f.min, f.max) }, () => codeOf(TWIGS[pick(0, TWIGS.length - 1)]));
+  if (f.kind === "word" && f.low) return codeOf([...TWIGS[pick(0, TWIGS.length - 1)]].slice(0, 3).map((c) => (f.faded && !pick(0, 2) ? "?" : c)).join(""));
   if (f.kind === "word") return codeOf(NAMES[pick(0, NAMES.length - 1)]);
   if (f.kind === "tree") { const out: number[] = []; for (let i = 0, n = pick(1, f.max); i < n; i++) out.push(i && (out[(i - 1) >> 1] === -1 || pick(0, 4) === 0) ? -1 : f.words ? codeOf(NAMES[pick(0, NAMES.length - 1)]) : pick(f.low, Math.min(f.high, 30))); return out; }
   const out = Array.from({ length: pick(f.min, f.max) }, () => pick(f.low, Math.min(f.high, f.low + 30)));
@@ -91,12 +94,16 @@ it("spoils the Python answers too", () => {
 def late(*a): raise TimeoutError()
 signal.signal(signal.SIGALRM, late); sys.setrecursionlimit(3000); good=[]
 class Node: pass
+class TrieNode:
+    def __init__(self): self.next, self.count, self.ends = {}, 0, 0
 def real(v):
     if not isinstance(v, dict): return v
     if "chain" in v:
         all = [Node() for _ in v["chain"]]
         for i, n in enumerate(all): n.value, n.next = i, all[v["chain"][i]] if v["chain"][i] >= 0 else None
         return all[0] if all else None
+    if "ends" in v:
+        n = TrieNode(); n.next, n.count, n.ends = {c: real(x) for c, x in v["next"].items()}, v["count"], v["ends"]; return n
     n = Node(); n.value, n.left, n.right = v["value"], real(v["left"]), real(v["right"]); return n
 def told(got, gives):
     if gives == "node": return -1 if got is None else got.value
@@ -107,7 +114,7 @@ def told(got, gives):
 for j in json.load(sys.stdin):
     ok=True
     try:
-        signal.setitimer(signal.ITIMER_REAL, 2); g={}; exec(j["code"], g)
+        signal.setitimer(signal.ITIMER_REAL, 2); g={"TrieNode": TrieNode}; exec(j["code"], g)
         for t in j["tests"]: ok = ok and told(g[j["fn"]](*map(real, t["args"])), t.get("gives")) == t["expected"]
     except Exception: ok=False
     finally: signal.setitimer(signal.ITIMER_REAL, 0)

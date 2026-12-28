@@ -147,6 +147,7 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
 .show-row-long { width: min(94vw, 1240px); --box: clamp(52px, 12dvh, 92px); }
 .show-box { position: relative; width: var(--box); aspect-ratio: 30 / 34; background-size: 100% 100%; }
 .show-box span { position: absolute; inset: 21% 14% 27%; display: grid; place-items: center; font: 400 calc(var(--box) * .42)/1 var(--font-title-face), monospace; }
+.show-box .show-word { font-size: calc(var(--box) * .23); }
 .show-box b { position: absolute; inset: auto 0 5%; text-align: center; font-size: clamp(11px, calc(var(--box) * .2), 20px); line-height: 1; color: #0b1220; }
 .show-now { filter: brightness(1.22); }
 .show-prize { filter: drop-shadow(0 0 12px #ffe27a) brightness(1.25); }

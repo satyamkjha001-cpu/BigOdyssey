@@ -9,7 +9,9 @@ export type Field = { label: string; help: string } & (
   | { kind: "letters"; min: number; max: number }
   /** A tree floor by floor. A dash is an empty place, kept as -1. */
   | { kind: "tree"; max: number; low: number; high: number; /** The nodes hold short words, kept as numbers in alphabetical order. */ words?: boolean }
-  | { kind: "word" }
+  | { kind: "word"; /** Small letters only, as in a trie. */ low?: boolean; /** A ? may stand for a letter. */ faded?: boolean }
+  /** A list of short words. */
+  | { kind: "words"; min: number; max: number }
   /** Roads such as 0-1, or 0-1:7 with a price. */
   | { kind: "roads"; max: number; towns: number; priced?: boolean; way?: boolean }
 );

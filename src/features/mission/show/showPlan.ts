@@ -1,4 +1,5 @@
 // Turns one test result into what the full-screen show needs. No drawing here.
+import { onNodes } from "@/game/judge/nodes";
 import { valueAt, type Task, type Test, type TestResult } from "@/game/judge/types";
 
 /** Lists this short are shown box by box. Longer ones become one long wall. */
@@ -10,7 +11,7 @@ export const BOXES = 10;
  */
 export function prizeAt(task: Task, test: Test, r: TestResult): number | null {
   const { list, expected } = test;
-  if (task.tree || task.chain || typeof expected === "string") return null;
+  if (onNodes(task) || typeof expected === "string") return null;
   if (task.gives === "count" || task.gives === "amount" || expected < 0 && task.gives !== "value") return null;
   if (task.gives === "value") { const at = Array.isArray(list) ? list.indexOf(expected) : -1; return at < 0 ? null : at; }
   return expected < r.size ? expected : null;

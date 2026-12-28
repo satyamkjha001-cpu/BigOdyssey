@@ -4,28 +4,37 @@ import { sizeOf, valueAt, type ListInput, type Task, type TestResult } from "./t
 /** An empty place in a tree that is written floor by floor. */
 export const EMPTY = -1;
 export const LONGEST_WORD = 5;
-/** A word as a number. Words keep their alphabetical order, so a film can compare the numbers. */
+/** A word as a number. Words keep their alphabetical order, so a film can compare the numbers. A letter nobody can read is a "?". */
 export function codeOf(word: string): number {
-  if (!/^[a-z]{1,5}$/i.test(word)) throw new Error(`Not a word of 1 to ${LONGEST_WORD} letters: ${word}`);
-  return [...word.toLowerCase().padEnd(LONGEST_WORD, "`")].reduce((n, c) => n * 27 + c.charCodeAt(0) - 96, 0);
+  if (!/^[a-z?]{1,5}$/i.test(word)) throw new Error(`Not a word of 1 to ${LONGEST_WORD} letters: ${word}`);
+  return [...word.toLowerCase().padEnd(LONGEST_WORD, "`")].reduce((n, c) => n * 28 + (c === "?" ? 27 : c.charCodeAt(0) - 96), 0);
 }
 export function wordOf(code: number): string {
   let out = "";
-  for (let n = code; n > 0; n = Math.floor(n / 27)) out = String.fromCharCode(96 + (n % 27)) + out;
+  for (let n = code; n > 0; n = Math.floor(n / 28)) out = (n % 28 === 27 ? "?" : String.fromCharCode(96 + (n % 28))) + out;
   out = out.replace(/`+$/, "");
   return out && out[0].toUpperCase() + out.slice(1);
 }
+/** The same without a capital. The names on a tree have one, the words of a trie don't. */
+export const lowOf = (code: number) => wordOf(code).toLowerCase();
+/** "cat car dog" as a test keeps it. */
+export const wordList = (text: string) => text.split(" ").filter(Boolean).map(codeOf);
 /** "ada bo - cy" becomes a tree floor by floor. A dash is an empty place. */
 export const wordTree = (text: string) => text.split(" ").filter(Boolean).map((w) => (w === "-" ? EMPTY : codeOf(w)));
 
 /** A value as the player's code sees it. */
-export const realValue = (task: Task, v: number): number | string => (task.words ? wordOf(v) : v);
+export const realValue = (task: Task, v: number): number | string => (!task.words ? v : task.tree ? wordOf(v) : lowOf(v));
 /** The letters of a test as the string that the code gets. */
 export const textOf = (list: ListInput) => Array.from({ length: sizeOf(list) }, (_, i) => String.fromCharCode(96 + valueAt(list, i))).join("");
 /** The second input as the player's code sees it. */
 export const secondOf = (task: Task, list: ListInput, target: number): number | string => (task.phrase ? textOf(list).slice(0, target) : realValue(task, target));
 /** All places of a tree, floor by floor, with null where nobody is. */
 export const placesOf = (task: Task, list: ListInput) => Array.from({ length: sizeOf(list) }, (_, i) => { const v = valueAt(list, i); return v === EMPTY ? null : realValue(task, v); });
+/** Every node of a trie as the beginning it stands for, in the order in which the words grow them. The root is "". Every runner numbers its nodes like this. */
+export const trieOf = (words: string[]) => [...new Set(["", ...words.flatMap((w) => [...w].map((_, k) => w.slice(0, k + 1)))])];
+export const wordsIn = (list: ListInput) => Array.from({ length: sizeOf(list) }, (_, i) => lowOf(valueAt(list, i)));
+/** The code walks over nodes that it was given. */
+export const onNodes = (task: Task) => !!task.tree || !!task.chain || task.trie === "root";
 /** The nodes that can be reached from the first one, in order, and the node where a loop closes. */
 export function walkOf(next: number[]): { path: number[]; back: number | null } {
   const path: number[] = [], seen = new Set<number>();
@@ -46,9 +55,9 @@ export const givesNode = (task: Task) => task.gives === "node" || task.gives ===
 /** An answer in the words of the task. */
 export const answerText = (v: number | string, gives?: Task["gives"]) => (gives === "list" ? String(v) || "an empty list" : gives === "node" ? (Number(v) < 0 ? "no node" : `the node ${v}`) : typeof v === "string" ? shown(v) : String(v));
 /** What every result says about its test. */
-export const factsOf = (task: Task, i: number): Pick<TestResult, "name" | "size" | "limit" | "tree" | "chain" | "text" | "gives" | "expected"> => {
+export const factsOf = (task: Task, i: number): Pick<TestResult, "name" | "size" | "limit" | "tree" | "chain" | "trie" | "text" | "gives" | "expected"> => {
   const { name, list, expected } = task.tests[i], size = amountOf(task, list);
-  return { name, size, limit: task.limit(size), tree: task.tree, chain: task.chain, text: task.text, gives: task.gives, expected };
+  return { name, size, limit: task.limit(size), tree: task.tree, chain: task.chain, trie: task.trie === "root", text: task.text, gives: task.gives, expected };
 };
 
 /**
@@ -59,17 +68,26 @@ export const inOneGo = <R extends Pick<TestResult, "verdict" | "size" | "path" |
   (r.text && r.verdict === "pass" && !r.path.length ? { ...r, steps: r.size, path: Array.from({ length: r.size }, (_, i) => i) } : r);
 
 /** How many things the code has to deal with: the nodes of a tree or a chain, or the numbers of a list. */
-export const amountOf = (task: Task, list: ListInput) => (task.chain && Array.isArray(list) ? walkOf(list).path.length : task.tree && Array.isArray(list) ? list.filter((v) => v !== EMPTY).length : sizeOf(list));
+export const amountOf = (task: Task, list: ListInput) => (task.trie === "root" ? trieOf(wordsIn(list)).length : task.chain && Array.isArray(list) ? walkOf(list).path.length : task.tree && Array.isArray(list) ? list.filter((v) => v !== EMPTY).length : sizeOf(list));
 export const givesWords = (task: Task) => typeof task.tests[0].expected === "string";
 /** Text as it stands in a program, so that an empty answer can be seen too. */
 export const shown = (v: number | string) => (typeof v === "string" ? `"${v.length > 90 ? `${v.slice(0, 90)}…` : v}"` : v.toLocaleString("en-US"));
 
 export type PlainNode = { value: number | string; left: PlainNode | null; right: PlainNode | null };
 export type PlainStone = { value: number; next: PlainStone | null };
+/** What the player gets to build a trie with. Each runner has its own copy. */
+export class TrieNode { next: Record<string, TrieNode> = {}; count = 0; ends = 0; }
+export function plant(words: string[]): TrieNode {
+  const root = new TrieNode(); root.count = words.length;
+  for (const w of words) { let node = root; for (const c of w) { node = node.next[c] ??= new TrieNode(); node.count++; } node.ends++; }
+  return root;
+}
 /** The arguments of one test without any counting, for checking answers elsewhere. */
 export function argumentsOf(task: Task, list: ListInput, target?: number): unknown[] {
   const rest = target === undefined ? [] : [secondOf(task, list, target)];
   if (task.text) return [textOf(list), ...rest];
+  if (task.trie === "root") return [plant(wordsIn(list)), ...rest];
+  if (task.words && !task.tree) return [wordsIn(list), ...rest];
   if (task.chain) {
     const nodes = (list as number[]).map((_, value): PlainStone => ({ value, next: null }));
     nodes.forEach((x, i) => { x.next = nodes[(list as number[])[i]] ?? null; });

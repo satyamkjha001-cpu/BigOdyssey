@@ -60,6 +60,16 @@ describe("judge", () => {
     const cubic = "function longestEcho(s) { let best = 0; for (let i = 0; i < s.length; i++) for (let j = i; j < s.length; j++) { let ok = true; for (let a = i, b = j; a < b; a++, b--) if (s[a] !== s[b]) { ok = false; break; } if (ok) best = Math.max(best, j - i + 1); } return best; }";
     expect(firstFail(cubic, task("longestEcho"))?.verdict).toBe("slow");
   });
+  it("hands over real words and trie nodes, and counts the looks at a planted trie", () => {
+    const t = task("countFits"), first = (code: string, x = t) => judge(code, x)[0];
+    expect(judge(t.answer, t)[0]).toMatchObject({ steps: 6, path: [0, 1, 2, 3, 4, 5], size: 7 });
+    expect(first("function countFits(root, pattern) { return typeof pattern === 'string' && pattern === 'c?t' && root.count === 3 && 'c' in root.next && Object.keys(root.next).length === 1 ? 2 : 0; }")).toMatchObject({ verdict: "pass", path: [0] });
+    for (const bad of ["root.count = 0", "root.next.z = null", "delete root.next", "return root.kids"]) expect([bad, first(`function countFits(root) { ${bad}; return 2; }`).verdict]).toEqual([bad, "error"]);
+    expect(explain(firstFail("function countFits(root) { for (;;) { root.next.c.ends; root.ends; } }", t)!)).toContain("branches that can still fit");
+    expect(explain(first("function countFits() { return 9; }"))).toContain("never looked at a node");
+    expect(first("function sharedLetters(words) { return words[0] === 'tree' && [...words].every((w) => w.startsWith('tr')) ? 2 : 0; }", task("sharedLetters")).verdict).toBe("pass");
+    expect(judge("class TrieNode { kids = new Map(); }\nfunction countBranches(words) { const root = new TrieNode(); let c = 0; for (const w of words) { let n = root; for (const l of w) { if (!n.kids.has(l)) { n.kids.set(l, new TrieNode()); c++; } n = n.kids.get(l); } } return c; }", task("countBranches")).every((r) => r.verdict === "pass")).toBe(true);
+  });
   it("explains what went wrong with a linked list", () => {
     const say = (code: string, fn: string) => explain(firstFail(code, task(fn))!);
     expect(say("function reverseRiver(head) { return head; }", "reverseRiver")).toBe("You returned 0 -> 2 -> 1 -> 3, but the answer is 3 -> 1 -> 2 -> 0. You never looked at a node.");

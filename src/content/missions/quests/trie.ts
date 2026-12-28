@@ -1,10 +1,12 @@
-// The quests of Trie Grove. Words are spelt with the digits 1 to 9, so 123 is the word 1-2-3.
+// The quests of Trie Grove. The code gets real words, and a TrieNode class or a trie that is planted already.
 import { bag, chain, frame, grid, net, pile, row, tree, type Frame } from "@/game/lessons/frames";
 import { bug, order, pick } from "@/game/lessons/asks";
+import { codeOf, wordList } from "@/game/judge/nodes";
 import { code, quest } from "./make";
 import type { Mission } from "../types";
 
-const DIGITS = "Words are written with the digits 1 to 9 as letters, so 123 is the word 1, 2, 3.";
+/** Many different words: every number becomes one, with a for 0 up to j for 9. */
+const many = (count: number, start: number) => Array.from({ length: count }, (_, i) => codeOf([...String(start + i)].map((d) => "abcdefghij"[Number(d)]).join("")));
 const words = net({ root: [50, 6], c: [28, 22], d: [76, 22], a: [28, 38], o: [76, 38], t: [16, 53], r: [40, 53], g: [76, 53] }, [["root", "c"], ["root", "d"], ["c", "a"], ["d", "o"], ["a", "t"], ["a", "r"], ["o", "g"]]);
 const grove = (now: string[], good: string[] = [], hold: string[] = []) => ({ ...net({ root: [50, 6], c: [28, 22], d: [76, 22], a: [28, 38], o: [76, 38], t: [16, 53], r: [40, 53], g: [76, 53] }, [["root", "c"], ["root", "d"], ["c", "a"], ["d", "o"], ["a", "t"], ["a", "r"], ["o", "g"]], { now, good, hold }) });
 
@@ -24,34 +26,34 @@ export const TRIE_QUESTS: Mission[] = [
       pick("cost", "How long does it take to find a word of 6 letters among 10 million?", ["At most 6 steps", "About 23 steps", "10 million steps"], "One step per letter. The number of words doesn't matter."),
     ],
     task: code({
-      fn: "countBranches", params: ["words"], gives: "count", title: "Order the buds", brief: `${DIGITS} Return how many branches a trie of these words needs, without counting the root.`,
-      hints: ["Turn each word into text and walk it from the root of a nested map.", "Count 1 every time you have to create a branch."],
-      tests: [["Three names", [123, 124, 456], 7], ["The same word twice", [77, 77], 2], ["One inside another", [1234, 12], 4], ["Nothing to plant", [], 0], ["Nothing shared", [1, 2, 3], 3], ["100 names", { n: 100, start: 111, step: 1 }, 113]],
+      fn: "countBranches", words: true, trie: "build", params: ["words"], gives: "count", title: "Order the buds", brief: "words is a list of strings in small letters. Build a trie of them from TrieNode, and return how many branches it needs, without counting the root.",
+      hints: ["Walk each word from the root, letter by letter. next holds the branches of a node.", "Count 1 every time you have to create a branch."],
+      tests: [["Three names", wordList("cat car dog"), 7], ["The same word twice", wordList("ivy ivy"), 3], ["One inside another", wordList("wind win"), 4], ["Nothing to plant", [], 0], ["Nothing shared", wordList("ant bee cow"), 9], ["100 names", many(100, 100), 111]],
       js: `function countBranches(words) {
-  const root = {};
+  const root = new TrieNode();
   let branches = 0;
   for (let i = 0; i < words.length; i++) {
     let node = root;
-    for (const letter of String(words[i])) {
-      if (!node[letter]) {
-        node[letter] = {};
+    for (const letter of words[i]) {
+      if (!node.next[letter]) {
+        node.next[letter] = new TrieNode();
         branches++;
       }
-      node = node[letter];
+      node = node.next[letter];
     }
   }
   return branches;
 }`,
       py: `def countBranches(words):
-    root = {}
+    root = TrieNode()
     branches = 0
     for word in words:
         node = root
-        for letter in str(word):
-            if letter not in node:
-                node[letter] = {}
+        for letter in word:
+            if letter not in node.next:
+                node.next[letter] = TrieNode()
                 branches += 1
-            node = node[letter]
+            node = node.next[letter]
     return branches`,
     }),
   }),
@@ -70,38 +72,40 @@ export const TRIE_QUESTS: Mission[] = [
       bug("Counts for each branch are wrong. Which line is in the wrong place?", "node = root\nfor letter in word:\n    if letter not in node.next:\n        node.next[letter] = Node()\n        node.next[letter].count += 1\n    node = node.next[letter]", 5, "It counts only when a branch is new. Every word that passes has to add 1, so the line belongs outside the if."),
     ],
     task: code({
-      fn: "countNames", params: ["words", "target"], gives: "count", title: "Finish the sentence", brief: `${DIGITS} Return how many words begin with the word target. A word begins with itself.`,
-      hints: ["Compare the first letters of each word with target.", "Or build a trie that counts the words passing through each branch, then walk target."],
-      tests: [["Two of three", [123, 124, 456], 2, 12], ["The word itself", [12, 125, 13], 2, 12], ["Nobody", [123], 0, 9], ["Too short to match", [1, 2], 0, 12], ["400 names", { n: 400, start: 1111, step: 1 }, 100, 12]],
-      js: `function countNames(words, target) {
-  const root = { count: 0, next: {} };
+      fn: "countNames", words: true, trie: "build", params: ["words", "start"], gives: "count", title: "Finish the sentence", brief: "words is a list of strings and start is a string, all in small letters. Return how many of the words begin with start. A word begins with itself.",
+      hints: ["Compare the first letters of each word with start.", "Or build a trie from TrieNode. Add 1 to count at each branch a word passes, then walk along start."],
+      tests: [["Two of three", wordList("cat car dog"), 2, codeOf("ca")], ["The word itself", wordList("to top cat"), 2, codeOf("to")], ["Nobody", wordList("cat"), 0, codeOf("dog")], ["Too short to match", wordList("c ca"), 0, codeOf("cat")], ["Planted twice", wordList("oak oak elm"), 2, codeOf("o")], ["400 names", many(400, 1111), 100, codeOf("bc")]],
+      js: `function countNames(words, start) {
+  const root = new TrieNode();
   for (let i = 0; i < words.length; i++) {
     let node = root;
-    for (const letter of String(words[i])) {
-      node = node.next[letter] ??= { count: 0, next: {} };
+    for (const letter of words[i]) {
+      node = node.next[letter] ??= new TrieNode();
       node.count++;
     }
   }
   let node = root;
-  for (const letter of String(target)) {
+  for (const letter of start) {
     node = node.next[letter];
     if (!node) return 0;
   }
   return node.count;
 }`,
-      py: `def countNames(words, target):
-    root = {"count": 0, "next": {}}
+      py: `def countNames(words, start):
+    root = TrieNode()
     for word in words:
         node = root
-        for letter in str(word):
-            node = node["next"].setdefault(letter, {"count": 0, "next": {}})
-            node["count"] += 1
+        for letter in word:
+            if letter not in node.next:
+                node.next[letter] = TrieNode()
+            node = node.next[letter]
+            node.count += 1
     node = root
-    for letter in str(target):
-        node = node["next"].get(letter)
+    for letter in start:
+        node = node.next.get(letter)
         if node is None:
             return 0
-    return node["count"]`,
+    return node.count`,
     }),
   }),
   quest("shared-trunk", "meadow", {
@@ -119,22 +123,22 @@ export const TRIE_QUESTS: Mission[] = [
       pick("choice", "The names are sorted. Which two do you have to compare?", ["The first and the last", "The first two", "All of them"], "In sorted order, the first and last differ the most. Whatever they share, all share."),
     ],
     task: code({
-      fn: "sharedLetters", params: ["words"], gives: "count", title: "Carve the trunk", brief: `${DIGITS} Return how many letters all words share at the start. There is always at least one word.`,
+      fn: "sharedLetters", words: true, params: ["words"], gives: "count", title: "Carve the trunk", brief: "words is a list of strings in small letters. Return how many letters all of them share at the start. There is always at least one word.",
       hints: ["Start with the first word as the shared part.", "For each other word, shorten the shared part until the word begins with it."],
-      tests: [["A family", [1234, 1256, 1299], 2], ["Nothing shared", [12, 21], 0], ["One name", [456], 3], ["One inside another", [55, 5512], 2], ["100 names", { n: 100, start: 7700, step: 1 }, 2]],
+      tests: [["A family", wordList("tree tray trim"), 2], ["Nothing shared", wordList("oak elm"), 0], ["One name", wordList("ash"), 3], ["One inside another", wordList("ash ashes"), 3], ["The last one is different", wordList("star start arts"), 0], ["100 names", many(100, 7700), 2]],
       js: `function sharedLetters(words) {
-  let shared = String(words[0]);
+  let shared = words[0];
   for (let i = 1; i < words.length; i++) {
-    const word = String(words[i]);
+    const word = words[i];
     while (!word.startsWith(shared)) shared = shared.slice(0, -1);
   }
   return shared.length;
 }`,
       py: `def sharedLetters(words):
-    names = [str(w) for w in words]
-    shared = names[0]
-    for name in names[1:]:
-        while not name.startswith(shared):
+    shared = words[0]
+    for i in range(1, len(words)):
+        word = words[i]
+        while not word.startswith(shared):
             shared = shared[:-1]
     return len(shared)`,
     }),
@@ -155,42 +159,29 @@ export const TRIE_QUESTS: Mission[] = [
       pick("world", "Where else does this search help?", ["Crossword puzzles", "Adding up a bill", "Sorting photos by date"], "You know some letters and the length, and want every word that fits."),
     ],
     task: code({
-      fn: "countFits", params: ["words", "target"], title: "Read the faded carving", brief: "Words are written with the digits 1 to 9 as letters, so 123 is the word 1, 2, 3. In target, the digit 0 is a faded letter that could be anything. The first letter never fades. Return how many words fit target. A word has to have the same length.",
-      hints: ["Build a trie, and count at the last letter how many words end there.", "At a 0, search every branch and add up the results. Otherwise search one branch."],
-      tests: [["Two fit", [123, 143, 124], 2, 103], ["No blank", [12, 13, 12], 2, 12], ["Too short and too long", [12, 1234, 123], 1, 120], ["Only the first letter is left", [111, 222, 199], 2, 100], ["Nothing fits", [45, 46], 0, 57], ["No words", [], 0, 10]],
-      js: `function countFits(words, target) {
-  const root = { ends: 0, next: {} }, pattern = String(target);
-  for (let i = 0; i < words.length; i++) {
-    let node = root;
-    for (const letter of String(words[i])) node = node.next[letter] ??= { ends: 0, next: {} };
-    node.ends++;
-  }
+      fn: "countFits", words: true, trie: "root", params: ["root", "pattern"], gives: "count", title: "Read the faded carving", brief: "You get the root of a trie in which all words are planted. At each node, next holds its branches, and ends says how many words end there. pattern is a string in which each ? is a faded letter that could be anything. Return how many words fit it. A word has to have the same length.",
+      hints: ["Write a helper that takes a node and a position in the pattern. When the pattern is used up, the answer is ends.", "At a ?, search every branch in next and add up the results. Otherwise search one branch."],
+      tests: [["Two fit", wordList("cat cut car"), 2, codeOf("c?t")], ["No blank", wordList("oak elm oak"), 2, codeOf("oak")], ["Too short and too long", wordList("to tone ton"), 1, codeOf("to?")], ["Only the first letter is left", wordList("ant bee ash"), 2, codeOf("a??")], ["The first letter has faded", wordList("cat bat bad"), 2, codeOf("?at")], ["Nothing fits", wordList("ivy iris"), 0, codeOf("f?r")], ["No words", [], 0, codeOf("a?")], ["200 words", many(200, 1000), 20, codeOf("b?c?")]],
+      js: `function countFits(root, pattern) {
   const fits = (node, k) => {
     if (!node) return 0;
     if (k === pattern.length) return node.ends;
-    if (pattern[k] !== "0") return fits(node.next[pattern[k]], k + 1);
+    if (pattern[k] !== "?") return fits(node.next[pattern[k]], k + 1);
     let sum = 0;
     for (const child of Object.values(node.next)) sum += fits(child, k + 1);
     return sum;
   };
   return fits(root, 0);
 }`,
-      py: `def countFits(words, target):
-    root, pattern = {"ends": 0, "next": {}}, str(target)
-    for word in words:
-        node = root
-        for letter in str(word):
-            node = node["next"].setdefault(letter, {"ends": 0, "next": {}})
-        node["ends"] += 1
-
+      py: `def countFits(root, pattern):
     def fits(node, k):
         if node is None:
             return 0
         if k == len(pattern):
-            return node["ends"]
-        if pattern[k] != "0":
-            return fits(node["next"].get(pattern[k]), k + 1)
-        return sum(fits(child, k + 1) for child in node["next"].values())
+            return node.ends
+        if pattern[k] != "?":
+            return fits(node.next.get(pattern[k]), k + 1)
+        return sum(fits(child, k + 1) for child in node.next.values())
 
     return fits(root, 0)`,
     }),
