@@ -36,6 +36,28 @@ export const TREE_QUESTS: Mission[] = [
       pick("world", "Which of these is naturally a tree?", ["Folders inside folders", "Friends on a social network", "People in a queue"], "Every folder sits in exactly one other. Friendships can form circles, so they make a graph."),
       pick("cost", "A tree with 1,000 nodes has only one child per node. How long can a path be?", ["1,000 nodes", "10 nodes", "500 nodes"], "Without branching, a tree is just a list. Height is what counts, not the number of nodes."),
     ],
+    twist: {
+      story: "A messenger must reach any relative who has no children, as fast as possible. The court asks for the shortest line now, not the longest.",
+      why: "Swapping the larger for the smaller isn't enough. A missing child would count as a line of length 0, but nobody stands there, so with one child you have to follow that child.",
+      task: code({
+        fn: "shortestLine", tree: true, words: true, params: ["root"], gives: "count", title: "Find the shortest line", brief: `${NODES} The values are names. Return the number of people on the shortest way down from the root to someone without children, counting both. An empty tree has 0.`,
+        hints: ["Try the smaller of both sides on a root with only one child. What goes wrong?", "If one child is missing, only the other side leads to somebody.", "Someone without children is a line of 1."],
+        tests: [["Three generations", wordTree("ada bo cy di ed - flo"), 3], ["One side is short", wordTree("ada bo cy di"), 2], ["Only the root", wordTree("ada"), 1], ["A single line", wordTree("ada bo - di"), 3], ["No family", [], 0], ["511 people", crowd(511), 9]],
+        js: `function shortestLine(root) {
+  if (root === null) return 0;
+  const left = shortestLine(root.left), right = shortestLine(root.right);
+  if (left === 0 || right === 0) return 1 + left + right;
+  return 1 + Math.min(left, right);
+}`,
+        py: `def shortestLine(root):
+    if root is None:
+        return 0
+    left, right = shortestLine(root.left), shortestLine(root.right)
+    if left == 0 or right == 0:
+        return 1 + left + right
+    return 1 + min(left, right)`,
+      }),
+    },
     task: code({
       fn: "generations", tree: true, words: true, params: ["root"], title: "Count the generations", brief: `${NODES} The values are names. Return the number of generations, which is the count of people on the longest way down from the root. An empty tree has 0.`,
       hints: ["Ask each child how many generations hang below it.", "A person adds one generation to the taller of the two sides.", "A missing child has 0 generations. That is where the questions stop."],
@@ -68,6 +90,38 @@ export const TREE_QUESTS: Mission[] = [
       pick("fill", "Which line completes the count of all nodes?", ["return 1 + count(node.left) + count(node.right)", "return count(node.left) + count(node.right)", "return 1 + count(node.left)"], "The node itself, plus both branches.", "def count(node):\n    if node is None:\n        return 0\n    ________"),
       pick("world", "To delete a folder, everything in it must be deleted first. Which order fits?", ["Children first, then the folder", "The folder first, then the children", "Floor by floor from the top"], "That's post-order: a node is handled after its branches."),
     ],
+    twist: {
+      story: "The queen wants the names of all villages, not only of the last ones on each branch. And she wants them in the order in which they stand in the land, from west to east.",
+      why: "Every village is written down now, so no test is needed. What counts is the moment: after everything on its left and before everything on its right, so the line stands between the two calls.",
+      task: code({
+        fn: "westToEast", tree: true, words: true, params: ["root"], gives: "count", title: "Name them from west to east", brief: `${NODES} The values are names. Return one string with the names of all nodes, with one space between them. For every node, all names on its left side come before it, and all names on its right side come after it. An empty tree gives an empty string.`,
+        hints: ["Your walk makes two calls at every node. Where can you write the name down?", "Before both calls, the root would come first. Where does it belong here?", "Go left, write the name, go right."],
+        tests: [["The practice tree", wordTree("oak elm yew ash fir - pine"), "Ash Elm Fir Oak Yew Pine"], ["Only a root", wordTree("oak"), "Oak"], ["Leaning left", wordTree("oak elm - ash"), "Ash Elm Oak"], ["Leaning right", wordTree("oak - elm - - - ash"), "Oak Elm Ash"], ["Empty tree", [], ""], ["63 villages", grove(crowd(63)), crowd(63).map(wordOf).join(" ")]],
+        js: `function westToEast(root) {
+  const names = [];
+  const visit = (node) => {
+    if (node === null) return;
+    visit(node.left);
+    names.push(node.value);
+    visit(node.right);
+  };
+  visit(root);
+  return names.join(" ");
+}`,
+        py: `def westToEast(root):
+    names = []
+
+    def visit(node):
+        if node is None:
+            return
+        visit(node.left)
+        names.append(node.value)
+        visit(node.right)
+
+    visit(root)
+    return " ".join(names)`,
+      }),
+    },
     task: code({
       fn: "leafNames", tree: true, words: true, params: ["root"], gives: "count", title: "Name the leaf villages", brief: `${NODES} The values are names. Return one string with the names of all nodes that have no children, from left to right, with one space between them. An empty tree gives an empty string.`,
       hints: ["Write visit(node). If the node is missing, there is nothing to do.", "If both children are missing, the node is a leaf: add its name to a list.", "Visit the left side before the right side, and join the list with spaces at the end."],
@@ -112,6 +166,30 @@ export const TREE_QUESTS: Mission[] = [
       pick("fill", "How do you handle exactly one floor at a time?", ["for _ in range(len(queue)):", "for _ in range(2):", "while queue:"], "Before the loop starts, the queue holds exactly one floor.", "while queue:\n    ________\n        node = queue.popleft()\n        queue.extend(node.children)\n    floors += 1"),
       pick("world", "You look for the closest hospital in a tree of roads from your home. What do you use?", ["Level order", "Depth-first", "In-order"], "It checks everything at distance 1, then 2, and so on. The first hit is the closest."),
     ],
+    twist: {
+      story: "At dawn the sun shines on the tree from the east. On every floor it reaches only the village that stands furthest to the right.",
+      why: "The walk from floor to floor stays the same, but the size of a floor doesn't matter. You take the last one of each floor, and that one may well hang on the left side of the tree.",
+      task: code({
+        fn: "eastView", tree: true, params: ["root"], gives: "amount", title: "Seen from the east", brief: `${NODES} On each floor, only the node furthest to the right can be seen. Return the sum of the values of all nodes that can be seen. An empty tree gives 0.`,
+        hints: ["Always going to the right child isn't enough. What if the left side is deeper?", "Collect a whole floor from left to right, as you did before.", "Which place in that list is the one that the sun reaches?"],
+        tests: [["The practice tree", [5, 3, 8, 1, 4, -1, 9], 22], ["The left side is deeper", [5, 3, 8, 1], 14], ["Only a root", [7], 7], ["Leaning left", [1, 2, -1, 3], 6], ["Empty tree", [], 0], ["255 villages", { n: 255, start: 1, step: 1 }, 502]],
+        js: `function eastView(root) {
+  let floor = root === null ? [] : [root], sum = 0;
+  while (floor.length) {
+    sum += floor[floor.length - 1].value;
+    floor = floor.flatMap((node) => [node.left, node.right]).filter((node) => node !== null);
+  }
+  return sum;
+}`,
+        py: `def eastView(root):
+    floor = [root] if root else []
+    total = 0
+    while floor:
+        total += floor[-1].value
+        floor = [child for node in floor for child in (node.left, node.right) if child]
+    return total`,
+      }),
+    },
     task: code({
       fn: "widestFloor", tree: true, params: ["root"], gives: "count", title: "Print enough papers", brief: `${NODES} Return the number of nodes on the floor with the most nodes. An empty tree has 0.`,
       hints: ["Put the root in a queue if the tree isn't empty.", "In each round, handle as many nodes as the queue holds at its start, and remember the biggest number.", "Only children that exist join the queue."],
@@ -151,6 +229,36 @@ def widestFloor(root):
       pick("choice", "You add 1, 2, 3, 4, 5 in this order to an empty search tree. What do you get?", ["One long branch", "A balanced tree", "An error"], "Each number is bigger than all before it, so it always goes right. Searching becomes O(n)."),
       bug("This search is wrong. Which line?", "def find(node, x):\n    if node is None: return False\n    if node.value == x: return True\n    if x < node.value: return find(node.right, x)\n    return find(node.right, x)", 4, "Smaller values are on the left, so it should go to node.left."),
     ],
+    twist: {
+      story: "The pickers go through the grove by the alphabet. When they have picked a fruit, they shout its name, and you must tell them which one comes next.",
+      why: "You can't stop when you find the name. Each time you go left, the node you leave comes later in the alphabet, so it is the best answer so far, and the last one you remember is the closest.",
+      task: code({
+        fn: "nextFruit", tree: true, words: true, params: ["root", "target"], gives: "count", title: "Name the next fruit", brief: `${NODES} The values are names of fruits, and the tree is a search tree: names that come earlier in the alphabet hang on the left, later ones on the right. Return the first name in the alphabet that comes after target, or an empty string if there is none. target itself may be missing. You may look at only a few nodes.`, limit: () => 24,
+        hints: ["At a node that comes after target, the node could be the answer. Where could a closer one hang?", "At target itself, or at a name before it, only the right side is left.", "Remember the last node at which you went left."],
+        tests: [["The practice tree", wordTree("lime fig pear apple kiwi - plum"), "Lime", codeOf("kiwi")], ["Further down", wordTree("lime fig pear apple kiwi - plum"), "Kiwi", codeOf("fig")], ["The last one", wordTree("lime fig pear apple kiwi - plum"), "", codeOf("plum")], ["Not on the tree", wordTree("lime fig pear apple kiwi - plum"), "Pear", codeOf("mango")], ["Empty tree", [], "", codeOf("fig")], ["1,023 names", grove(crowd(1023)), wordOf(crowd(1023)[701]), crowd(1023)[700]]],
+        js: `function nextFruit(root, target) {
+  let node = root, next = "";
+  while (node !== null) {
+    const name = node.value;
+    if (target < name) {
+      next = name;
+      node = node.left;
+    } else node = node.right;
+  }
+  return next;
+}`,
+        py: `def nextFruit(root, target):
+    node, best = root, ""
+    while node:
+        name = node.value
+        if target < name:
+            best = name
+            node = node.left
+        else:
+            node = node.right
+    return best`,
+      }),
+    },
     task: code({
       fn: "fruitDepth", tree: true, words: true, params: ["root", "target"], gives: "count", title: "Pick the fruit", brief: `${NODES} The values are names of fruits, and the tree is a search tree: names that come earlier in the alphabet hang on the left, later ones on the right. Return how many nodes you look at until you find target, counting target itself, or -1 if it isn't there. You may look at only a few nodes.`, limit: () => 24,
       hints: ["Start at the root. Go left if target comes earlier in the alphabet, and right if it comes later.", "Strings can be compared: use < in JavaScript, Python and C++, and compareTo in Java. For equality in Java, use equals.", "When there is no node left to go to, return -1."],
@@ -188,6 +296,40 @@ def widestFloor(root):
       pick("choice", "Is it enough to check the root?", ["No, a fork lower down can be out of balance", "Yes, the root sees everything", "Only in search trees"], "Both sides can be equally tall while each of them leans."),
       pick("cost", "What does a search tree gain from staying balanced?", ["Searches stay O(log n)", "It uses less memory", "It never has to be changed"], "The height is about log n, and each search follows one path down."),
     ],
+    twist: {
+      story: "The gardeners know by now that the tree leans. They want to put a support under every fork that is out of balance, and need to know how many to carve.",
+      why: "You can't give up at the first bad fork, so a height of -1 would hide what lies above it. Each call returns the true height, and the bad forks are counted beside it.",
+      task: code({
+        fn: "supportsNeeded", tree: true, params: ["root"], gives: "count", title: "Carve the supports", brief: `${NODES} Return at how many nodes the heights of the two sides differ by more than 1. An empty tree needs 0.`,
+        hints: ["What does the parent still need to know when a child is out of balance?", "Keep a counter outside the function that measures the height.", "Measure both sides first, compare them, then return the height as always."],
+        tests: [["Leaning to the right", [1, -1, 2, -1, -1, -1, 3], 1], ["The old tree", [1, 2, 3, 4], 0], ["One long branch", [1, 2, -1, 3, -1, -1, -1, 4], 2], ["Only a root", [7], 0], ["Empty tree", [], 0], ["400 nodes", { n: 400, start: 1, step: 1 }, 0]],
+        js: `function supportsNeeded(root) {
+  let supports = 0;
+  const height = (node) => {
+    if (node === null) return 0;
+    const left = height(node.left), right = height(node.right);
+    if (Math.abs(left - right) > 1) supports++;
+    return 1 + Math.max(left, right);
+  };
+  height(root);
+  return supports;
+}`,
+        py: `def supportsNeeded(root):
+    supports = 0
+
+    def height(node):
+        nonlocal supports
+        if node is None:
+            return 0
+        left, right = height(node.left), height(node.right)
+        if abs(left - right) > 1:
+            supports += 1
+        return 1 + max(left, right)
+
+    height(root)
+    return supports`,
+      }),
+    },
     task: code({
       fn: "isBalanced", tree: true, params: ["root"], gives: "count", title: "Will it stand?", brief: `${NODES} Return 1 if, at every node, the heights of the two sides differ by at most 1. Otherwise return 0. An empty tree is balanced.`,
       hints: ["Write height(node), which returns 0 for a missing node.", "Let it return -1 for out of balance, and pass that -1 upwards."],
@@ -226,6 +368,31 @@ def widestFloor(root):
       bug("Paths come out too heavy. Which line is wrong?", "def gain(node):\n    if node is None: return 0\n    l, r = gain(node.left), gain(node.right)\n    best[0] = max(best[0], node.value + l + r)\n    return node.value + l + r", 5, "Passing up both sides would make a path that forks. Return node.value + max(l, r)."),
       pick("choice", "Some villages could have negative values. What changes?", ["Ignore a side that would lower the total", "Nothing", "Start at the leaves"], "Use max(0, gain(child)): leaving a side out is allowed."),
     ],
+    twist: {
+      story: "The bees have become wary. If you take honey from a village, the villages directly above and below it close their doors. You are free to pick villages anywhere in the tree.",
+      why: "One number per branch isn't enough, because the parent must know if this village was taken. So each call returns two answers: the best with this node, and the best without it.",
+      task: code({
+        fn: "mostHoney", tree: true, params: ["root"], gives: "amount", title: "Don't wake the neighbours", brief: `${NODES} All values are 0 or more. Pick nodes so that no picked node is the parent of another picked one. Return the largest total of their values. An empty tree gives 0.`,
+        hints: ["What may you do with the children if you take this node? And if you don't?", "Let every call return two totals: one with the node, one without it.", "Without the node, each child is free: take the better of its two totals."],
+        tests: [["The practice tree", [2, 6, 3, 4, 1], 9], ["The root is worth it", [10, 1, 2, 3, 1], 14], ["Skip two in a row", [1, 9, -1, 1, -1, -1, -1, 9], 18], ["Only a root", [5], 5], ["Empty tree", [], 0], ["255 villages", { n: 255, start: 1, step: 0 }, 170]],
+        js: `function mostHoney(root) {
+  const best = (node) => {
+    if (node === null) return [0, 0];
+    const [takeLeft, leaveLeft] = best(node.left), [takeRight, leaveRight] = best(node.right);
+    return [node.value + leaveLeft + leaveRight, Math.max(takeLeft, leaveLeft) + Math.max(takeRight, leaveRight)];
+  };
+  return Math.max(...best(root));
+}`,
+        py: `def mostHoney(root):
+    def best(node):
+        if node is None:
+            return 0, 0
+        left, right = best(node.left), best(node.right)
+        return node.value + left[1] + right[1], max(left) + max(right)
+
+    return max(best(root))`,
+      }),
+    },
     task: code({
       fn: "heaviestPath", tree: true, params: ["root"], gives: "amount", title: "Walk the richest path", brief: `${NODES} All values are 0 or more. Return the largest sum along any path. A path moves between parents and children and never uses a node twice. An empty tree gives 0.`,
       hints: ["gain(node) returns the best path that starts at node and goes down one side.", "While computing it, update a shared best with the node plus both sides."],

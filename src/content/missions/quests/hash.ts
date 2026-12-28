@@ -20,6 +20,32 @@ export const HASH_QUESTS: Mission[] = [
       pick("world", "For which job is a hash map the wrong choice?", ["Listing all prices from low to high", "Finding a phone number by name", "Checking if a username is taken"], "A map doesn't keep keys in sorted order. The other two look up one exact key."),
       pick("choice", "Why must a key's hash never change while it's stored?", ["You'd look in a different place and not find it", "The map would become sorted", "The value would be deleted"], "The same calculation has to lead back to the same place. That's why keys should be unchangeable."),
     ],
+    twist: {
+      story: "The harbour is so full that many crates had to move on to a later place. The harbour master now starts at the right place and walks on until she has the crate.",
+      why: "Being in the wrong place no longer means being lost. What counts is how far a crate stands from where it belongs, and that walk can lead past the end and back to place 0.",
+      task: code({
+        fn: "placesOpened", params: ["places"], gives: "count", title: "Count her steps", brief: "places[i] is the crate that stands at place i, or -1 if the place is empty. To find crate c, the harbour master opens place c % n first, then the next one and so on, until she finds it. After the last place comes place 0. Return how many places she opens in all to find every crate once.",
+        hints: ["A crate in its right place needs one opening.", "How many steps lead from place 4 to place 1 when there are 5 places?", "(i - home + n) % n gives the steps from home to i, also past the end."],
+        tests: [["Five places", [10, 6, 3, -1, 14], 8], ["All in place", [0, 1, 2, 3], 4], ["Past the end", [4, -1, 2, 3, 9], 5], ["All one step on", [2, 0, 1], 6], ["Empty places only", [-1, -1], 0], ["No harbour", [], 0], ["500 crates in place", { n: 500, start: 0, step: 1 }, 500]],
+        js: `function placesOpened(places) {
+  const n = places.length;
+  let opened = 0;
+  for (let i = 0; i < n; i++) {
+    const crate = places[i];
+    if (crate !== -1) opened += ((i - (crate % n) + n) % n) + 1;
+  }
+  return opened;
+}`,
+        py: `def placesOpened(places):
+    n = len(places)
+    opened = 0
+    for i in range(n):
+        crate = places[i]
+        if crate != -1:
+            opened += (i - crate % n) % n + 1
+    return opened`,
+      }),
+    },
     task: code({
       fn: "cratesFound", params: ["places"], gives: "count", title: "Check the harbour", brief: "places[i] is the crate that stands at place i, or -1 if the place is empty. The harbour master looks for crate c only at place c % n, where n is the number of places. Return how many crates she would find.",
       hints: ["For each place, work out where its crate should stand: crate % places.length.", "Count the crates whose place is right. Skip the empty places."],
@@ -55,6 +81,31 @@ export const HASH_QUESTS: Mission[] = [
       pick("choice", "How do you find the first item that appears only once?", ["Count everything, then walk the list again and stop at a count of 1", "Take the first key in sorted order", "Stop at the first new item"], "You only know that an item is unique after seeing everything."),
       pick("cost", "There are a million lines but only 20 types. How big does the map get?", ["20 entries", "A million entries", "1,000 entries"], "It has one entry for each different key."),
     ],
+    twist: {
+      story: "The guild has set a limit. The first type to reach it gets no more room in the harbour, and the clerk has to call out while the ledger is still being written.",
+      why: "The answer depends on the order of the lines, not only on the final counts. So you look at the count right after each line, and stop as soon as one is full.",
+      task: code({
+        fn: "firstToFill", params: ["ledger", "target"], gives: "amount", title: "Call out the full type", brief: "Go through the ledger in order. Return the first type that has appeared target times, or -1 if none does. The last test allows few steps, so stop as soon as you know.", limit: (size) => (size > 100 ? 100 : 30),
+        hints: ["After which line can a type reach the limit?", "Check the count right after you raise it.", "You don't need a second walk over the map."],
+        tests: [["Monday", [7, 3, 7, 9, 3], 7, 2], ["Not the most common", [5, 2, 2, 5, 5], 2, 2], ["The limit is one", [8, 1], 8, 1], ["Nobody gets there", [1, 2, 1], -1, 3], ["An empty ledger", [], -1, 1], ["1,000 lines", Array.from({ length: 1000 }, (_, i) => (i % 10) + 1), 1, 5]],
+        js: `function firstToFill(ledger, target) {
+  const counts = new Map();
+  for (let i = 0; i < ledger.length; i++) {
+    const type = ledger[i], count = (counts.get(type) ?? 0) + 1;
+    if (count === target) return type;
+    counts.set(type, count);
+  }
+  return -1;
+}`,
+        py: `def firstToFill(ledger, target):
+    counts = {}
+    for kind in ledger:
+        counts[kind] = counts.get(kind, 0) + 1
+        if counts[kind] == target:
+            return kind
+    return -1`,
+      }),
+    },
     task: code({
       fn: "commonCargo", params: ["ledger"], gives: "value", title: "Name the top cargo", brief: "Return the type that appears most often. If several are equally common, return the smallest of them. There is always at least one line.",
       hints: ["Build the counts in one pass.", "Then go through the map. Replace the best if a count is higher, or equal with a smaller type."],
@@ -95,6 +146,45 @@ export const HASH_QUESTS: Mission[] = [
       pick("choice", "Why does a map store the key as well as the value?", ["To tell apart keys that share a place", "To sort them", "To make the hash faster"], "The place alone doesn't say which key was meant."),
       pick("faster", "A map with 8 places holds 800 keys and is slow. What helps?", ["More places, and spreading the keys again", "Fewer places", "Sorting the keys"], "Each place holds about 100 keys. Real maps grow by themselves before this happens."),
     ],
+    twist: {
+      story: "After the storm the guild pays for new warehouses. This time, no two crates may ever meet.",
+      why: "One count of meetings isn't enough. You try one size after another, each with a fresh, empty set, and give up on a size at its first meeting.",
+      time: "O(n × sizes tried)",
+      task: code({
+        fn: "warehousesNeeded", params: ["crates", "target"], gives: "amount", title: "Build enough warehouses", brief: "Each crate goes to warehouse crate % n, where n is the number of warehouses. Return the smallest n, starting from target, at which every crate has a warehouse of its own. All crate numbers are different and not negative, and target is at least 1.",
+        hints: ["Copy the crates first, because you will go over them more than once.", "Try n = target, then target + 1, and so on. Each try needs a new, empty set.", "Can n ever be smaller than the number of crates?"],
+        tests: [["The stormy night", [7, 3, 12, 2], 6, 5], ["Plenty of room", [1, 2, 3], 10, 10], ["All in one place", [10, 20, 30], 11, 10], ["Too few warehouses", [0, 1, 2, 3], 4, 1], ["No crates", [], 4, 4], ["200 crates", { n: 200, start: 0, step: 3 }, 200, 100]],
+        js: `function warehousesNeeded(crates, target) {
+  const all = [...crates];
+  const fits = (n) => {
+    const used = new Set();
+    for (const crate of all) {
+      if (used.has(crate % n)) return false;
+      used.add(crate % n);
+    }
+    return true;
+  };
+  let n = target;
+  while (!fits(n)) n++;
+  return n;
+}`,
+        py: `def warehousesNeeded(crates, target):
+    crates = list(crates)
+
+    def fits(n):
+        used = set()
+        for crate in crates:
+            if crate % n in used:
+                return False
+            used.add(crate % n)
+        return True
+
+    n = target
+    while not fits(n):
+        n += 1
+    return n`,
+      }),
+    },
     task: code({
       fn: "countMeetings", params: ["crates", "target"], gives: "count", title: "Count the collisions", brief: "Each crate goes to warehouse crate % target. Return how many crates arrive at a warehouse that isn't empty. All crate numbers are different and not negative.",
       hints: ["Remember which warehouses are in use.", "If the warehouse is in use already, count 1. Otherwise mark it."],
@@ -134,6 +224,32 @@ export const HASH_QUESTS: Mission[] = [
       pick("cost", "What do you pay for getting from O(n²) down to O(n)?", ["O(n) extra memory", "Correctness", "The data has to be sorted"], "The set remembers what you've seen. This trade of memory for time is very common."),
       pick("world", "Your bank shows a total of two payments, and you want to know which two. What do you do?", ["For each payment, look up total minus payment", "Sort by date", "Take the two biggest"], "It is two sum again."),
     ],
+    twist: {
+      story: "The ship will sail many times, and each trip takes one pair of the right weight. The captain asks how many different pairs she can choose from.",
+      why: "Knowing that a partner was there isn't enough any more. Several earlier crates can have the same weight, and each of them makes a pair, so the set becomes a map with counts.",
+      task: code({
+        fn: "pairsOfWeight", params: ["crates", "target"], gives: "count", title: "Count every pair", brief: "Return how many pairs of crates weigh exactly target together. Two crates of equal weight are still different crates, and the order within a pair doesn't matter.",
+        hints: ["For each crate, ask how many earlier crates have the missing weight.", "A set can only say yes or no. What do you need instead?", "Count the partners first, and only then write down the crate itself. Otherwise it could pair with itself."],
+        tests: [["The practice load", [7, 2, 5, 8, 3], 2, 10], ["Not with itself", [3, 4], 0, 6], ["Three equal crates", [3, 3, 3], 3, 6], ["Partners that repeat", [1, 5, 1, 5], 4, 6], ["No crates", [], 0, 5], ["600 equal crates", { n: 600, start: 4, step: 0 }, 179700, 8]],
+        js: `function pairsOfWeight(crates, target) {
+  const seen = new Map();
+  let pairs = 0;
+  for (let i = 0; i < crates.length; i++) {
+    const weight = crates[i];
+    pairs += seen.get(target - weight) ?? 0;
+    seen.set(weight, (seen.get(weight) ?? 0) + 1);
+  }
+  return pairs;
+}`,
+        py: `def pairsOfWeight(crates, target):
+    seen = {}
+    pairs = 0
+    for weight in crates:
+        pairs += seen.get(target - weight, 0)
+        seen[weight] = seen.get(weight, 0) + 1
+    return pairs`,
+      }),
+    },
     task: code({
       fn: "secondCrate", params: ["crates", "target"], title: "Balance the ship", brief: "Go through the crates in order. Return the index of the first crate that, together with an earlier one, weighs exactly target. Return -1 if there is none.",
       hints: ["Keep a set of the weights seen so far.", "Check for target minus the weight before you add the weight itself."],
@@ -171,6 +287,30 @@ export const HASH_QUESTS: Mission[] = [
       pick("cost", "There's a while loop inside the for loop. Why is it still O(n)?", ["It only runs from starts, so each number is counted once", "Sets are sorted", "Runs are always short"], "All the runs together contain each number exactly once."),
       bug("This works, but is very slow on one long run. Which line causes it?", "s = set(ships)\nbest = 0\nfor x in s:\n    if True:\n        n = 1\n        while x + n in s: n += 1\n        best = max(best, n)", 4, "It counts from every ship. The condition should be: if x - 1 not in s."),
     ],
+    twist: {
+      story: "Every fleet has to pay harbour tax, large or small. A ship that sails alone is no fleet and pays nothing.",
+      why: "The length doesn't matter any more, only where a run begins. A ship begins a fleet if nobody comes before it and somebody comes after it, so no run has to be walked.",
+      task: code({
+        fn: "countFleets", params: ["ships"], gives: "count", title: "Count the fleets", brief: "A fleet is a run of two or more whole numbers in a row, such as 3, 4, 5, with nothing before and nothing after it. Return how many fleets there are. The ships are in any order, and a number may appear twice.",
+        hints: ["How can you tell from the set that x is the first ship of its fleet?", "How can you tell that a ship is alone?", "Go over the set, not over the list, or a repeated number counts twice."],
+        tests: [["The bay", [8, 3, 5, 4, 9], 2], ["A repeated number", [1, 2, 2, 3, 1], 1], ["Everyone alone", [10, 20, 30], 0], ["One alone, one fleet", [7, 1, 2], 1], ["Below zero", [-1, 0, 5, 6], 2], ["Empty bay", [], 0], ["600 ships in pairs", Array.from({ length: 600 }, (_, i) => i + (i >> 1) * 3), 300]],
+        js: `function countFleets(ships) {
+  const all = new Set([...ships]);
+  let fleets = 0;
+  for (const x of all) {
+    if (!all.has(x - 1) && all.has(x + 1)) fleets++;
+  }
+  return fleets;
+}`,
+        py: `def countFleets(ships):
+    all_ships = set(ships)
+    fleets = 0
+    for x in all_ships:
+        if x - 1 not in all_ships and x + 1 in all_ships:
+            fleets += 1
+    return fleets`,
+      }),
+    },
     task: code({
       fn: "largestFleet", params: ["ships"], gives: "count", title: "Find the largest fleet", brief: "Return the length of the longest run of whole numbers in a row, such as 3, 4, 5. The ships are in any order, and a number may appear twice.",
       hints: ["Put all ships in a set.", "Only start counting at x if x - 1 isn't in the set."],

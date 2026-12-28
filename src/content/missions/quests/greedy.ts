@@ -19,6 +19,32 @@ export const GREEDY_QUESTS: Mission[] = [
       pick("choice", "The coins are 1, 7 and 10, and the amount is 14. What does greedy do?", ["Pays 5 coins, though 2 would do", "Pays 2 coins", "Finds no solution"], "It takes 10 and four 1s. The best is 7 + 7."),
       pick("choice", "How do you show that a greedy rule is wrong?", ["Find one example where it isn't the best", "Test it on a thousand examples", "Measure its speed"], "One counterexample is enough. A thousand successes prove nothing."),
     ],
+    twist: {
+      story: "A foreign king has brought his own coins to the market. They don't divide each other any more, and the clerks who always grab the biggest coin pay too much.",
+      why: "Greedy was only right because each coin divided the next. With 1, 3 and 4, paying 6 with the biggest coin first takes three coins, but 3 + 3 takes two. So every smaller amount has to be solved first.",
+      time: "O(coins × target)", space: "O(target) for the table",
+      task: code({
+        fn: "foreignCoins", params: ["coins", "target"], gives: "count", title: "Pay with foreign coins", brief: "coins is sorted from small to large and starts with 1, but a coin doesn't have to divide the next one. Return the fewest coins that add up to target. Each coin can be used as often as you like.",
+        hints: ["Pay 6 with the coins 1, 3 and 4 in both ways: biggest first, and by trying.", "The last coin you put down is one of the coins. What is left to pay then?", "Fill a table from 0 up to target: the fewest coins for each amount."],
+        tests: [["Greedy fails", [1, 3, 4], 2, 6], ["Greedy still works", [1, 5, 10, 50], 4, 66], ["Nothing to pay", [1, 7], 0, 0], ["Only ones", [1], 7, 7], ["Skip the biggest", [1, 5, 8], 2, 10], ["A big bill", [1, 7, 30, 41], 11, 451]],
+        js: `function foreignCoins(coins, target) {
+  const all = [...coins], fewest = [0];
+  for (let amount = 1; amount <= target; amount++) {
+    fewest[amount] = Infinity;
+    for (const coin of all) {
+      if (coin <= amount) fewest[amount] = Math.min(fewest[amount], fewest[amount - coin] + 1);
+    }
+  }
+  return fewest[target];
+}`,
+        py: `def foreignCoins(coins, target):
+    coins = list(coins)
+    fewest = [0]
+    for amount in range(1, target + 1):
+        fewest.append(1 + min(fewest[amount - c] for c in coins if c <= amount))
+    return fewest[target]`,
+      }),
+    },
     task: code({
       fn: "coinsPaid", params: ["coins", "target"], gives: "count", title: "Mend the purse", brief: "coins is sorted from small to large, starts with 1, and each coin divides the next one evenly. Return the fewest coins that add up to target.",
       hints: ["Go through the coins from the largest to the smallest.", "Take as many of each as fit: the whole part of left / coin. Go on with the remainder."],
@@ -60,6 +86,32 @@ export const GREEDY_QUESTS: Mission[] = [
       bug("This says yes even for lakes that can't be crossed. What's missing or wrong?", "far = 0\nfor i in range(len(stones)):\n    far = max(far, i + stones[i])\nreturn far >= len(stones) - 1", 3, "It also uses stones that can't be reached. Before this line it needs: if i > far, return False."),
       pick("world", "An electric car passes chargers of different strength. What tells you if it arrives?", ["The furthest place it can reach so far", "The number of chargers", "The strongest charger"], "It's the same question with charge instead of leaps."),
     ],
+    twist: {
+      story: "The merchants are scattered over the whole lake. The ferry leaves from the last stone, and you must tell each of them whether they can still get there.",
+      why: "Walking from the front answers only for the first stone. From the back, one number is enough: the nearest stone that is known to be good. Whoever can leap that far is good too.",
+      task: code({
+        fn: "goodStones", params: ["stones"], gives: "count", title: "Who can still get there?", brief: "From index i you may leap forward by up to stones[i] places. Return from how many stones the last one can be reached. The last stone itself counts. There is always at least one stone.",
+        hints: ["Which stone is certainly good?", "Go from right to left. When is a stone good, if you know the nearest good one after it?", "A stone at index i is good if i + stones[i] reaches that nearest good stone."],
+        tests: [["The golden lake", [2, 1, 3, 0, 1], 4], ["The trap", [3, 2, 1, 0, 4], 1], ["Can't move at first", [0, 5, 5], 2], ["One stone", [7], 1], ["A huge leap", [99, 0, 0], 2], ["400 small leaps", { n: 400, start: 1, step: 0 }, 400]],
+        js: `function goodStones(stones) {
+  let nearest = stones.length - 1, good = 1;
+  for (let i = stones.length - 2; i >= 0; i--) {
+    if (i + stones[i] >= nearest) {
+      nearest = i;
+      good++;
+    }
+  }
+  return good;
+}`,
+        py: `def goodStones(stones):
+    nearest, good = len(stones) - 1, 1
+    for i in range(len(stones) - 2, -1, -1):
+        if i + stones[i] >= nearest:
+            nearest = i
+            good += 1
+    return good`,
+      }),
+    },
     task: code({
       fn: "furthestStone", params: ["stones"], title: "Cross the golden lake", brief: "From index i you may leap forward by up to stones[i] places. Return the furthest index you can reach from index 0. There is always at least one stone.",
       hints: ["Keep far = 0, and stop as soon as i is greater than far.", "Update far to the larger of far and i + stones[i], but never beyond the last index."],
@@ -93,6 +145,36 @@ export const GREEDY_QUESTS: Mission[] = [
       order("Put the algorithm in order.", ["Sort the shows by end time", "Look at the next show", "If it starts before the last one ended, skip it", "Otherwise take it and remember its end"], "Sort once, then walk through the shows a single time."),
       pick("world", "One show pays 100 coins and the others pay 1. You want the most money. Does this rule work?", ["No, it only counts shows", "Yes, it always gives the most money"], "The rule ignores value. With different values you compare taking and skipping, as in the Tiled Palace."),
     ],
+    twist: {
+      story: "Now all shows take place at once, on many stages. A painter wants every show in one of her pictures, and she paints as few pictures as she can.",
+      why: "Sorting by end still helps, but for another reason. The latest moment to catch a show is its end, and a picture then also holds every show that has begun. So a show that starts right at that moment is caught too.",
+      task: code({
+        fn: "picturesNeeded", params: ["times"], gives: "count", title: "Paint every show", brief: "times holds two numbers per show: start, end, start, end. A picture painted at one moment holds every show that is running then, and a show is still running at its start and at its end. Return the fewest pictures that hold every show at least once.",
+        hints: ["Which show forces you to paint first?", "Wait as long as you can: paint at the end of the show that ends first.", "Which other shows are in that picture? Skip them, and also one that starts at exactly that moment."],
+        tests: [["Festival day", [1, 3, 2, 4, 4, 6, 7, 9], 3], ["Back to back", [1, 2, 2, 3, 3, 4], 2], ["One long show", [1, 10, 2, 3, 4, 5], 2], ["All at once", [1, 5, 1, 5, 1, 5], 1], ["Out of order", [6, 8, 1, 2, 2, 7], 2], ["No shows", [], 0], ["300 shows in a row", { n: 600, start: 0, step: 1 }, 300]],
+        js: `function picturesNeeded(times) {
+  const shows = [];
+  for (let i = 0; i < times.length; i += 2) shows.push([times[i], times[i + 1]]);
+  shows.sort((a, b) => a[1] - b[1]);
+  let pictures = 0, last = -Infinity;
+  for (const [start, end] of shows) {
+    if (start <= last) continue;
+    pictures++;
+    last = end;
+  }
+  return pictures;
+}`,
+        py: `def picturesNeeded(times):
+    times = list(times)
+    shows = sorted(zip(times[0::2], times[1::2]), key=lambda show: show[1])
+    pictures, last = 0, float("-inf")
+    for start, end in shows:
+        if start > last:
+            pictures += 1
+            last = end
+    return pictures`,
+      }),
+    },
     task: code({
       fn: "mostShows", params: ["times"], gives: "count", title: "Fill the stage", brief: "times holds two numbers per show: start, end, start, end. Return the most shows that fit on one stage. A show may start exactly when another ends.",
       hints: ["Make pairs and sort them by end.", "Keep the end of the last show taken. Take a show if its start is not before that."],
@@ -134,6 +216,36 @@ export const GREEDY_QUESTS: Mission[] = [
       pick("fill", "The heaviest is at right, the lightest at left. Which line belongs in the gap?", ["if w[left] + w[right] <= limit: left += 1", "if w[left] + w[right] <= limit: right += 1", "left += 1"], "The heaviest leaves in every case. The lightest leaves only if they fit together.", "while left <= right:\n    ________\n    right -= 1\n    boats += 1"),
       pick("cost", "Which part of the algorithm takes the longest?", ["Sorting", "Walking inwards with two pointers", "Counting the boats"], "Sorting is O(n log n), and the walk is O(n)."),
     ],
+    twist: {
+      story: "The river runs fast today. A boat only gets across if two people row it, and together they must be strong enough.",
+      why: "Before, the light one joined the heavy one if there was room. Now a pair needs enough strength, so a weak rower who isn't enough even for the strongest has to stay behind.",
+      task: code({
+        fn: "boatsThatRow", params: ["strengths", "target"], gives: "count", title: "Find enough rowers", brief: "Each boat needs exactly two rowers whose strengths add up to at least target. Everybody can row in one boat only, and some may stay behind. Return the most boats that can cross.",
+        hints: ["Sort the rowers. Who should help the weakest one?", "If even the strongest can't lift the weakest over the target, nobody can.", "Move both ends when a pair works, and only the weak end when it doesn't."],
+        tests: [["The fairground", [80, 30, 60, 40], 2, 100], ["Some stay behind", [1, 2, 9, 9], 2, 10], ["Nobody is strong enough", [3, 4, 5], 0, 20], ["An odd number", [5, 5, 5], 1, 10], ["Nobody", [], 0, 10], ["The weak are left out", [1, 1, 1, 6, 6], 1, 10], ["301 equal rowers", { n: 301, start: 1, step: 0 }, 150, 2]],
+        js: `function boatsThatRow(strengths, target) {
+  const s = [...strengths].sort((a, b) => a - b);
+  let left = 0, right = s.length - 1, boats = 0;
+  while (left < right) {
+    if (s[left] + s[right] >= target) {
+      boats++;
+      right--;
+    }
+    left++;
+  }
+  return boats;
+}`,
+        py: `def boatsThatRow(strengths, target):
+    s = sorted(strengths)
+    left, right, boats = 0, len(s) - 1, 0
+    while left < right:
+        if s[left] + s[right] >= target:
+            boats += 1
+            right -= 1
+        left += 1
+    return boats`,
+      }),
+    },
     task: code({
       fn: "boatsNeeded", params: ["weights", "target"], gives: "count", title: "Clear the fairground", brief: "Each boat carries one or two people with a total weight of at most target. Nobody is heavier than target. Return the fewest boats that carry everyone.",
       hints: ["Copy and sort the weights. Put one pointer at each end.", "Each round is one boat: the heaviest leaves, and the lightest too if both fit."],
@@ -174,6 +286,29 @@ export const GREEDY_QUESTS: Mission[] = [
       order("Put the walk in order.", ["Add the balance to the water and to the total", "If the water is below zero, set it to 0", "Then move the start to the next well", "At the end, check that the total isn't negative"], "One pass is enough, and the check at the end covers the way round the corner."),
       pick("cost", "How often is each well looked at?", ["Once", "Once for each start", "Twice for each start"], "A failure never sends you back, so the pass is O(n)."),
     ],
+    twist: {
+      story: "You are no longer free to choose. The trial begins at well 0 for everyone, but you may fill a waterskin before you start.",
+      why: "The start is fixed, so there is nothing to restart. What decides is the driest moment on the way, and the skin has to make up for exactly that.",
+      task: code({
+        fn: "waterToBring", params: ["balance"], gives: "amount", title: "Fill the waterskin", brief: "balance[i] is the water gained at well i minus the water used on the road to the next. You start at well 0 and ride past every well once. Return the least water you must bring so that your water never goes below 0.",
+        hints: ["Ride with an empty skin on paper, and let the water go below 0.", "Which moment of the ride is the worst?", "If the water never goes below 0, you need to bring nothing."],
+        tests: [["The last trial", [-2, 3, -4, 5, -1], 3], ["Not enough water", [1, -3, 1], 2], ["Never dry", [2, -1, -1], 0], ["All dry", [-1, -2, -3], 6], ["No wells", [], 0], ["400 thirsty miles", { n: 400, start: -1, step: 0 }, 400]],
+        js: `function waterToBring(balance) {
+  let water = 0, lowest = 0;
+  for (let i = 0; i < balance.length; i++) {
+    water += balance[i];
+    lowest = Math.min(lowest, water);
+  }
+  return Math.abs(lowest);
+}`,
+        py: `def waterToBring(balance):
+    water = lowest = 0
+    for change in balance:
+        water += change
+        lowest = min(lowest, water)
+    return -lowest`,
+      }),
+    },
     task: code({
       fn: "startingWell", params: ["balance"], title: "Ride the ring", brief: "balance[i] is the water gained at well i minus the water used on the road to the next. Return the smallest index from which you can ride the whole ring without the water going below 0, or -1.",
       hints: ["Keep the water since the current start and the total of all balances.", "When the water goes below 0, set it to 0 and move the start to i + 1. If the total is negative, return -1."],

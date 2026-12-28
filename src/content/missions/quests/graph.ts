@@ -26,6 +26,39 @@ export const GRAPH_QUESTS: Mission[] = [
       pick("choice", "What makes a graph a tree?", ["It's connected and has no loops", "It has a single road", "All roads are one-way"], "Trees are simple graphs: there's exactly one way between any two nodes."),
       pick("predict", "What does this print?", ["['A', 'C']", "['C']", "['A']"], "Every road is added in both directions.", "near = {}\nfor a, b in [(\"A\", \"B\"), (\"B\", \"C\")]:\n    near.setdefault(a, []).append(b)\n    near.setdefault(b, []).append(a)\nprint(near[\"B\"])"),
     ],
+    twist: {
+      story: "The emperor wants to build his new office where the most roads meet. You no longer know which town to look up. You have to find it.",
+      why: "Before, one town was enough. Now you need the neighbours of all towns before you can compare, and that is where a list for every town pays off: it is built in one walk over the roads.",
+      task: code({
+        fn: "busiestTown", graph: "roads", params: ["roads"], gives: "amount", title: "Find the busiest town", brief: "roads is a list of pairs. Each pair holds the two towns that a road joins. Every road goes both ways, and careless clerks wrote some of them down twice. Return the town with the most different neighbours. If several are equal, return the smallest number. Without roads, return -1.",
+        hints: ["Collect the neighbours of every town first, then compare.", "A road that was written twice may not count twice. What helps against repeats?", "On a tie, the smaller town wins, whichever came first in the list."],
+        tests: [["The new office", [0, 1, 0, 2, 1, 3, 1, 2], 1], ["Written twice", [0, 1, 1, 0, 0, 1, 2, 3, 3, 4], 3], ["A tie", [5, 2, 7, 4], 2], ["The smaller one comes later", [9, 8, 9, 7, 3, 1, 3, 2], 3], ["An empty record", [], -1], ["300 towns in a row", line(300), 1]],
+        js: `function busiestTown(roads) {
+  const near = new Map();
+  const add = (a, b) => near.set(a, (near.get(a) ?? new Set()).add(b));
+  for (const [a, b] of roads) {
+    add(a, b);
+    add(b, a);
+  }
+  let best = -1, most = 0;
+  for (const [town, all] of near) {
+    if (all.size > most || (all.size === most && town < best)) {
+      best = town;
+      most = all.size;
+    }
+  }
+  return best;
+}`,
+        py: `def busiestTown(roads):
+    near = {}
+    for a, b in roads:
+        near.setdefault(a, set()).add(b)
+        near.setdefault(b, set()).add(a)
+    if not near:
+        return -1
+    return min(near, key=lambda town: (-len(near[town]), town))`,
+      }),
+    },
     task: code({
       fn: "countNeighbours", graph: "roads", params: ["roads", "town"], gives: "count", title: "Write the road record", brief: "roads is a list of pairs. Each pair holds the two towns that a road joins. Every road goes both ways, and careless clerks wrote some of them down twice. Return how many different neighbours the given town has.",
       hints: ["Keep a set of neighbours for each town.", "Each road belongs in the sets of both its ends."],
@@ -61,6 +94,40 @@ export const GRAPH_QUESTS: Mission[] = [
       pick("choice", "Which structure makes the search spread evenly?", ["A queue", "A stack", "A sorted list"], "First in, first out: near towns are finished before far ones. With a stack it would be depth-first."),
       pick("world", "How many friendships lie between two people, at least?", ["Breadth-first search from one of them", "Depth-first search", "Sorting all friends"], "Every friendship counts as one step, so it's a question of fewest steps."),
     ],
+    twist: {
+      story: "Bandits watch the roads, so the messenger takes a different way each day. But every way must be as short as the shortest one.",
+      why: "The first arrival at a town isn't the whole story, because others may arrive with the same number of roads. Each town adds up the ways of all towns one ripple before it.",
+      task: code({
+        fn: "shortestWays", graph: "near", params: ["near", "goal"], gives: "count", title: "Count the shortest ways", brief: "near holds a list for each town: near[2] lists the neighbours of town 2. Return how many different ways lead from town 0 to town goal with the fewest roads, or 0 if there is no way. Staying where you are is 1 way. No road is written twice.",
+        hints: ["There is 1 way to be at town 0. How many ways lead to a town that you reach from two sides?", "When you see a town again, check the distance: is it exactly one more than here?", "Then add the ways of this town to the ways of that one, but don't put it in the queue again."],
+        tests: [["To the capital", [0, 1, 0, 2, 1, 3, 2, 4, 3, 5, 4, 5, 1, 2], 2, 5], ["Two sides of a square", [0, 1, 0, 2, 1, 3, 2, 3], 2, 3], ["A shortcut", [0, 1, 1, 2, 2, 3, 0, 3], 1, 3], ["No way there", [0, 1, 2, 3], 0, 3], ["Already there", [0, 1], 1, 0], ["Three squares in a row", [0, 1, 0, 2, 1, 3, 2, 3, 3, 4, 3, 5, 4, 6, 5, 6, 6, 7, 6, 8, 7, 9, 8, 9], 8, 9], ["200 towns", line(200), 1, 199]],
+        js: `function shortestWays(near, goal) {
+  const distance = new Map([[0, 0]]), ways = new Map([[0, 1]]), queue = [0];
+  for (const town of queue) {
+    for (const next of near[town]) {
+      if (!distance.has(next)) {
+        distance.set(next, distance.get(town) + 1);
+        ways.set(next, 0);
+        queue.push(next);
+      }
+      if (distance.get(next) === distance.get(town) + 1) ways.set(next, ways.get(next) + ways.get(town));
+    }
+  }
+  return ways.get(goal) ?? 0;
+}`,
+        py: `def shortestWays(near, goal):
+    distance, ways, queue = {0: 0}, {0: 1}, [0]
+    for town in queue:
+        for other in near[town]:
+            if other not in distance:
+                distance[other] = distance[town] + 1
+                ways[other] = 0
+                queue.append(other)
+            if distance[other] == distance[town] + 1:
+                ways[other] += ways[town]
+    return ways.get(goal, 0)`,
+      }),
+    },
     task: code({
       fn: "fewestRoads", graph: "near", params: ["near", "goal"], gives: "count", title: "Deliver the pardon", brief: "near holds a list for each town: near[2] lists the neighbours of town 2. Return the fewest roads from town 0 to town goal, or -1 if there is no way.",
       hints: ["Keep a distance for each town you have reached. Town 0 has distance 0.", "Take towns from the front of a queue. Give each new neighbour the distance of the current town plus 1."],
@@ -107,6 +174,42 @@ def fewestRoads(near, goal):
       pick("choice", "There are 6 towns and no tunnels. How many groups?", ["6", "0", "1"], "Every town alone is a group."),
       pick("world", "The paint bucket in a drawing program fills an area. What does it do?", ["Explores neighbouring points of the same colour", "Sorts the colours", "Finds the shortest path"], "Neighbouring points are connected nodes, and the area is one group."),
     ],
+    twist: {
+      story: "The engineers have money for a single pump. It goes to the largest group of connected towns, and they ask how many towns it will serve.",
+      why: "Marking the towns isn't enough, because the search has to come back with a number. Each visit returns 1 for its town plus whatever its neighbours find.",
+      task: code({
+        fn: "largestGroup", graph: "near", sized: true, params: ["near"], gives: "count", title: "Place the pump", brief: "near holds a list for each town: near[2] lists the towns that a tunnel joins to town 2. Return the number of towns in the largest group of connected towns. Without towns, return 0.",
+        hints: ["Let your search return how many new towns it has found.", "A town that was seen before adds 0.", "Start a search at every town that nobody has seen, and keep the largest answer."],
+        tests: [["The old tunnels", [0, 1, 1, 2, 0, 2, 3, 4], 3, 6], ["All connected", [0, 1, 1, 2], 3, 3], ["The last group is larger", [0, 1, 2, 3, 3, 4, 4, 5], 4, 6], ["No tunnels", [], 1, 4], ["A tunnel to itself", [0, 0], 1, 2], ["No towns", [], 0, 0], ["200 towns in a row", line(200), 200, 200]],
+        js: `function largestGroup(near) {
+  const seen = new Set();
+  const visit = (town) => {
+    if (seen.has(town)) return 0;
+    seen.add(town);
+    return near[town].reduce((sum, next) => sum + visit(next), 1);
+  };
+  let largest = 0;
+  for (let town = 0; town < near.length; town++) {
+    if (!seen.has(town)) largest = Math.max(largest, visit(town));
+  }
+  return largest;
+}`,
+        py: `def largestGroup(near):
+    seen = set()
+
+    def visit(town):
+        if town in seen:
+            return 0
+        seen.add(town)
+        return 1 + sum(visit(other) for other in near[town])
+
+    largest = 0
+    for town in range(len(near)):
+        if town not in seen:
+            largest = max(largest, visit(town))
+    return largest`,
+      }),
+    },
     task: code({
       fn: "countGroups", graph: "near", sized: true, params: ["near"], gives: "count", title: "Place the stations", brief: "near holds a list for each town: near[2] lists the towns that a tunnel joins to town 2. Return the number of separate groups of towns.",
       hints: ["Keep a set of visited towns.", "For each unvisited town, add 1 and visit everything reachable from it."],
@@ -157,6 +260,45 @@ def fewestRoads(near, goal):
       pick("choice", "Why must no road have a negative price?", ["A town already final could become cheaper later", "The heap can't hold negative numbers", "The search would be too fast"], "The algorithm relies on prices only going up along a route."),
       pick("world", "A navigation app looks for the fastest way, not the shortest. What does it change?", ["The cost of each road is its travel time", "The algorithm", "Nothing"], "Cost can be anything that adds up: distance, time or money."),
     ],
+    twist: {
+      story: "The merchants have bought a pass. They pay only once on each journey: the price of the most expensive road on their route.",
+      why: "Prices no longer add up. A route costs as much as its worst road, so you compare instead of adding. The rest of Dijkstra still works, because going on never makes a route cheaper.",
+      task: code({
+        fn: "lowestPass", graph: "near", priced: true, params: ["near", "goal"], gives: "amount", title: "Avoid the expensive road", brief: "near holds a list for each town. Each entry in near[2] is a pair: a neighbour of town 2, and the price of the road there. A route costs as much as its most expensive road. Return the lowest cost of a route from town 0 to town goal, or -1 if there is no way. Staying where you are costs 0.",
+        hints: ["What does a route cost after one more road, if you know the cost so far and the price?", "Only one line of your last program has to change.", "Why may you still close the cheapest town for good?"],
+        tests: [["The caravan", [0, 1, 7, 0, 2, 2, 2, 1, 3, 1, 3, 1, 2, 4, 8, 3, 5, 5, 4, 5, 1], 5, 5], ["Many cheap roads", [0, 1, 9, 0, 2, 3, 2, 3, 3, 3, 1, 4], 4, 1], ["No way there", [0, 1, 4, 2, 3, 1], -1, 3], ["Already there", [0, 1, 4], 0, 0], ["Two roads between the same towns", [0, 1, 9, 0, 1, 4], 4, 1], ["The last road is the worst", [0, 1, 1, 1, 2, 6], 6, 2]],
+        js: `function lowestPass(near, goal) {
+  const open = new Map([[0, 0]]), done = new Set();
+  while (open.size) {
+    // The simple way to find the cheapest. A heap does this in O(log n).
+    const [town, paid] = [...open].reduce((a, b) => (b[1] < a[1] ? b : a));
+    if (town === goal) return paid;
+    open.delete(town);
+    done.add(town);
+    for (const [next, price] of near[town]) {
+      const cost = Math.max(paid, price);
+      if (!done.has(next) && cost < (open.get(next) ?? Infinity)) open.set(next, cost);
+    }
+  }
+  return -1;
+}`,
+        py: `import heapq
+
+def lowestPass(near, goal):
+    heap, done = [(0, 0)], set()
+    while heap:
+        paid, town = heapq.heappop(heap)
+        if town == goal:
+            return paid
+        if town in done:
+            continue
+        done.add(town)
+        for other, price in near[town]:
+            if other not in done:
+                heapq.heappush(heap, (max(paid, price), other))
+    return -1`,
+      }),
+    },
     task: code({
       fn: "lowestToll", graph: "near", priced: true, params: ["near", "goal"], gives: "amount", title: "Save the village's coins", brief: "near holds a list for each town. Each entry in near[2] is a pair: a neighbour of town 2, and the price of the road there. Return the lowest total price from town 0 to town goal, or -1 if there is no way.",
       hints: ["Keep the lowest known price of each town, with 0 for town 0.", "Take the open town with the lowest price, and try to improve its neighbours. A heap finds it fast, but a simple search passes too."],
@@ -206,6 +348,47 @@ def lowestToll(near, goal):
       order("Put the algorithm in order.", ["Count what each task waits for", "Queue all tasks with a count of 0", "Take one, and lower the counts of those waiting for it", "Queue the ones that reach 0", "Compare the number done with the total"], "If fewer are done than there are, the rest form a circle."),
       pick("world", "Which question needs a topological order?", ["In which order can I take my courses?", "Which course is the longest?", "How many students are there?"], "Courses with requirements are nodes with arrows."),
     ],
+    twist: {
+      story: "The palace has hired many officials, and they can sign as many permits as they like on the same day. Only the order still holds them up.",
+      why: "The order alone doesn't tell the time, because permits that are ready together are signed on one day. So you go in rounds, and what gets ready during a round has to wait for the next one.",
+      task: code({
+        fn: "daysToSign", graph: "near", way: true, sized: true, params: ["frees"], gives: "amount", title: "How many days?", brief: "frees holds a list for each permit: frees[2] lists the permits that have to wait until permit 2 is signed. Each day, all permits that wait for nothing are signed at once, and the permits they free can be signed from the next day on. Return how many days it takes to sign all of them, or -1 if that is impossible. No permits take 0 days.",
+        hints: ["Which permits are signed on the first day?", "Take the whole list of ready permits as one day, and collect the ones they free in a new list.", "Count the signed permits as well. If some are missing at the end, there is a circle."],
+        tests: [["The palace", [0, 2, 1, 2, 1, 3, 2, 4, 3, 4], 3, 5], ["A circle", [0, 1, 1, 2, 2, 0], -1, 3], ["Stuck behind a circle", [0, 1, 1, 2, 2, 1, 2, 3], -1, 4], ["No rules", [], 1, 3], ["One after another", [2, 1, 1, 0], 3, 3], ["No permits", [], 0, 0], ["200 in a row", line(200), 200, 200]],
+        js: `function daysToSign(frees) {
+  const waits = Array(frees.length).fill(0);
+  for (const list of frees) {
+    for (const permit of list) waits[permit]++;
+  }
+  let ready = waits.flatMap((count, permit) => (count === 0 ? [permit] : []));
+  let days = 0, signed = 0;
+  while (ready.length) {
+    days++;
+    signed += ready.length;
+    ready = ready.flatMap((permit) => frees[permit].filter((next) => --waits[next] === 0));
+  }
+  return signed === frees.length ? days : -1;
+}`,
+        py: `def daysToSign(frees):
+    waits = [0] * len(frees)
+    for freed in frees:
+        for permit in freed:
+            waits[permit] += 1
+    ready = [permit for permit, count in enumerate(waits) if count == 0]
+    days = signed = 0
+    while ready:
+        days += 1
+        signed += len(ready)
+        following = []
+        for permit in ready:
+            for other in frees[permit]:
+                waits[other] -= 1
+                if waits[other] == 0:
+                    following.append(other)
+        ready = following
+    return days if signed == len(frees) else -1`,
+      }),
+    },
     task: code({
       fn: "permitsSigned", graph: "near", way: true, sized: true, params: ["frees"], gives: "count", title: "Check the plan", brief: "frees holds a list for each permit: frees[2] lists the permits that have to wait until permit 2 is signed. Return how many permits can be signed in the end. If there is no circle, that's all of them.",
       hints: ["Go through all lists once, and count for each permit how many it waits for.", "Work through a queue of permits with a count of 0, and count how many you take from it."],

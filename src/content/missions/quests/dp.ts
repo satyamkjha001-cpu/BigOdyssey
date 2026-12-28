@@ -19,6 +19,38 @@ export const DP_QUESTS: Mission[] = [
       pick("fill", "Which line belongs at the start of the function?", ["if n in notes: return notes[n]", "notes[n] = 0", "if n in notes: del notes[n]"], "Check the notes before doing any work.", "def dances(n):\n    ________\n    notes[n] = dances(n - 1) + dances(n - 2)\n    return notes[n]"),
       pick("cost", "How many different problems are solved for 50 stairs with notes?", ["About 50", "About 2,500", "Over 10 billion"], "One for each stair. Without notes there would be over ten billion calls."),
     ],
+    twist: {
+      story: "The new king is old and tired. He doesn't care how many dances there are. He wants to reach the top with as few jumps as possible.",
+      why: "The notes and the smaller stairs stay the same, but the answers aren't added up. Each stair keeps the smallest answer among its jumps, plus one, and an impossible stair must never look cheap.",
+      task: code({
+        fn: "fewestJumps", params: ["jumps", "target"], gives: "amount", title: "Spare the old king", brief: "jumps lists the allowed jump sizes, all different and above 0. Each may be used as often as you like. Return the fewest jumps that climb exactly target stairs, or -1 if it can't be done.",
+        hints: ["Taking the biggest jump first can go wrong. Try sizes 1, 3 and 4 with 6 stairs.", "The best answer for n is 1 more than the best among n - jump for every jump.", "Use infinity for stairs that can't be reached, and turn it into -1 at the end."],
+        tests: [["The grand stairway", [1, 2], 2, 4], ["The biggest jump is a trap", [1, 3, 4], 2, 6], ["Impossible", [4], -1, 6], ["Standing still", [1, 2], 0, 0], ["Only small jumps", [1], 7, 7], ["300 stairs", [7, 12, 25], 12, 300]],
+        js: `function fewestJumps(jumps, target) {
+  const sizes = [...jumps], notes = new Map([[0, 0]]);
+  const fewest = (n) => {
+    if (n < 0) return Infinity;
+    if (!notes.has(n)) notes.set(n, 1 + Math.min(...sizes.map((jump) => fewest(n - jump))));
+    return notes.get(n);
+  };
+  const best = fewest(target);
+  return best === Infinity ? -1 : best;
+}`,
+        py: `def fewestJumps(jumps, target):
+    sizes = list(jumps)
+    notes = {0: 0}
+
+    def fewest(n):
+        if n < 0:
+            return float("inf")
+        if n not in notes:
+            notes[n] = 1 + min(fewest(n - jump) for jump in sizes)
+        return notes[n]
+
+    best = fewest(target)
+    return -1 if best == float("inf") else best`,
+      }),
+    },
     task: code({
       fn: "countDances", params: ["jumps", "target"], gives: "count", title: "Count the dances", brief: "jumps lists the allowed jump sizes, all different and above 0. Return how many ordered ways there are to climb exactly target stairs. Climbing 0 stairs counts as 1 way.",
       hints: ["dances(0) is 1, and dances of a negative number is 0.", "Otherwise add up dances(n - jump) for every jump, and save the result."],
@@ -64,6 +96,38 @@ export const DP_QUESTS: Mission[] = [
       pick("fill", "Which line fills the table?", ["best[i] = max(best[i - 1], best[i - 2] + gold[i])", "best[i] = best[i - 1] + gold[i]", "best[i] = max(best[i - 1], gold[i])"], "Either skip tile i, or take it and add the best from two tiles back."),
       pick("faster", "The table takes O(n) memory. How little is enough?", ["The last two answers", "The last answer", "Half the table"], "Each step looks back only one and two places."),
     ],
+    twist: {
+      story: "This corridor runs around the throne room in a ring. The first tile and the last one lie side by side, and the alarm knows it.",
+      why: "The first and the last tile can't both be taken. So you solve the old problem twice, once without the first tile and once without the last, and keep the better answer.",
+      space: "O(1): the last two answers, twice",
+      task: code({
+        fn: "goldInRing", params: ["gold"], gives: "amount", title: "Rob the round corridor", brief: "The tiles form a ring, so the first and the last are neighbours. Return the largest total you can take from tiles of which no two are neighbours. All amounts are 0 or more. An empty ring gives 0, and a single tile may be taken.",
+        hints: ["Which two tiles are neighbours now that weren't before?", "If you may not use the last tile, the ring is a plain corridor again.", "Do that for both ends, and look out for a ring with one tile."],
+        tests: [["The ring", [2, 7, 9, 3, 1], 11], ["Both ends are big", [9, 1, 1, 9], 10], ["Three tiles", [4, 5, 4], 5], ["One tile", [6], 6], ["Two tiles", [3, 8], 8], ["No tiles", [], 0], ["500 equal tiles", { n: 500, start: 2, step: 0 }, 500]],
+        js: `function goldInRing(gold) {
+  const g = [...gold];
+  if (g.length === 1) return g[0];
+  const corridor = (from, to) => {
+    let before = 0, best = 0;
+    for (let i = from; i < to; i++) [before, best] = [best, Math.max(best, before + g[i])];
+    return best;
+  };
+  return Math.max(corridor(0, g.length - 1), corridor(1, g.length));
+}`,
+        py: `def goldInRing(gold):
+    g = list(gold)
+    if len(g) == 1:
+        return g[0]
+
+    def corridor(tiles):
+        before = best = 0
+        for amount in tiles:
+            before, best = best, max(best, before + amount)
+        return best
+
+    return max(corridor(g[:-1]), corridor(g[1:]))`,
+      }),
+    },
     task: code({
       fn: "mostGold", params: ["gold"], gives: "amount", title: "One silent walk", brief: "Return the largest total you can take from tiles of which no two are neighbours. All amounts are 0 or more. An empty corridor gives 0.",
       hints: ["At each tile, choose between skipping it and taking it plus the best from two tiles back.", "Two variables are enough: the best up to the previous tile and up to the one before."],
@@ -96,6 +160,30 @@ export const DP_QUESTS: Mission[] = [
       bug("One bar is used several times. Which line has to change?", "can = [True] + [False] * limit\nfor bar in bars:\n    for w in range(bar, limit + 1):\n        if can[w - bar]:\n            can[w] = True", 3, "Going up, a total reached with this bar is used again for the same bar. Go down: range(limit, bar - 1, -1)."),
       pick("cost", "There are 100 bars and the limit is 1,000. About how many steps does the table take?", ["100,000", "2 to the power of 100", "1,100"], "One step for every bar and every weight."),
     ],
+    twist: {
+      story: "Behind the next door stand whole chests of bars, and every chest is bottomless. You may take as many bars of each weight as you like.",
+      why: "Going down through the totals made sure that each bar was used once. Going up lets a total use the bar that was added a moment ago, which is exactly what is allowed now.",
+      task: code({
+        fn: "fullestEndless", params: ["bars", "target"], gives: "amount", title: "Fill the bag from bottomless chests", brief: "Return the largest total weight that is not more than target, when each bar in the list can be used any number of times. All weights are above 0.",
+        hints: ["Why did the last program go through the totals from big to small?", "What happens to a total if the smaller totals are updated before it?", "Turn the inner loop round."],
+        tests: [["The sinking floor", [6, 5, 4], 10, 10], ["The same bar again", [3], 9, 10], ["Heaviest first fails", [7, 5], 10, 11], ["Nothing fits", [8, 9], 0, 5], ["No bars", [], 0, 5], ["200 bars", { n: 200, start: 40, step: 2 }, 998, 999]],
+        js: `function fullestEndless(bars, target) {
+  const can = Array(target + 1).fill(false);
+  can[0] = true;
+  for (let i = 0; i < bars.length; i++) {
+    const bar = bars[i];
+    for (let w = bar; w <= target; w++) can[w] ||= can[w - bar];
+  }
+  return can.lastIndexOf(true);
+}`,
+        py: `def fullestEndless(bars, target):
+    can = [True] + [False] * target
+    for bar in bars:
+        for w in range(bar, target + 1):
+            can[w] = can[w] or can[w - bar]
+    return max(w for w in range(target + 1) if can[w])`,
+      }),
+    },
     task: code({
       fn: "fullestBag", params: ["bars", "target"], gives: "amount", title: "Fill the bag", brief: "Return the largest total weight of some bars that is not more than target. Each bar can be used once, and all weights are above 0.",
       hints: ["Keep the set of totals that can be reached, starting with only 0.", "For each bar, add it to every total you have, and keep the new ones that aren't too heavy."],
@@ -136,6 +224,34 @@ export const DP_QUESTS: Mission[] = [
       pick("choice", "Where is the final answer in the table?", ["At its largest entry", "At its last entry", "At its first entry"], "The longest climb can end on any pillar."),
       pick("world", "Which question is the same problem?", ["The most boxes you can stack if each is smaller than the one before in line", "The tallest box", "The total weight of the boxes"], "You choose items in order, and each has to beat the one before."),
     ],
+    twist: {
+      story: "On top of each pillar lies as much gold as the pillar is high. The number of leaps no longer matters, only what you bring down.",
+      why: "A long climb over low pillars can be worth less than a short one over high ones. Each pillar now remembers its best total instead of its best length.",
+      task: code({
+        fn: "richestClimb", params: ["pillars"], gives: "amount", title: "Bring down the most gold", brief: "You go from left to right, may skip pillars, and each must be strictly higher than the last. You collect the height of every pillar you step on. Return the most you can collect. All heights are above 0, and no pillars give 0.",
+        hints: ["What is the best total of a climb that ends exactly at pillar i?", "It is the height of pillar i plus the best total among the lower pillars before it.", "Alone, a pillar is worth its own height."],
+        tests: [["The palace row", [3, 1, 4, 2, 5], 12], ["Short but rich", [1, 2, 3, 50, 4, 5], 56], ["One giant first", [90, 1, 2, 3], 90], ["Equal pillars", [2, 2, 2], 2], ["No pillars", [], 0], ["200 rising pillars", { n: 200, start: 1, step: 1 }, 20100]],
+        js: `function richestClimb(pillars) {
+  const h = [...pillars], worth = [];
+  let best = 0;
+  for (let i = 0; i < h.length; i++) {
+    worth[i] = h[i];
+    for (let k = 0; k < i; k++) {
+      if (h[k] < h[i]) worth[i] = Math.max(worth[i], worth[k] + h[i]);
+    }
+    best = Math.max(best, worth[i]);
+  }
+  return best;
+}`,
+        py: `def richestClimb(pillars):
+    h = list(pillars)
+    worth = []
+    for i in range(len(h)):
+        before = [worth[k] for k in range(i) if h[k] < h[i]]
+        worth.append(h[i] + max(before, default=0))
+    return max(worth, default=0)`,
+      }),
+    },
     task: code({
       fn: "longestClimb", params: ["pillars"], gives: "count", title: "Climb to the seal", brief: "Return the length of the longest climb. You go from left to right, may skip pillars, and each must be strictly higher than the last.",
       hints: ["Copy the pillars. For each i, look at all earlier pillars that are lower.", "long[i] is 1 plus the biggest long among them. The answer is the largest long, or 0 if there are no pillars."],
@@ -178,6 +294,36 @@ export const DP_QUESTS: Mission[] = [
       order("Put the plan in order.", ["Add up all treasures", "Find every total that can be reached", "Take the largest one that is at most half", "Return the total minus twice that share"], "Once you know half the total, it's a knapsack with that limit."),
       pick("world", "Two processors share a list of jobs. When are both finished soonest?", ["When the job times are split as evenly as possible", "When one does all the short jobs", "When both have the same number of jobs"], "The slower one decides, so the shares should be equal in time."),
     ],
+    twist: {
+      story: "The heirs have agreed that only equal shares are fair. Now they quarrel about which of the fair ways to choose, and the judge needs to know how many there are.",
+      why: "Reachable or not isn't enough, so the table holds how many ways lead to each total. Ways are added where the old table only said yes or no.",
+      task: code({
+        fn: "fairWays", params: ["treasures"], gives: "count", title: "Count the fair ways", brief: "Return in how many ways the treasures can be divided so that both heirs get the same total. Every treasure is different, even at the same value, and it matters which heir gets which. All values are above 0, there is at least one treasure, and at most 20.",
+        hints: ["If the total is odd, what is the answer?", "If the first heir gets exactly half, the second one does too. So count the selections that add up to half.", "Let ways[w] be the number of selections with total w. There is one way to reach 0."],
+        tests: [["The vault", [8, 7, 6, 5, 4], 2], ["An odd total", [3, 2, 2], 0], ["Even, but impossible", [6, 1, 1], 0], ["Two equal treasures", [5, 5], 2], ["Four equal treasures", [1, 1, 1, 1], 6], ["One treasure", [4], 0], ["Twenty coins", { n: 20, start: 1, step: 0 }, 184756]],
+        js: `function fairWays(treasures) {
+  const items = [...treasures], total = items.reduce((a, b) => a + b, 0);
+  if (total % 2) return 0;
+  const half = total / 2, ways = Array(half + 1).fill(0);
+  ways[0] = 1;
+  for (const item of items) {
+    for (let w = half; w >= item; w--) ways[w] += ways[w - item];
+  }
+  return ways[half];
+}`,
+        py: `def fairWays(treasures):
+    items = list(treasures)
+    total = sum(items)
+    if total % 2:
+        return 0
+    half = total // 2
+    ways = [1] + [0] * half
+    for item in items:
+        for w in range(half, item - 1, -1):
+            ways[w] += ways[w - item]
+    return ways[half]`,
+      }),
+    },
     task: code({
       fn: "fairestSplit", params: ["treasures"], gives: "amount", title: "End the quarrel", brief: "Divide all treasures between two heirs. Return the smallest possible difference between the two totals. All values are above 0.",
       hints: ["Copy the treasures and add them up.", "Fill a bag with a limit of half the total, rounded down. The answer is total minus twice the fullest bag."],

@@ -6,8 +6,8 @@ import type { Task } from "@/game/judge/types";
 import { MISSIONS } from "@/content/missions";
 import { runNative } from "./run-native";
 
-/** Java answers to the tree tasks. C++ comes from the same text, because only the spelling differs. */
-const TREES: Record<string, string> = {
+/** Java answers to the tree tasks. C++ comes from the same text, because only the spelling differs. Where more than that does, there are two. */
+const TREES: Record<string, string | [java: string, cpp: string]> = {
   generations: `static int generations(TreeNode root) { if (root == null) return 0; return 1 + Math.max(generations(root.left()), generations(root.right())); }`,
   leafNames: `static void visit(TreeNode n, StringBuilder out) { if (n == null) return; if (n.left() == null && n.right() == null) { if (out.length() > 0) out.append(" "); out.append(n.value()); } visit(n.left(), out); visit(n.right(), out); }
 static String leafNames(TreeNode root) { StringBuilder out = new StringBuilder(); visit(root, out); return out.toString(); }`,
@@ -19,6 +19,19 @@ static int isBalanced(TreeNode root) { return height(root) < 0 ? 0 : 1; }`,
 static int heaviestPath(TreeNode root) { best = 0; gain(root); return best; }`,
   poisonPath: `static boolean walk(TreeNode n, int need) { if (n == null) return false; int rest = need - n.value(); if (n.left() == null && n.right() == null) return rest == 0; return walk(n.left(), rest) || walk(n.right(), rest); }
 static int poisonPath(TreeNode root, int target) { return walk(root, target) ? 1 : 0; }`,
+  shortestLine: `static int shortestLine(TreeNode root) { if (root == null) return 0; int a = shortestLine(root.left()), b = shortestLine(root.right()); return a == 0 || b == 0 ? 1 + a + b : 1 + Math.min(a, b); }`,
+  westToEast: `static void visit(TreeNode n, StringBuilder out) { if (n == null) return; visit(n.left(), out); if (out.length() > 0) out.append(" "); out.append(n.value()); visit(n.right(), out); }
+static String westToEast(TreeNode root) { StringBuilder out = new StringBuilder(); visit(root, out); return out.toString(); }`,
+  supportsNeeded: `static int bad; static int height(TreeNode n) { if (n == null) return 0; int a = height(n.left()), b = height(n.right()); if (Math.abs(a - b) > 1) bad++; return 1 + Math.max(a, b); }
+static int supportsNeeded(TreeNode root) { bad = 0; height(root); return bad; }`,
+  eastView: [`static int eastView(TreeNode root) { int sum = 0; List<TreeNode> now = new ArrayList<>(); if (root != null) now.add(root); while (!now.isEmpty()) { sum += now.get(now.size() - 1).value(); List<TreeNode> next = new ArrayList<>(); for (TreeNode n : now) { if (n.left() != null) next.add(n.left()); if (n.right() != null) next.add(n.right()); } now = next; } return sum; }`,
+    `int eastView(TreeNode* root) { int sum = 0; vector<TreeNode*> now; if (root) now.push_back(root); while (!now.empty()) { sum += now.back()->value; vector<TreeNode*> next; for (TreeNode* n : now) { if (n->left) next.push_back(n->left); if (n->right) next.push_back(n->right); } now = next; } return sum; }`],
+  nextFruit: [`static String nextFruit(TreeNode root, String target) { String best = ""; while (root != null) { String name = root.value(); if (target.compareTo(name) < 0) { best = name; root = root.left(); } else root = root.right(); } return best; }`,
+    `string nextFruit(TreeNode* root, string target) { string best; while (root) { string name = root->value; if (target < name) { best = name; root = root->left; } else root = root->right; } return best; }`],
+  mostHoney: [`static int[] best(TreeNode n) { if (n == null) return new int[2]; int[] a = best(n.left()), b = best(n.right()); return new int[]{n.value() + a[1] + b[1], Math.max(a[0], a[1]) + Math.max(b[0], b[1])}; }
+static int mostHoney(TreeNode root) { int[] all = best(root); return Math.max(all[0], all[1]); }`,
+    `pair<int, int> best(TreeNode* n) { if (!n) return {0, 0}; auto a = best(n->left), b = best(n->right); return {n->value + a.second + b.second, max(a.first, a.second) + max(b.first, b.second)}; }
+int mostHoney(TreeNode* root) { auto all = best(root); return max(all.first, all.second); }`],
 };
 /** Java answers to the linked list tasks, with fresh nodes in front where that is the usual trick. */
 const CHAINS: Record<string, string> = {
@@ -28,6 +41,11 @@ const CHAINS: Record<string, string> = {
   hasLoop: `static int hasLoop(ListNode head) { ListNode slow = head; ListNode fast = head; while (fast != null && fast.next() != null) { slow = slow.next(); fast = fast.next().next(); if (slow == fast) return 1; } return 0; }`,
   loopStart: `static ListNode loopStart(ListNode head) { ListNode slow = head; ListNode fast = head; do { if (fast == null || fast.next() == null) return null; slow = slow.next(); fast = fast.next().next(); } while (slow != fast); slow = head; while (slow != fast) { slow = slow.next(); fast = fast.next(); } return slow; }`,
   stoneFromEnd: `static ListNode stoneFromEnd(ListNode head, int target) { ListNode scout = head; ListNode hero = head; for (int k = 0; k < target; k++) { if (scout == null) return null; scout = scout.next(); } while (scout != null) { scout = scout.next(); hero = hero.next(); } return hero; }`,
+  countFalls: `static int countFalls(ListNode head) { int falls = 0; for (ListNode n = head; n != null && n.next() != null; n = n.next()) if (n.next().value() < n.value()) falls++; return falls; }`,
+  beforeTheFlood: `static ListNode beforeTheFlood(ListNode head, int target) { ListNode front = new ListNode(0, head); ListNode n = front; while (n.next() != null) { if (n.next().value() >= target) n.setNext(n.next().next()); else n = n.next(); } return front.next(); }`,
+  turnTheFirst: `static ListNode turnTheFirst(ListNode head, int target) { ListNode prev = null; ListNode n = head; for (int i = 0; i < target && n != null; i++) { ListNode after = n.next(); n.setNext(prev); prev = n; n = after; } if (head != null) head.setNext(n); return prev; }`,
+  loopLength: `static int loopLength(ListNode head) { ListNode slow = head; ListNode fast = head; while (fast != null && fast.next() != null) { slow = slow.next(); fast = fast.next().next(); if (slow == fast) { int length = 1; for (ListNode n = slow.next(); n != slow; n = n.next()) length++; return length; } } return 0; }`,
+  closeTheMouth: `static ListNode closeTheMouth(ListNode head) { ListNode slow = head; ListNode fast = head; do { if (fast == null || fast.next() == null) return head; slow = slow.next(); fast = fast.next().next(); } while (slow != fast); slow = head; while (slow != fast) { slow = slow.next(); fast = fast.next(); } ListNode last = slow; while (last.next() != slow) last = last.next(); last.setNext(null); return head; }`,
 };
 /** Java and C++ answers to the string tasks, each with a helper and some of the language's own string functions. */
 const TEXTS: Record<string, [java: string, cpp: string]> = {
@@ -49,6 +67,20 @@ int longestEcho(string letters) { int best = 0; for (int i = 0; i < (int)letters
 static int canBeSaved(String letters) { int l = 0, r = letters.length() - 1; while (l < r && letters.charAt(l) == letters.charAt(r)) { l++; r--; } return mirror(letters, l + 1, r) || mirror(letters, l, r - 1) ? 1 : 0; }`,
     `bool mirror(const string& s, int a, int b) { while (a < b) if (s[a++] != s[b--]) return false; return true; }
 int canBeSaved(string letters) { int l = 0, r = (int)letters.size() - 1; while (l < r && letters[l] == letters[r]) { l++; r--; } return mirror(letters, l + 1, r) || mirror(letters, l, r - 1) ? 1 : 0; }`],
+  wrongGate: [`static int wrongGate(String plan) { Deque<Integer> open = new ArrayDeque<>(); char[] all = plan.toCharArray(); for (int i = 0; i < all.length; i++) { int at = ")]}".indexOf(all[i]); if (at < 0) open.push(i); else if (open.isEmpty() || all[open.pop()] != "([{".charAt(at)) return i; } return open.isEmpty() ? -1 : open.peekLast(); }`,
+    `int wrongGate(string plan) { map<char, char> partner = {{')', '('}, {']', '['}, {'}', '{'}}; vector<pair<int, char>> open; for (int i = 0; i < (int)plan.size(); i++) { char sign = plan[i]; if (!partner.count(sign)) { open.push_back({i, sign}); continue; } if (open.empty() || open.back().second != partner[sign]) return i; open.pop_back(); } return open.empty() ? -1 : open[0].first; }`],
+  lettersToRepaint: [`static int lettersToRepaint(String word) { int repaint = 0; for (int i = 0, j = word.length() - 1; i < j; i++, j--) if (word.charAt(i) != word.charAt(j)) repaint++; return repaint; }`,
+    `int lettersToRepaint(string word) { int repaint = 0; for (int i = 0, j = (int)word.size() - 1; i < j; i++, j--) if (word[i] != word[j]) repaint++; return repaint; }`],
+  lettersToDrop: [`static int lettersToDrop(String letters) { int[] counts = new int[26]; for (char c : letters.toCharArray()) counts[c - 'a']++; int alone = 0; for (int c : counts) alone += c % 2; return Math.max(0, alone - 1); }`,
+    `int lettersToDrop(string letters) { map<char, int> counts; for (char c : letters) counts[c]++; int alone = 0; for (auto& [c, k] : counts) alone += k % 2; return max(0, alone - 1); }`],
+  copiesToCut: [`static int copiesToCut(String wall, String phrase) { int count = 0; for (int i = 0; i + phrase.length() <= wall.length(); ) if (wall.substring(i, i + phrase.length()).equals(phrase)) { count++; i += phrase.length(); } else i++; return count; }`,
+    `int copiesToCut(string wall, string phrase) { int count = 0; for (size_t i = 0; i + phrase.size() <= wall.size(); ) if (wall.substr(i, phrase.size()) == phrase) { count++; i += phrase.size(); } else i++; return count; }`],
+  longestDuet: [`static int longestDuet(String song) { Map<Character, Integer> inside = new HashMap<>(); int left = 0, best = 0; for (int i = 0; i < song.length(); i++) { inside.merge(song.charAt(i), 1, Integer::sum); while (inside.size() > 2) { char gone = song.charAt(left++); if (inside.merge(gone, -1, Integer::sum) == 0) inside.remove(gone); } best = Math.max(best, i - left + 1); } return best; }`,
+    `int longestDuet(string song) { map<char, int> inside; int left = 0, best = 0; for (int i = 0; i < (int)song.size(); i++) { char c = song[i]; inside[c]++; while (inside.size() > 2) { char gone = song[left++]; if (--inside[gone] == 0) inside.erase(gone); } best = max(best, i - left + 1); } return best; }`],
+  countEchoes: [`static int grow(String s, int i, int j) { int found = 0; while (i >= 0 && j < s.length() && s.charAt(i) == s.charAt(j)) { found++; i--; j++; } return found; }
+static int countEchoes(String letters) { int count = 0; for (int i = 0; i < letters.length(); i++) count += grow(letters, i, i) + grow(letters, i, i + 1); return count; }`,
+    `int grow(const string& s, int i, int j) { int found = 0; while (i >= 0 && j < (int)s.size() && s[i] == s[j]) { found++; i--; j++; } return found; }
+int countEchoes(string letters) { int count = 0; for (int i = 0; i < (int)letters.size(); i++) count += grow(letters, i, i) + grow(letters, i, i + 1); return count; }`],
 };
 /** Java and C++ answers to the tasks of Trie Grove that work with words. */
 const PLANT_J = "TrieNode root = new TrieNode(); for (int i = 0; i < words.length(); i++) { TrieNode n = root; for (char c : words.get(i).toCharArray()) { n = n.next.computeIfAbsent(c, k -> new TrieNode()); n.count++; } }";
@@ -68,6 +100,18 @@ static int countFits(TrieNode root, String pattern) { return fits(root, pattern,
 int countFits(TrieNode* root, string pattern) { return fits(root, pattern, 0); }`],
   lettersNeeded: [`static int lettersNeeded(Row words, String name) { ${PLANT_J} TrieNode n = root; for (int k = 0; k < name.length(); k++) { n = n.next.get(name.charAt(k)); if (n.count == 1) return k + 1; } return -1; }`,
     `int lettersNeeded(Row& words, string name) { ${PLANT_C} TrieNode* n = root; for (int k = 0; k < name.size(); k++) { n = n->next[name[k]]; if (n->count == 1) return k + 1; } return -1; }`],
+  lanternsNeeded: [`static int forks(TrieNode n) { int all = n.next.size() > 1 ? 1 : 0; for (TrieNode x : n.next.values()) all += forks(x); return all; }
+static int lanternsNeeded(Row words) { ${PLANT_J} return forks(root); }`,
+    `int forks(TrieNode* n) { int all = n->next.size() > 1; for (auto& [c, x] : n->next) all += forks(x); return all; }
+int lanternsNeeded(Row& words) { ${PLANT_C} return forks(root); }`],
+  lettersThatFit: [`static int lettersThatFit(Row words, String typed) { ${PLANT_J} TrieNode n = root; int fit = 0; for (char c : typed.toCharArray()) { n = n.next.get(c); if (n == null) break; fit++; } return fit; }`,
+    `int lettersThatFit(Row& words, string typed) { ${PLANT_C} TrieNode* n = root; int fit = 0; for (char c : typed) { n = n->next[c]; if (!n) break; fit++; } return fit; }`],
+  closestNames: [`static int closestNames(Row words) { List<String> names = new ArrayList<>(); for (int i = 0; i < words.length(); i++) names.add(words.get(i)); Collections.sort(names); int best = 0; for (int i = 1; i < names.size(); i++) { String a = names.get(i - 1), b = names.get(i); int k = 0; while (k < Math.min(a.length(), b.length()) && a.charAt(k) == b.charAt(k)) k++; best = Math.max(best, k); } return best; }`,
+    `int closestNames(Row& words) { vector<string> names; for (int i = 0; i < words.size(); i++) names.push_back(words[i]); sort(names.begin(), names.end()); int best = 0; for (size_t i = 1; i < names.size(); i++) { const string &a = names[i - 1], &b = names[i]; int k = 0; while (k < (int)min(a.size(), b.size()) && a[k] == b[k]) k++; best = max(best, k); } return best; }`],
+  countNearly: [`static int near(TrieNode n, String w, int k, int wrong) { if (k == w.length()) return n.ends(); int sum = 0; for (var way : n.next().entrySet()) { int now = wrong + (way.getKey() == w.charAt(k) ? 0 : 1); if (now <= 1) sum += near(way.getValue(), w, k + 1, now); } return sum; }
+static int countNearly(TrieNode root, String carved) { return near(root, carved, 0, 0); }`,
+    `int near(TrieNode* n, const string& w, int k, int wrong) { if (k == (int)w.size()) return n->ends; int sum = 0; for (auto& [c, x] : n->next) { int now = wrong + (c != w[k]); if (now <= 1) sum += near(x, w, k + 1, now); } return sum; }
+int countNearly(TrieNode* root, string carved) { return near(root, carved, 0, 0); }`],
 };
 /** Java and C++ answers to the tasks that read lists of signs and numbers as strings. */
 const NOTES: Record<string, [java: string, cpp: string]> = {
@@ -75,6 +119,10 @@ const NOTES: Record<string, [java: string, cpp: string]> = {
     `int topShield(Row& log) { stack<int> tower; for (int i = 0; i < log.size(); i++) { string line = log[i]; if (line != "take") tower.push(stoi(line)); else if (!tower.empty()) tower.pop(); } return tower.empty() ? -1 : tower.top(); }`],
   readNote: [`static int readNote(Row note) { Deque<Integer> waiting = new ArrayDeque<>(); for (int i = 0; i < note.length(); i++) { String part = note.get(i); switch (part) { case "+" -> waiting.push(waiting.pop() + waiting.pop()); case "*" -> waiting.push(waiting.pop() * waiting.pop()); default -> waiting.push(Integer.parseInt(part)); } } return waiting.pop(); }`,
     `int readNote(Row& note) { vector<int> waiting; for (int i = 0; i < note.size(); i++) { string part = note[i]; if (part != "+" && part != "*") { waiting.push_back(stoi(part)); continue; } int b = waiting.back(); waiting.pop_back(); waiting.back() = part == "+" ? waiting.back() + b : waiting.back() * b; } return waiting[0]; }`],
+  highestTower: [`static int highestTower(Row log) { int height = 0, highest = 0; for (int i = 0; i < log.length(); i++) { height = log.get(i).equals("take") ? Math.max(0, height - 1) : height + 1; highest = Math.max(highest, height); } return highest; }`,
+    `int highestTower(Row& log) { int height = 0, highest = 0; for (int i = 0; i < log.size(); i++) { string line = log[i]; height = line == "take" ? max(0, height - 1) : height + 1; highest = max(highest, height); } return highest; }`],
+  readLosses: [`static int readLosses(Row note) { Deque<Integer> waiting = new ArrayDeque<>(); for (int i = 0; i < note.length(); i++) { String part = note.get(i); if (part.equals("+")) waiting.push(waiting.pop() + waiting.pop()); else if (part.equals("-")) { int b = waiting.pop(), a = waiting.pop(); waiting.push(a - b); } else waiting.push(Integer.parseInt(part)); } return waiting.pop(); }`,
+    `int readLosses(Row& note) { vector<int> waiting; for (int i = 0; i < note.size(); i++) { string part = note[i]; if (part != "+" && part != "-") { waiting.push_back(stoi(part)); continue; } int b = waiting.back(); waiting.pop_back(); waiting.back() += part == "+" ? b : -b; } return waiting[0]; }`],
 };
 /** Java and C++ answers to the graph tasks. */
 const GRAPHS: Record<string, [java: string, cpp: string]> = {
@@ -92,6 +140,18 @@ int countGroups(Graph& near) { vector<bool> seen(near.size()); int groups = 0; f
     `int permitsSigned(Graph& frees) { vector<int> waits(frees.size()), ready; for (auto& list : frees) for (int p : list) waits[p]++; for (int p = 0; p < (int)waits.size(); p++) if (!waits[p]) ready.push_back(p); for (size_t i = 0; i < ready.size(); i++) for (int p : frees[ready[i]]) if (--waits[p] == 0) ready.push_back(p); return ready.size(); }`],
   farthestTown: [`static int farthestTown(List<List<Integer>> near) { int[] far = new int[near.size()]; Arrays.fill(far, -1); far[0] = 0; List<Integer> line = new ArrayList<>(List.of(0)); int last = 0; for (int i = 0; i < line.size(); i++) { int town = line.get(i); last = far[town]; near.get(town).forEach(next -> { if (far[next] < 0) { far[next] = far[town] + 1; line.add(next); } }); } return last; }`,
     `struct Graph2 { int x; }; int farthestTown(Graph& near) { map<int, int> far{{0, 0}}; vector<int> line{0}; int last = 0; for (size_t i = 0; i < line.size(); i++) { int town = line[i]; last = far[town]; const vector<int>& list = near[town]; for (size_t k = 0; k < list.size(); k++) if (!far.count(list[k])) { far[list[k]] = last + 1; line.push_back(list[k]); } } return last; }`],
+  busiestTown: [`static int busiestTown(Row roads) { TreeMap<Integer, Set<Integer>> near = new TreeMap<>(); for (int i = 0; i < roads.length(); i++) { int[] road = roads.get(i); near.computeIfAbsent(road[0], k -> new HashSet<>()).add(road[1]); near.computeIfAbsent(road[1], k -> new HashSet<>()).add(road[0]); } int best = -1, most = 0; for (var town : near.entrySet()) if (town.getValue().size() > most) { best = town.getKey(); most = town.getValue().size(); } return best; }`,
+    `int busiestTown(Row& roads) { map<int, set<int>> near; for (int i = 0; i < roads.size(); i++) { auto [a, b] = roads[i]; near[a].insert(b); near[b].insert(a); } int best = -1; size_t most = 0; for (auto& [town, all] : near) if (all.size() > most) { best = town; most = all.size(); } return best; }`],
+  shortestWays: [`static int shortestWays(List<List<Integer>> near, int goal) { int[] far = new int[near.size()], ways = new int[near.size()]; Arrays.fill(far, -1); far[0] = 0; ways[0] = 1; Deque<Integer> queue = new ArrayDeque<>(List.of(0)); while (!queue.isEmpty()) { int town = queue.poll(); for (int next : near.get(town)) { if (far[next] < 0) { far[next] = far[town] + 1; queue.add(next); } if (far[next] == far[town] + 1) ways[next] += ways[town]; } } return ways[goal]; }`,
+    `int shortestWays(Graph& near, int goal) { vector<int> far(near.size(), -1), ways(near.size()); far[0] = 0; ways[0] = 1; queue<int> line; line.push(0); while (!line.empty()) { int town = line.front(); line.pop(); for (int next : near[town]) { if (far[next] < 0) { far[next] = far[town] + 1; line.push(next); } if (far[next] == far[town] + 1) ways[next] += ways[town]; } } return ways[goal]; }`],
+  largestGroup: [`static int visit(List<List<Integer>> near, boolean[] seen, int town) { if (seen[town]) return 0; seen[town] = true; int size = 1; for (int next : near.get(town)) size += visit(near, seen, next); return size; }
+static int largestGroup(List<List<Integer>> near) { boolean[] seen = new boolean[near.size()]; int best = 0; for (int t = 0; t < seen.length; t++) best = Math.max(best, visit(near, seen, t)); return best; }`,
+    `int visit(Graph& near, vector<bool>& seen, int town) { if (seen[town]) return 0; seen[town] = true; int size = 1; for (int next : near[town]) size += visit(near, seen, next); return size; }
+int largestGroup(Graph& near) { vector<bool> seen(near.size()); int best = 0; for (int t = 0; t < (int)seen.size(); t++) best = max(best, visit(near, seen, t)); return best; }`],
+  lowestPass: [`static int lowestPass(List<List<int[]>> near, int goal) { PriorityQueue<int[]> heap = new PriorityQueue<>((a, b) -> a[0] - b[0]); heap.add(new int[]{0, 0}); Set<Integer> done = new HashSet<>(); while (!heap.isEmpty()) { int[] top = heap.poll(); if (top[1] == goal) return top[0]; if (!done.add(top[1])) continue; for (int[] road : near.get(top[1])) heap.add(new int[]{Math.max(top[0], road[1]), road[0]}); } return -1; }`,
+    `int lowestPass(Graph& near, int goal) { priority_queue<pair<int, int>, vector<pair<int, int>>, greater<>> heap; heap.push({0, 0}); set<int> done; while (!heap.empty()) { auto [paid, town] = heap.top(); heap.pop(); if (town == goal) return paid; if (!done.insert(town).second) continue; for (auto [next, price] : near[town]) heap.push({max(paid, price), next}); } return -1; }`],
+  daysToSign: [`static int daysToSign(List<List<Integer>> frees) { int[] waits = new int[frees.size()]; for (List<Integer> list : frees) for (int p : list) waits[p]++; List<Integer> ready = new ArrayList<>(); for (int p = 0; p < waits.length; p++) if (waits[p] == 0) ready.add(p); int days = 0, signed = 0; while (!ready.isEmpty()) { days++; signed += ready.size(); List<Integer> later = new ArrayList<>(); for (int r : ready) for (int p : frees.get(r)) if (--waits[p] == 0) later.add(p); ready = later; } return signed == waits.length ? days : -1; }`,
+    `int daysToSign(Graph& frees) { vector<int> waits(frees.size()), ready; for (auto& list : frees) for (int p : list) waits[p]++; for (int p = 0; p < (int)waits.size(); p++) if (!waits[p]) ready.push_back(p); int days = 0, done = 0; while (!ready.empty()) { days++; done += ready.size(); vector<int> later; for (int r : ready) for (int p : frees[r]) if (--waits[p] == 0) later.push_back(p); ready = later; } return done == (int)waits.size() ? days : -1; }`],
 };
 const chainInCpp = (java: string) => java.replace(/\.setNext\((.*?)\);/g, "->next = $1;").replaceAll(".next()", "->next").replaceAll(".value()", "->value").replace(/(?<!new )ListNode (?=\w)/g, "ListNode* ").replaceAll("static ", "").replaceAll("null", "nullptr");
 const inCpp = (java: string) => java
@@ -99,6 +159,8 @@ const inCpp = (java: string) => java
   .replace("java.util.List<TreeNode> now = new java.util.ArrayList<>()", "vector<TreeNode*> now").replace("java.util.List<TreeNode> next = new java.util.ArrayList<>()", "vector<TreeNode*> next")
   .replaceAll(".add(", ".push_back(").replace("now.isEmpty()", "now.empty()").replace("now.size()", "(int)now.size()").replaceAll("Math.", "").replaceAll("static ", "").replaceAll("boolean", "bool")
   .replace(/TreeNode (?=\w)/g, "TreeNode* ").replace(/\b(n|root)\.(left|right|value)\(\)/g, "$1->$2").replaceAll("null", "nullptr").replaceAll("String ", "string ").replace("target.compareTo(root->value)", "target.compare(root->value)");
+
+const inTree = (fn: string, lang: "java" | "cpp") => { const all = TREES[fn]; return typeof all === "string" ? (lang === "java" ? all : inCpp(all)) : all[lang === "java" ? 0 : 1]; };
 
 const own = MISSIONS.flatMap((x) => [x.quest?.task, x.twist?.task, x.boss?.task]).filter((t): t is Task => !!t?.python);
 
@@ -118,7 +180,7 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
   const trees = own.filter((t) => t.tree);
   it("has a Java answer to every tree task", () => { expect(trees.map((t) => t.fn).filter((f) => !TREES[f])).toEqual([]); });
   it.each((["java", "cpp"] as const).flatMap((l) => trees.map((t) => [l, t.fn, t] as const)))("%s walks real nodes in %s", async (lang, fn, t) => {
-    const r = await runNative(lang, t, lang === "java" ? TREES[fn] : inCpp(TREES[fn]));
+    const r = await runNative(lang, t, inTree(fn, lang));
     expect(r.syntax).toBeUndefined();
     expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
   });
@@ -181,7 +243,7 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
     const [r, py] = await Promise.all([runNative(lang, t, GRAPHS[fn][lang === "java" ? 0 : 1]), runNative("python", t, t.python!)]);
     expect(r.syntax).toBeUndefined();
     expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
-    if (fn !== "lowestToll") expect(r.tests.map((x) => x.steps)).toEqual(py.tests.map((x) => x.steps));
+    if (!t.priced) expect(r.tests.map((x) => x.steps)).toEqual(py.tests.map((x) => x.steps));
   });
   it("protects the lists of neighbours, and reports a missing one", async () => {
     const t = maps.find((x) => x.fn === "fewestRoads")!, end = "static int fewestRoads(List<List<Integer>> near, int goal)";

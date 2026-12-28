@@ -20,6 +20,28 @@ export const RECURSION_QUESTS: Mission[] = [
       pick("predict", "What does this print?", ["24", "10", "0"], "4 × 3 × 2 × 1, and the base case returns 1.", "def f(n):\n    if n == 1:\n        return 1\n    return n * f(n - 1)\nprint(f(4))"),
       pick("choice", "What does every recursion need?", ["A base case, and calls that move towards it", "A loop inside", "A global variable"], "Without a base case, or without getting closer to it, the calls never stop."),
     ],
+    twist: {
+      story: "Deeper in the cave the echo comes back turned round. Whatever the smaller echo calls, this stone takes it away instead of adding it.",
+      why: "The base case and the walk stay the same, but the step changes: a stone minus the answer of the rest. You don't have to work out the signs yourself, because each call already hands back the right number.",
+      task: code({
+        fn: "echoTurned", params: ["stones"], gives: "amount", title: "Answer the turned echo", brief: "Return the first stone minus the turned echo of all the stones after it. The turned echo of an empty row is 0. So [5, 3, 1] gives 5 - (3 - (1 - 0)) = 3.",
+        hints: ["What does the function return for an empty row?", "Trust the call for the rest, and take its answer away from this stone.", "Write the brackets of [5, 3, 1] on paper. Each pair of brackets is one call."],
+        tests: [["The cave", [5, 3, 1], 3], ["Silence", [], 0], ["One stone", [9], 9], ["Two stones", [2, 7], -5], ["Below zero", [-3, 3, -1], -7], ["200 stones", { n: 200, start: 1, step: 1 }, -100]],
+        js: `function echoTurned(stones) {
+  const from = (i) => {
+    if (i === stones.length) return 0;
+    return stones[i] - from(i + 1);
+  };
+  return from(0);
+}`,
+        py: `def echoTurned(stones):
+    def turned(i):
+        if i == len(stones):
+            return 0
+        return stones[i] - turned(i + 1)
+    return turned(0)`,
+      }),
+    },
     task: code({
       fn: "echoSum", params: ["stones"], gives: "amount", title: "Trust the echo", brief: "Return the sum of all stones, or 0 for an empty row. A loop passes too, but try it with a function that calls itself.",
       hints: ["Write a helper from(i) that returns the sum from index i to the end.", "Its base case is i equal to the length, which gives 0. Otherwise it returns stones[i] + from(i + 1)."],
@@ -54,6 +76,41 @@ export const RECURSION_QUESTS: Mission[] = [
       order("f(2) calls f(1), which calls f(0). Put the events in order.", ["f(2) starts", "f(1) starts", "f(0) starts", "f(0) returns", "f(1) returns", "f(2) returns"], "Last in, first out, just like the shields in the Stack Fortress."),
       pick("world", "Your program says \"maximum recursion depth exceeded\". What is the likeliest cause?", ["The base case is never reached", "The computer is too slow", "A variable has a bad name"], "Calls pile up until the stack is full."),
     ],
+    twist: {
+      story: "The guide wants to be sure that nobody is lost. Each climber now calls twice: once before going down, and once more when everyone below has finished.",
+      why: "What stands before the call happens on the way down, and what stands after it happens on the way back. That is why the second half is the first one in reverse.",
+      task: code({
+        fn: "callsTwice", params: ["climbers"], gives: "amount", title: "Call on the way down and up", brief: "Each climber has a digit from 0 to 9. A climber calls it out, then waits until everyone below has finished, then calls it out again. Return the number that all calls spell. There are at most 4 climbers, and an empty chain gives 0.",
+        hints: ["Keep the number so far in a variable outside the function that calls itself.", "Adding a digit at the end means: times 10, plus the digit.", "One line goes before the recursive call, and the same line again after it."],
+        tests: [["Three climbers", [3, 2, 1], 321123], ["One climber", [7], 77], ["Zero in front", [0, 5], 550], ["Same digits", [4, 4], 4444], ["Four climbers", [1, 9, 0, 2], 19022091], ["Nobody", [], 0]],
+        js: `function callsTwice(climbers) {
+  let spoken = 0;
+  const climb = (i) => {
+    if (i === climbers.length) return;
+    const digit = climbers[i];
+    spoken = spoken * 10 + digit;
+    climb(i + 1);
+    spoken = spoken * 10 + digit;
+  };
+  climb(0);
+  return spoken;
+}`,
+        py: `def callsTwice(climbers):
+    spoken = 0
+
+    def climb(i):
+        nonlocal spoken
+        if i == len(climbers):
+            return
+        digit = climbers[i]
+        spoken = spoken * 10 + digit
+        climb(i + 1)
+        spoken = spoken * 10 + digit
+
+    climb(0)
+    return spoken`,
+      }),
+    },
     task: code({
       fn: "chainCall", params: ["climbers"], title: "The call on the way back", brief: "Each climber has a digit from 0 to 9, and calls it out only after everyone below has finished. So the last climber calls first. Return the number that the calls spell. An empty chain gives 0.",
       hints: ["Let a function ask the next climber first, and do its own work afterwards.", "If the rest has spelled below, this climber makes it below * 10 + digit."],
@@ -90,6 +147,48 @@ export const RECURSION_QUESTS: Mission[] = [
       pick("cost", "Each call makes two more, down to depth 40. Roughly how many calls can that be?", ["Over a hundred million", "About 80", "About 1,600"], "The number of calls grows exponentially. This function makes about 330 million of them at n = 40."),
       pick("choice", "A ledge is broken. What does the recursion return there?", ["0, because no way goes through it", "1, to skip it", "It ends the program"], "Zero ways add nothing to the total."),
     ],
+    twist: {
+      story: "The guides have found one long rope. With it you can cross a single broken ledge on your way up, but only one.",
+      why: "The ledge alone no longer tells how many ways are left, because it matters whether the rope is still there. So a call needs two facts, and the notes have to be kept for both of them.",
+      space: "O(n) for the depth, with two notes per ledge",
+      task: code({
+        fn: "waysWithRope", params: ["ledges"], gives: "count", title: "Climb with one rope", brief: "ledges[i] is 1 if ledge i is safe and 0 if it's broken. You start on ledge 0 and move up 1 or 2 ledges at a time. Return how many ways lead to the last ledge that touch at most one broken ledge. Ledge 0 is always safe, but the last one may be broken.", limit: (size) => Math.max(20, size * 4),
+        hints: ["Which two facts do you need to know at a ledge to count the ways from there?", "Stepping on a broken ledge uses up the rope. Without a rope, it gives 0 ways.", "If you remember answers, the note has to hold the ledge and the rope."],
+        tests: [["Four safe ledges", [1, 1, 1, 1], 3], ["One is broken", [1, 1, 0, 1], 3], ["Two broken in a row", [1, 0, 0, 1], 2], ["The top is broken", [1, 1, 0], 2], ["Already there", [1], 1], ["Three broken in a row", [1, 0, 0, 0, 1], 1], ["Four broken in a row", [1, 0, 0, 0, 0, 1], 0], ["30 safe ledges", { n: 30, start: 1, step: 0 }, 832040]],
+        js: `function waysWithRope(ledges) {
+  const known = new Map();
+  const from = (i, rope) => {
+    if (i >= ledges.length) return 0;
+    const note = i * 2 + rope;
+    if (known.has(note)) return known.get(note);
+    const left = ledges[i] === 1 ? rope : rope - 1;
+    let ways = 0;
+    if (left >= 0) ways = i === ledges.length - 1 ? 1 : from(i + 1, left) + from(i + 2, left);
+    known.set(note, ways);
+    return ways;
+  };
+  return from(0, 1);
+}`,
+        py: `def waysWithRope(ledges):
+    known = {}
+
+    def ways_from(i, rope):
+        if i >= len(ledges):
+            return 0
+        if (i, rope) not in known:
+            left = rope if ledges[i] == 1 else rope - 1
+            if left < 0:
+                ways = 0
+            elif i == len(ledges) - 1:
+                ways = 1
+            else:
+                ways = ways_from(i + 1, left) + ways_from(i + 2, left)
+            known[(i, rope)] = ways
+        return known[(i, rope)]
+
+    return ways_from(0, 1)`,
+      }),
+    },
     task: code({
       fn: "waysUp", params: ["ledges"], gives: "count", title: "Count the ways up", brief: "ledges[i] is 1 if ledge i is safe and 0 if it's broken. You start on ledge 0 and move up 1 or 2 ledges at a time. Return how many ways lead to the last ledge without touching a broken one. Ledge 0 is always safe.",
       hints: ["from(i) is 0 past the end or on a broken ledge, and 1 on the last ledge.", "Otherwise it is from(i + 1) + from(i + 2). Remember the answers, or long rows run out of steps."],
@@ -138,6 +237,37 @@ export const RECURSION_QUESTS: Mission[] = [
       order("Put one step of the search in order.", ["If all items are decided, check the weight", "Take the item and explore the rest", "Leave the item and explore the rest", "Return the two counts added together"], "First the base case, then both branches, then the total."),
       pick("faster", "All weights are positive. When can you give up a branch early?", ["When it's already too heavy", "When it contains the first item", "When it's empty"], "More supplies can only add weight. Cutting hopeless branches is called pruning."),
     ],
+    twist: {
+      story: "Every piece you carry has to be tied down with a knot, and your fingers are freezing. You want the exact weight with as few pieces as possible.",
+      why: "The choice is still take or leave, but the two answers aren't added. You keep the smaller one, and a dead end must cost so much that it never wins.",
+      task: code({
+        fn: "fewestPieces", params: ["supplies", "target"], gives: "amount", title: "Tie fewer knots", brief: "Return the fewest supplies that weigh exactly target together, or -1 if no selection does. All weights are above 0, and each supply can be taken once.",
+        hints: ["For each supply, compare two worlds: with it and without it.", "Taking a supply costs 1 piece more than the best answer for the rest.", "Let a dead end return infinity, and turn that into -1 at the very end."],
+        tests: [["The practice bag", [2, 3, 5], 1, 5], ["Three small ones", [1, 1, 1], 2, 2], ["Impossible", [4, 6], -1, 5], ["Take nothing", [4, 6], 0, 0], ["Not the heaviest first", [7, 5, 5, 1, 1, 1], 2, 10], ["Eighteen supplies", { n: 18, start: 1, step: 0 }, 9, 9]],
+        js: `function fewestPieces(supplies, target) {
+  const items = [...supplies];
+  const explore = (i, left) => {
+    if (left === 0) return 0;
+    if (left < 0 || i === items.length) return Infinity;
+    return Math.min(1 + explore(i + 1, left - items[i]), explore(i + 1, left));
+  };
+  const best = explore(0, target);
+  return best === Infinity ? -1 : best;
+}`,
+        py: `def fewestPieces(supplies, target):
+    items = list(supplies)
+
+    def explore(i, left):
+        if left == 0:
+            return 0
+        if left < 0 or i == len(items):
+            return float("inf")
+        return min(1 + explore(i + 1, left - items[i]), explore(i + 1, left))
+
+    best = explore(0, target)
+    return -1 if best == float("inf") else best`,
+      }),
+    },
     task: code({
       fn: "countBags", params: ["supplies", "target"], gives: "count", title: "Balance the bridge", brief: "Return how many selections of supplies weigh exactly target. Two supplies of equal weight are still different supplies. All weights are above 0.",
       hints: ["Copy the supplies first. try(i, left) counts the selections from item i onwards that weigh exactly left.", "It is try(i + 1, left - weight) + try(i + 1, left). At the end, it's 1 if left is 0."],
@@ -179,6 +309,48 @@ export const RECURSION_QUESTS: Mission[] = [
       bug("This finds only one order. Which line is missing something after it?", "def go(rope):\n    if len(rope) == n: found.append(list(rope))\n    for c in climbers:\n        if c not in rope:\n            rope.append(c)\n            go(rope)", 6, "After exploring, the choice has to be undone with rope.pop(). Otherwise the rope stays full."),
       pick("cost", "Trying all orders of 10 takes 1 second. About how long do 12 take?", ["Over 2 minutes", "1.2 seconds", "4 seconds"], "It takes 11 × 12 = 132 times as long."),
     ],
+    twist: {
+      story: "At the summit the team has to stand in a circle around the seal, all holding the rope. Now the last climber is tied to the first one as well.",
+      why: "One pair more has to fit, and you can only check it when everybody is placed. So each search has to remember who came first until the very end.",
+      task: code({
+        fn: "safeCircles", params: ["climbers", "target"], gives: "count", title: "Close the circle", brief: "Return how many orders of the climbers have neighbours that differ by at most target, where the last and the first are neighbours too. Orders that begin with a different climber count separately. All strengths are different, and there are 1 to 7 climbers.",
+        hints: ["Your search for a safe row does most of the work already.", "When the last climber is placed, one more pair has to be compared.", "Pass the first climber along through the calls."],
+        tests: [["The practice team", [1, 2, 4], 0, 2], ["No rule matters", [1, 2, 3], 6, 9], ["The ends are too far apart", [1, 2, 3, 4], 0, 1], ["Up on one side, down on the other", [1, 2, 3, 4], 8, 2], ["Two climbers", [1, 3], 2, 2], ["One climber", [5], 1, 0], ["Seven climbers", { n: 7, start: 1, step: 1 }, 14, 2]],
+        js: `function safeCircles(climbers, target) {
+  const team = [...climbers], used = team.map(() => false);
+  const close = (a, b) => Math.abs(a - b) <= target;
+  const go = (first, last, count) => {
+    if (count === team.length) return close(first, last) ? 1 : 0;
+    let orders = 0;
+    for (let i = 0; i < team.length; i++) {
+      if (used[i] || (count > 0 && !close(team[i], last))) continue;
+      used[i] = true;
+      orders += go(count ? first : team[i], team[i], count + 1);
+      used[i] = false;
+    }
+    return orders;
+  };
+  return go(0, 0, 0);
+}`,
+        py: `def safeCircles(climbers, target):
+    team = list(climbers)
+    used = [False] * len(team)
+
+    def go(first, last, count):
+        if count == len(team):
+            return 1 if abs(first - last) <= target else 0
+        orders = 0
+        for i, climber in enumerate(team):
+            if used[i] or (count > 0 and abs(climber - last) > target):
+                continue
+            used[i] = True
+            orders += go(first if count else climber, climber, count + 1)
+            used[i] = False
+        return orders
+
+    return go(0, 0, 0)`,
+      }),
+    },
     task: code({
       fn: "safeOrders", params: ["climbers", "target"], gives: "count", title: "Order the team", brief: "Return how many orders of the climbers have neighbours that differ by at most target. All strengths are different, and there are at most 8 climbers.",
       hints: ["Keep the last climber on the rope and which climbers are used.", "For each unused climber who fits, mark them, recurse, and unmark them."],
@@ -231,6 +403,44 @@ export const RECURSION_QUESTS: Mission[] = [
       pick("choice", "What happens if you never mark tiles?", ["You step back and forth forever", "You find fewer routes", "Nothing changes"], "Two neighbouring tiles would send you back and forth until the stack is full."),
       pick("faster", "You only want the shortest way out of a huge maze. What do you use?", ["Breadth-first search", "Backtracking over all routes", "Sorting the tiles"], "It spreads out evenly and reaches the exit by a shortest way, visiting each tile once."),
     ],
+    twist: {
+      story: "Each tile of the maze holds a splinter of the last seal. You want to pick up as many as you can on a single way through.",
+      why: "Adding routes up is easy, because a dead end adds 0. For the longest route you compare instead, so a dead end has to be worth less than any real route, or it would count as one.",
+      task: code({
+        fn: "longestRoute", params: ["maze", "target"], gives: "count", title: "Take the long way through", brief: "maze holds the rows of a grid one after another, and target is its width. 1 is open and 0 is a wall. Routes lead from the first tile to the last, moving up, down, left or right, without using a tile twice. Return how many tiles the longest route uses, with the first and the last, or 0 if there is no route.",
+        hints: ["Each tile adds 1 to the best answer among its four neighbours.", "What should a wall return, so that it can never win against a real route?", "Set the tile free again after its four calls, as before."],
+        tests: [["The practice maze", [1, 1, 1, 1, 0, 1, 1, 1, 1], 5, 3], ["Open 3 by 3", [1, 1, 1, 1, 1, 1, 1, 1, 1], 9, 3], ["Two rows", [1, 1, 1, 1, 1, 1], 6, 3], ["Blocked", [1, 0, 0, 1], 0, 2], ["A corridor", [1, 1, 1], 3, 3], ["The start is a wall", [0, 1, 1, 1], 0, 2], ["One tile", [1], 1, 1], ["Open 4 by 4", { n: 16, start: 1, step: 0 }, 15, 4]],
+        js: `function longestRoute(maze, target) {
+  const tiles = [...maze], rows = tiles.length / target;
+  const go = (r, c) => {
+    const at = r * target + c;
+    if (r < 0 || c < 0 || r >= rows || c >= target || tiles[at] === 0) return -Infinity;
+    if (at === tiles.length - 1) return 1;
+    tiles[at] = 0;
+    const best = Math.max(go(r + 1, c), go(r - 1, c), go(r, c + 1), go(r, c - 1));
+    tiles[at] = 1;
+    return best + 1;
+  };
+  return Math.max(0, go(0, 0));
+}`,
+        py: `def longestRoute(maze, target):
+    tiles = list(maze)
+    rows = len(tiles) // target
+
+    def go(r, c):
+        at = r * target + c
+        if r < 0 or c < 0 or r >= rows or c >= target or tiles[at] == 0:
+            return float("-inf")
+        if at == len(tiles) - 1:
+            return 1
+        tiles[at] = 0
+        best = max(go(r + 1, c), go(r - 1, c), go(r, c + 1), go(r, c - 1))
+        tiles[at] = 1
+        return best + 1
+
+    return max(0, go(0, 0))`,
+      }),
+    },
     task: code({
       fn: "iceRoutes", params: ["maze", "target"], gives: "count", title: "Count the routes", brief: "maze holds the rows of a grid one after another, and target is its width. 1 is open and 0 is a wall. Return how many routes lead from the first tile to the last, moving up, down, left or right, without using a tile twice.",
       hints: ["Tile (r, c) is at index r * target + c. Copy the maze so that you can mark tiles.", "Set a tile to 0 while you explore from it, then set it back to 1."],

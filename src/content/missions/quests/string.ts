@@ -23,6 +23,33 @@ export const STRING_QUESTS: Mission[] = [
       pick("predict", "What does this print?", ["False", "True"], "n and b are compared first, and they differ.", "s = \"noob\"\nprint(s == s[::-1])"),
       bug("This should check for a mirror word. Which line is wrong?", "i, j = 0, len(s)\nwhile i < j:\n    if s[i] != s[j]: return False\n    i += 1\n    j -= 1\nreturn True", 1, "The last index is len(s) - 1. This starts one place past the end."),
     ],
+    twist: {
+      story: "The path has a new keeper who can repair signs. He doesn't ask whether a word is a mirror, but how many letters he has to repaint to make it one.",
+      why: "One mismatch no longer settles it. You go on to the middle and count every pair that doesn't match, because repainting one letter of a pair is enough to fix it.",
+      task: code({
+        fn: "lettersToRepaint", text: true, params: ["word"], gives: "count", title: "Repaint the sign", brief: "word is a string of small letters. Return the fewest letters that have to be changed so that it reads the same both ways. An empty string needs none.",
+        hints: ["If the first and the last letter differ, how many of the two do you have to change?", "Don't stop at the first pair that differs.", "Each pair costs 0 or 1, and no pair touches another one."],
+        tests: [["LEVEL", w("level"), 0], ["LEMON", w("lemon"), 2], ["One pair is wrong: ABCA", w("abca"), 1], ["Nothing fits: ABCDEF", w("abcdef"), 3], ["One letter", w("a"), 0], ["Empty word", [], 0], ["300 equal letters", { n: 300, start: 5, step: 0 }, 0]],
+        js: `function lettersToRepaint(word) {
+  let i = 0, j = word.length - 1, repaint = 0;
+  while (i < j) {
+    if (word[i] !== word[j]) repaint++;
+    i++;
+    j--;
+  }
+  return repaint;
+}`,
+        py: `def lettersToRepaint(word):
+    i, j = 0, len(word) - 1
+    repaint = 0
+    while i < j:
+        if word[i] != word[j]:
+            repaint += 1
+        i += 1
+        j -= 1
+    return repaint`,
+      }),
+    },
     task: code({
       fn: "isMirror", text: true, params: ["word"], gives: "count", title: "Open the mirror path", brief: `word is a string of small letters. Return 1 if it reads the same both ways, or 0 if not. An empty string is a mirror.`,
       hints: ["Use one index from the left and one from the right.", "Return 0 at the first pair that differs, and 1 if the indexes meet."],
@@ -60,6 +87,27 @@ export const STRING_QUESTS: Mission[] = [
       pick("predict", "What does this print?", ["1", "2", "0"], "Only c is left over: a and b cancel out.", "from collections import Counter\nleft = Counter(\"abc\") - Counter(\"bad\")\nprint(sum(left.values()))"),
       pick("cost", "The words grow from 10 letters to 10 million. How many counters do you need?", ["Still 26", "10 million", "About 23"], "There is one for each letter of the alphabet, so the space is O(1)."),
     ],
+    twist: {
+      story: "The rangers have given up on two signs. They want to melt all letters down into one sign that is a mirror word, and throw away as few as possible.",
+      why: "The two halves don't matter any more, only how often each letter appears in all. In a mirror word letters come in pairs, and a single one may stand alone in the middle.",
+      task: code({
+        fn: "lettersToDrop", text: true, params: ["letters"], gives: "count", title: "One mirror from all letters", brief: "letters is a string. You may put its letters in any order. Return how many letters have to be left out, at least, so that the rest can form a word that reads the same both ways.",
+        hints: ["What do you know about the counts of the letters in LEVEL? And in NOON?", "A letter that appears an odd number of times has one without a partner.", "One letter without a partner can stand in the middle. How many of the others have to go?"],
+        tests: [["LEELV", w("leelv"), 0], ["STONE", w("stone"), 4], ["Two without a partner: AAB and C", w("aabc"), 1], ["Three of a kind: AAABBB", w("aaabbb"), 1], ["All in pairs: ABAB", w("abab"), 0], ["No letters", [], 0], ["301 equal letters", { n: 301, start: 9, step: 0 }, 0]],
+        js: `function lettersToDrop(letters) {
+  const counts = {};
+  for (const letter of letters) counts[letter] = (counts[letter] ?? 0) + 1;
+  const alone = Object.values(counts).filter((count) => count % 2 === 1).length;
+  return Math.max(0, alone - 1);
+}`,
+        py: `from collections import Counter
+
+def lettersToDrop(letters):
+    counts = Counter(letters)
+    alone = sum(count % 2 for count in counts.values())
+    return max(0, alone - 1)`,
+      }),
+    },
     task: code({
       fn: "lettersToChange", text: true, params: ["letters"], gives: "count", title: "Compare the signs", brief: "letters is a string that holds both signs. Its first half is one word and its second half is the other, and both have the same length. Return how many letters of the first must change to make them anagrams.",
       hints: ["Count up over the first half and down over the second.", "Add up only the counts above 0: each is a letter with no partner."],
@@ -94,6 +142,39 @@ export const STRING_QUESTS: Mission[] = [
       pick("fill", "The text has n letters and the phrase has m. Which start positions are possible?", ["for i in range(n - m + 1):", "for i in range(n):", "for i in range(n - m):"], "The last start is n - m, and range leaves out its end.", "________\n    if text[i:i + m] == phrase:\n        count += 1"),
       pick("faster", "The simple search is slow on AAAA...AB. What does KMP do better?", ["It uses what already matched, so it never goes back in the text", "It sorts the letters first", "It checks only every second position"], "After a partial match, KMP knows how much of the phrase still fits."),
     ],
+    twist: {
+      story: "The owls want to cut the phrase out of the wall as often as they can. Two copies that share a letter can't both be cut out.",
+      why: "After a match you may not move on by one letter any more, because the next copy would use the same letters. You jump over the whole phrase, and taking the earliest copy leaves the most room.",
+      task: code({
+        fn: "copiesToCut", text: true, phrase: true, params: ["wall", "phrase"], gives: "count", title: "Cut out the copies", brief: "wall and phrase are strings, and the wall begins with the phrase. Return the most copies of the phrase that can be cut out of the wall when no letter is used twice.", limit: (size) => Math.max(60, size * 12),
+        hints: ["The first copy starts at 0. What is the earliest place where the next one may start?", "Without a match, go on by one letter. With a match, by how many?", "A while loop is easier here than a for loop, because the steps differ."],
+        tests: [["ANANA and ANA", w("anana"), 1, 3], ["AAAA and AA", w("aaaa"), 2, 2], ["A letter in between: ABCAB", w("abcab"), 2, 2], ["Only the first", w("abcd"), 1, 2], ["The whole wall", w("owl"), 1, 3], ["500 equal letters", { n: 500, start: 3, step: 0 }, 50, 10]],
+        js: `function copiesToCut(wall, phrase) {
+  let count = 0, i = 0;
+  while (i + phrase.length <= wall.length) {
+    let k = 0;
+    while (k < phrase.length && wall[i + k] === phrase[k]) k++;
+    if (k === phrase.length) {
+      count++;
+      i += k;
+    } else i++;
+  }
+  return count;
+}`,
+        py: `def copiesToCut(wall, phrase):
+    count = i = 0
+    while i + len(phrase) <= len(wall):
+        k = 0
+        while k < len(phrase) and wall[i + k] == phrase[k]:
+            k += 1
+        if k == len(phrase):
+            count += 1
+            i += k
+        else:
+            i += 1
+    return count`,
+      }),
+    },
     task: code({
       fn: "countPhrase", text: true, phrase: true, params: ["wall", "phrase"], gives: "count", title: "Count the copies", brief: "wall and phrase are strings, and the wall begins with the phrase. Return how many times the phrase appears in the wall, counting the first one and any overlaps.",
       hints: ["The phrase can start anywhere from 0 to the length of the wall minus the length of the phrase.", "At each start, compare letter by letter and stop at the first mismatch."], limit: (size) => Math.max(60, size * 12),
@@ -138,6 +219,45 @@ export const STRING_QUESTS: Mission[] = [
       bug("ABBA gives 3 here instead of 2. Which line is wrong?", "last, left, best = {}, 0, 0\nfor i, c in enumerate(s):\n    if c in last:\n        left = last[c] + 1\n    last[c] = i\n    best = max(best, i - left + 1)", 4, "At the final A, left jumps back from 2 to 1. It must never move backwards: left = max(left, last[c] + 1)."),
       pick("cost", "There are two edges. Why is this O(n) and not O(n²)?", ["Each edge moves forwards at most n times", "The alphabet is small", "The song is sorted"], "Together the edges make at most 2n moves."),
     ],
+    twist: {
+      story: "The birds have changed the contest. Repeats are welcome now, but a song may use no more than two different notes.",
+      why: "The window still grows on the right and shrinks on the left, but a repeated note is no reason to shrink. You count the notes inside, and move the left edge until one kind has left completely.",
+      space: "O(1): never more than three different letters",
+      task: code({
+        fn: "longestDuet", text: true, params: ["song"], gives: "count", title: "Sing with two notes", brief: "song is a string in which each letter is a note. Return the length of the longest stretch of neighbours that uses at most two different letters.",
+        hints: ["When does the window have to shrink now?", "Keep a count for each letter in the window. How do you see that a letter has gone completely?", "Move the left edge while there are three kinds in the window."],
+        tests: [["ABCADB", w("abcadb"), 2], ["ABBA", w("abba"), 4], ["The best is in the middle: CABABD", w("cababd"), 4], ["All the same", w("zzzz"), 4], ["One note", w("q"), 1], ["Silence", [], 0], ["400 notes", Array.from({ length: 400 }, (_, i) => (i < 150 ? (i % 3) + 1 : (i % 2) + 5)), 250]],
+        js: `function longestDuet(song) {
+  const inside = new Map();
+  let left = 0, best = 0;
+  for (let i = 0; i < song.length; i++) {
+    const note = song[i];
+    inside.set(note, (inside.get(note) ?? 0) + 1);
+    while (inside.size > 2) {
+      const gone = song[left++];
+      inside.set(gone, inside.get(gone) - 1);
+      if (inside.get(gone) === 0) inside.delete(gone);
+    }
+    best = Math.max(best, i - left + 1);
+  }
+  return best;
+}`,
+        py: `def longestDuet(song):
+    inside = {}
+    left = best = 0
+    for i in range(len(song)):
+        note = song[i]
+        inside[note] = inside.get(note, 0) + 1
+        while len(inside) > 2:
+            gone = song[left]
+            inside[gone] -= 1
+            if inside[gone] == 0:
+                del inside[gone]
+            left += 1
+        best = max(best, i - left + 1)
+    return best`,
+      }),
+    },
     task: code({
       fn: "longestSolo", text: true, params: ["song"], gives: "count", title: "Hear the longest stretch", brief: "song is a string in which each letter is a note. Return the length of the longest stretch of neighbours in which no letter appears twice.",
       hints: ["Remember the last index at which each note was heard.", "When a note repeats, set left to the bigger of left and its last index + 1."],
@@ -178,6 +298,40 @@ export const STRING_QUESTS: Mission[] = [
       bug("This never finds ABBA, only mirrors of odd length. Which line is incomplete?", "best = 0\nfor i in range(len(s)):\n    best = max(best, grow(i, i))\nreturn best", 3, "It only grows from letters. Gaps are centres too, so it also needs grow(i, i + 1)."),
       pick("cost", "Growing from one centre takes up to n / 2 steps, and there are 2n - 1 centres. What is the total?", ["O(n²)", "O(n)", "O(n log n)"], "About n centres times n steps."),
     ],
+    twist: {
+      story: "The seal doesn't open for the longest mirror alone. It hums once for every mirror phrase in the inscription, even for a single letter, and you must know the number.",
+      why: "The centres and the growing stay the same. But every step outwards that still matches is a mirror phrase of its own, so you count the steps instead of keeping the longest.",
+      task: code({
+        fn: "countEchoes", text: true, params: ["letters"], gives: "count", title: "Count every mirror", brief: "letters is a string. Return how many of its runs of neighbours read the same both ways. A single letter counts, and equal runs at different places count separately.", limit: (size) => Math.max(120, size * size * 2),
+        hints: ["How many mirror phrases have their centre at the B of ABA?", "Each time both sides match, you have found one more.", "Don't forget the centres between two letters."],
+        tests: [["ABA", w("aba"), 4], ["CABBAD", w("cabbad"), 8], ["AAA", w("aaa"), 6], ["No repeats", w("abcd"), 4], ["Nothing written", [], 0], ["100 equal letters", { n: 100, start: 2, step: 0 }, 5050]],
+        js: `function countEchoes(letters) {
+  let count = 0;
+  const grow = (i, j) => {
+    while (i >= 0 && j < letters.length && letters[i] === letters[j]) {
+      count++;
+      i--;
+      j++;
+    }
+  };
+  for (let i = 0; i < letters.length; i++) {
+    grow(i, i);
+    grow(i, i + 1);
+  }
+  return count;
+}`,
+        py: `def countEchoes(letters):
+    def grow(i, j):
+        found = 0
+        while i >= 0 and j < len(letters) and letters[i] == letters[j]:
+            found += 1
+            i -= 1
+            j += 1
+        return found
+
+    return sum(grow(i, i) + grow(i, i + 1) for i in range(len(letters)))`,
+      }),
+    },
     task: code({
       fn: "longestEcho", text: true, params: ["letters"], gives: "count", title: "Speak the longest echo", brief: "letters is a string. Return the length of its longest run of neighbours that reads the same both ways.",
       hints: ["Write a helper that grows from a left and a right index while both letters match.", "For every i, grow from (i, i) and from (i, i + 1)."], limit: (size) => Math.max(120, size * size * 2),
