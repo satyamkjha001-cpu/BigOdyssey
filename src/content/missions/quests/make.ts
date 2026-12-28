@@ -17,7 +17,7 @@ export const quest = (slug: string, theme: Theme, { tale: [scene, problem, goal,
 });
 
 type Code = {
-  fn: string; tree?: boolean; chain?: boolean; text?: boolean; phrase?: boolean; words?: boolean; trie?: Task["trie"]; params: string[]; title: string; brief: string; gives?: Task["gives"]; hints: string[]; limit?: Task["limit"];
+  fn: string; tree?: boolean; chain?: boolean; text?: boolean; phrase?: boolean; words?: boolean; trie?: Task["trie"]; graph?: Task["graph"]; priced?: boolean; way?: boolean; sized?: boolean; params: string[]; title: string; brief: string; gives?: Task["gives"]; hints: string[]; limit?: Task["limit"];
   tests: [name: string, list: ListInput, expected: number | string, target?: number][];
   /** Model answers. The player can compare after solving it, and the tests run both. */
   js: string; py: string;

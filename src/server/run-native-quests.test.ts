@@ -67,6 +67,23 @@ int countFits(TrieNode* root, string pattern) { return fits(root, pattern, 0); }
   lettersNeeded: [`static int lettersNeeded(Row words, String name) { ${PLANT_J} TrieNode n = root; for (int k = 0; k < name.length(); k++) { n = n.next.get(name.charAt(k)); if (n.count == 1) return k + 1; } return -1; }`,
     `int lettersNeeded(Row& words, string name) { ${PLANT_C} TrieNode* n = root; for (int k = 0; k < name.size(); k++) { n = n->next[name[k]]; if (n->count == 1) return k + 1; } return -1; }`],
 };
+/** Java and C++ answers to the graph tasks. */
+const GRAPHS: Record<string, [java: string, cpp: string]> = {
+  countNeighbours: [`static int countNeighbours(Row roads, int town) { Set<Integer> near = new HashSet<>(); for (int i = 0; i < roads.length(); i++) { int[] road = roads.get(i); if (road[0] == town) near.add(road[1]); if (road[1] == town) near.add(road[0]); } return near.size(); }`,
+    `int countNeighbours(Row& roads, int town) { set<int> near; for (int i = 0; i < roads.size(); i++) { auto [a, b] = roads[i]; if (a == town) near.insert(b); if (b == town) near.insert(a); } return near.size(); }`],
+  fewestRoads: [`static int fewestRoads(List<List<Integer>> near, int goal) { Map<Integer, Integer> far = new HashMap<>(Map.of(0, 0)); Deque<Integer> queue = new ArrayDeque<>(List.of(0)); while (!queue.isEmpty()) { int town = queue.poll(); if (town == goal) return far.get(town); for (int next : near.get(town)) if (far.putIfAbsent(next, far.get(town) + 1) == null) queue.add(next); } return -1; }`,
+    `int fewestRoads(Graph& near, int goal) { vector<int> far(near.size(), -1); far[0] = 0; queue<int> line; line.push(0); while (!line.empty()) { int town = line.front(); line.pop(); if (town == goal) return far[town]; for (int next : near[town]) if (far[next] < 0) { far[next] = far[town] + 1; line.push(next); } } return -1; }`],
+  countGroups: [`static void visit(List<List<Integer>> near, boolean[] seen, int town) { if (seen[town]) return; seen[town] = true; for (int next : near.get(town)) visit(near, seen, next); }
+static int countGroups(List<List<Integer>> near) { boolean[] seen = new boolean[near.size()]; int groups = 0; for (int t = 0; t < near.size(); t++) if (!seen[t]) { groups++; visit(near, seen, t); } return groups; }`,
+    `void visit(Graph& near, vector<bool>& seen, int town) { if (seen[town]) return; seen[town] = true; for (int next : near[town]) visit(near, seen, next); }
+int countGroups(Graph& near) { vector<bool> seen(near.size()); int groups = 0; for (int t = 0; t < near.size(); t++) if (!seen[t]) { groups++; visit(near, seen, t); } return groups; }`],
+  lowestToll: [`static int lowestToll(List<List<int[]>> near, int goal) { PriorityQueue<int[]> heap = new PriorityQueue<>((a, b) -> a[0] - b[0]); heap.add(new int[]{0, 0}); Set<Integer> done = new HashSet<>(); while (!heap.isEmpty()) { int[] top = heap.poll(); if (top[1] == goal) return top[0]; if (!done.add(top[1])) continue; for (int[] road : near.get(top[1])) heap.add(new int[]{top[0] + road[1], road[0]}); } return -1; }`,
+    `int lowestToll(Graph& near, int goal) { priority_queue<pair<int, int>, vector<pair<int, int>>, greater<>> heap; heap.push({0, 0}); set<int> done; while (!heap.empty()) { auto [paid, town] = heap.top(); heap.pop(); if (town == goal) return paid; if (!done.insert(town).second) continue; for (auto [next, price] : near[town]) heap.push({paid + price, next}); } return -1; }`],
+  permitsSigned: [`static int permitsSigned(List<List<Integer>> frees) { int[] waits = new int[frees.size()]; for (List<Integer> list : frees) for (int p : list) waits[p]++; List<Integer> ready = new ArrayList<>(); for (int p = 0; p < waits.length; p++) if (waits[p] == 0) ready.add(p); for (int i = 0; i < ready.size(); i++) for (int p : frees.get(ready.get(i))) if (--waits[p] == 0) ready.add(p); return ready.size(); }`,
+    `int permitsSigned(Graph& frees) { vector<int> waits(frees.size()), ready; for (auto& list : frees) for (int p : list) waits[p]++; for (int p = 0; p < (int)waits.size(); p++) if (!waits[p]) ready.push_back(p); for (size_t i = 0; i < ready.size(); i++) for (int p : frees[ready[i]]) if (--waits[p] == 0) ready.push_back(p); return ready.size(); }`],
+  farthestTown: [`static int farthestTown(List<List<Integer>> near) { int[] far = new int[near.size()]; Arrays.fill(far, -1); far[0] = 0; List<Integer> line = new ArrayList<>(List.of(0)); int last = 0; for (int i = 0; i < line.size(); i++) { int town = line.get(i); last = far[town]; near.get(town).forEach(next -> { if (far[next] < 0) { far[next] = far[town] + 1; line.add(next); } }); } return last; }`,
+    `struct Graph2 { int x; }; int farthestTown(Graph& near) { map<int, int> far{{0, 0}}; vector<int> line{0}; int last = 0; for (size_t i = 0; i < line.size(); i++) { int town = line[i]; last = far[town]; const vector<int>& list = near[town]; for (size_t k = 0; k < list.size(); k++) if (!far.count(list[k])) { far[list[k]] = last + 1; line.push_back(list[k]); } } return last; }`],
+};
 const chainInCpp = (java: string) => java.replace(/\.setNext\((.*?)\);/g, "->next = $1;").replaceAll(".next()", "->next").replaceAll(".value()", "->value").replace(/(?<!new )ListNode (?=\w)/g, "ListNode* ").replaceAll("static ", "").replaceAll("null", "nullptr");
 const inCpp = (java: string) => java
   .replace("StringBuilder out = new StringBuilder();", "string out;").replace("StringBuilder out", "string& out").replace("out.append(\" \")", "out += \" \"").replace(/out\.append\((.*?\(\))\)/, "out += $1").replace("out.toString()", "out")
@@ -83,7 +100,7 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
     expect(r.tests.map((x) => [x.name, x.verdict])).toEqual(t.tests.map((x) => [x.name, "pass"]));
   });
   // Java and C++ get the same starting code from one template, so one task of each shape covers them all.
-  const shapes = [...new Map(own.map((t) => [`${t.params.length} ${t.gives} ${!!t.tree} ${!!t.chain} ${!!t.text} ${t.trie} ${!!t.words} ${typeof t.tests[0].expected}`, t])).values()];
+  const shapes = [...new Map(own.map((t) => [`${t.params.length} ${t.gives} ${!!t.tree} ${!!t.chain} ${!!t.text} ${t.trie} ${t.graph} ${!!t.priced} ${!!t.words} ${typeof t.tests[0].expected}`, t])).values()];
   it.each((["java", "cpp"] as const).flatMap((l) => shapes.map((t) => [l, t.fn, t] as const)))("%s can be written for %s", async (lang, _, t) => {
     const r = await runNative(lang, t, starterFor(t, lang).replace(/\n\s*\n\}/, `\n    return ${givesNode(t) ? (lang === "java" ? "null" : "nullptr") : typeof t.tests[0].expected === "string" ? '""' : 0};\n}`));
     expect(r.syntax).toBeUndefined();
@@ -141,6 +158,22 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
       ["cpp", "int countFits(TrieNode* root, string pattern) { return root->next['z']->ends; }", "error"],
       ["cpp", "int countFits(TrieNode* root, string pattern) { for (;;) { root->next['c']->ends; root->ends; } }", "slow"],
     ] as const) { const r = await runNative(l, wild(), code); expect([code, r.syntax, r.tests.at(-1)?.verdict]).toEqual([code, undefined, verdict]); }
+  });
+  const maps = own.filter((t) => t.graph);
+  it("has Java and C++ answers to every graph task", () => { expect(maps.map((t) => t.fn).filter((f) => !GRAPHS[f])).toEqual([]); });
+  it.each((["java", "cpp"] as const).flatMap((l) => maps.map((t) => [l, t.fn, t] as const)))("%s walks real lists of neighbours in %s", async (lang, fn, t) => {
+    const [r, py] = await Promise.all([runNative(lang, t, GRAPHS[fn][lang === "java" ? 0 : 1]), runNative("python", t, t.python!)]);
+    expect(r.syntax).toBeUndefined();
+    expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
+    if (fn !== "lowestToll") expect(r.tests.map((x) => x.steps)).toEqual(py.tests.map((x) => x.steps));
+  });
+  it("protects the lists of neighbours, and reports a missing one", async () => {
+    const t = maps.find((x) => x.fn === "fewestRoads")!, end = "static int fewestRoads(List<List<Integer>> near, int goal)";
+    for (const [l, code, verdict] of [
+      ["python", "def fewestRoads(near, goal):\n    near[0].append(5)", "error"], ["python", "def fewestRoads(near, goal):\n    near[0] = []", "error"], ["python", "def fewestRoads(near, goal):\n    return near[99]", "error"],
+      ["java", `${end} { near.get(0).add(5); return 3; }`, "error"], ["java", `${end} { return near.get(99).size(); }`, "error"], ["java", `${end} { for (;;) { near.get(0); near.get(1); } }`, "slow"],
+      ["cpp", "int fewestRoads(Graph& near, int goal) { return near[99].size(); }", "error"], ["cpp", "int fewestRoads(Graph& near, int goal) { for (;;) { near[0]; near[1]; } }", "slow"],
+    ] as const) { const r = await runNative(l, t, code); expect([code, r.syntax, r.tests.at(-1)?.verdict]).toEqual([code, undefined, verdict]); }
   });
   const mirror = () => texts.find((x) => x.fn === "isMirror")!;
   it.each([

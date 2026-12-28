@@ -24,6 +24,17 @@ export type Task = {
    * With "root", it gets the root of a trie in which the words of the test are planted already.
    */
   trie?: "build" | "root";
+  /**
+   * The task is about a graph. Tests write it as roads: town, town, town, town and so on, with a price after each pair when it is `priced`.
+   * With "roads", the code gets the list of pairs. With "near", it gets the list of neighbours of each town.
+   */
+  graph?: "roads" | "near";
+  /** Each entry in a list of neighbours is a pair: the town and the price of the road there. */
+  priced?: boolean;
+  /** Roads go one way only. */
+  way?: boolean;
+  /** `target` is the number of towns. The code isn't told, because it is the length of the list. */
+  sized?: boolean;
   /** The values are words. Without a tree or a trie, the code gets a list of strings. Tests keep them as numbers: see codeOf in nodes.ts. */
   words?: boolean;
   brief: string;
@@ -61,6 +72,8 @@ export type TestResult = {
   chain?: boolean;
   /** The path holds nodes of a trie. */
   trie?: boolean;
+  /** The path holds towns whose list of neighbours was opened. */
+  graph?: boolean;
   /** The path holds places in a string. */
   text?: boolean;
   gives?: Task["gives"];

@@ -70,6 +70,18 @@ describe("judge", () => {
     expect(first("function sharedLetters(words) { return words[0] === 'tree' && [...words].every((w) => w.startsWith('tr')) ? 2 : 0; }", task("sharedLetters")).verdict).toBe("pass");
     expect(judge("class TrieNode { kids = new Map(); }\nfunction countBranches(words) { const root = new TrieNode(); let c = 0; for (const w of words) { let n = root; for (const l of w) { if (!n.kids.has(l)) { n.kids.set(l, new TrieNode()); c++; } n = n.kids.get(l); } } return c; }", task("countBranches")).every((r) => r.verdict === "pass")).toBe(true);
   });
+  it("hands over real lists of neighbours, and counts each one that is opened", () => {
+    const t = task("fewestRoads"), first = (code: string, x = t) => judge(code, x)[0];
+    expect(judge(t.answer, t)[0]).toMatchObject({ steps: 5, path: [0, 1, 2, 3, 4], size: 6 });
+    expect(first("function fewestRoads(near, goal) { return Array.isArray(near[0]) && near[0].join() === '1,2' && near.length === 6 && goal === 5 ? 3 : 0; }")).toMatchObject({ verdict: "pass", path: [0] });
+    for (const bad of ["near[0] = []", "near[0].push(9)", "near.push([])", "near[0].length = 0"]) expect([bad, first(`function fewestRoads(near) { ${bad}; return 3; }`).verdict]).toEqual([bad, "error"]);
+    expect(explain(firstFail("function fewestRoads(near) { for (;;) { near[0]; near[1]; } }", t)!)).toContain("remember where it has been");
+    expect(explain(first("function fewestRoads() { return 9; }"))).toContain("never opened a list of neighbours");
+    expect(first("function lowestToll(near, goal) { const [town, price] = near[0][1]; return town === 2 && price === 2 && goal === 5 ? 11 : 0; }", task("lowestToll")).verdict).toBe("pass");
+    expect(first("function countGroups(near, extra) { return near.length === 6 && near[5].length === 0 && extra === undefined ? 3 : 0; }", task("countGroups")).verdict).toBe("pass");
+    expect(first("function permitsSigned(frees) { return frees.map((x) => x.join()).join('|') === '2|2,3|4|4|' ? 5 : 0; }", task("permitsSigned"))).toMatchObject({ verdict: "pass", steps: 5 });
+    expect(first("function countNeighbours(roads, town) { const [a, b] = roads[2]; return a === 1 && b === 3 && roads.length === 4 && town === 1 ? 3 : 0; }", task("countNeighbours"))).toMatchObject({ verdict: "pass", path: [2], size: 4 });
+  });
   it("explains what went wrong with a linked list", () => {
     const say = (code: string, fn: string) => explain(firstFail(code, task(fn))!);
     expect(say("function reverseRiver(head) { return head; }", "reverseRiver")).toBe("You returned 0 -> 2 -> 1 -> 3, but the answer is 3 -> 1 -> 2 -> 0. You never looked at a node.");

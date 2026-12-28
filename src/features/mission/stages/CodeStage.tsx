@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { explain } from "@/game/judge/explain";
 import { draftKey, LANGUAGE_NAMES, nodeClass, readingOf, starterFor, type Language } from "@/game/judge/languages";
-import { amountOf, answerText, givesNode, givesWords, lowOf, onNodes, placesOf, realValue, ringSpots, secondOf, shown as inCode, textOf, wordsIn } from "@/game/judge/nodes";
+import { amountOf, answerText, givesNode, givesWords, isTold, lowOf, nearIn, onNodes, placesOf, realValue, ringSpots, roadsOf, secondOf, shown as inCode, textOf, wordsIn } from "@/game/judge/nodes";
 import { net, tree } from "@/game/lessons/frames";
-import { trie } from "@/content/labs/make";
+import { map, trie } from "@/content/labs/make";
 import Board from "@/features/mission/parts/Board";
 import { runCode } from "@/game/judge/run";
 import type { RunResult, Task } from "@/game/judge/types";
@@ -35,8 +35,29 @@ function pictureOf(task: Task, { list }: Test) {
   return net(spots, list.flatMap((to, i): [string, string][] => (to < 0 ? [] : [[String(i), String(to)]])), { way: true, tags: { 0: "head" } });
 }
 
+/** Pairs and lists as they stand in a program. */
+const listed = (v: unknown): string => (Array.isArray(v) ? `[${v.map(listed).join(", ")}]` : String(v));
+/** Input and examples for roads and lists of neighbours. */
+function RoadFacts({ task }: { task: Task }) {
+  const [first, second] = task.params, near = task.graph === "near", sizes = task.tests.map((t) => amountOf(task, t.list, t.target)), big = Math.max(...sizes);
+  return (
+    <details id="facts" open className="mb-3 max-w-[62ch] bg-sand px-3 py-2">
+      <summary className="cursor-pointer font-bold">Input, output and examples</summary>
+      <p className="mt-1"><strong>Input:</strong> {first}, {near ? `a list of lists${task.priced ? " of pairs" : ""}` : "a list of pairs"}{second ? `, and ${second}, a whole number` : ""}. <strong>Output:</strong> one whole number.</p>
+      <p className="mt-1"><strong>Limits:</strong> {n(Math.min(...sizes))} to {n(big)} {near ? "lists" : "roads"}. With {n(big)}, you may {near ? `open a list at most ${n(task.limit(big))} times` : `read at most ${n(task.limit(big))} roads`}, counting repeats.</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">{task.tests.slice(0, 2).map((t) => {
+        const count = nearIn({ ...task, graph: "near" }, t.list, t.target).length;
+        // A road that is written down twice is drawn once.
+        const roads = roadsOf(task, t.list).filter(([a, b], i, all) => all.findIndex(([x, y]) => (x === a && y === b) || (!task.way && x === b && y === a)) === i);
+        return <figure key={t.name} className="min-w-0 border-2 border-[#0b1220] bg-[#fff3d2] p-2"><Board panels={[map(roads.flat(), count, { way: task.way, count: task.priced ? 3 : 2 })]} /><figcaption className="mt-1 break-words font-mono text-[14px]">{first} = {listed(near ? nearIn(task, t.list, t.target) : roadsOf(task, t.list))}<br />{task.fn}({first}{isTold(task, t.target) ? `, ${t.target}` : ""}) → {t.expected}</figcaption></figure>;
+      })}</div>
+    </details>
+  );
+}
+
 /** Input, output, limits and examples, all taken from the tests themselves. */
 function Facts({ task, language }: { task: Task; language: Language }) {
+  if (task.graph) return <RoadFacts task={task} />;
   const sizes = task.tests.map((t) => amountOf(task, t.list)), big = Math.max(...sizes), [first, second] = task.params;
   if (onNodes(task)) return (
     <details id="facts" open className="mb-3 max-w-[62ch] bg-sand px-3 py-2">
@@ -148,7 +169,7 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
             {hints < task.hints.length && <button id="hint" className="btn" onClick={hint}>{hints ? "Another hint" : "Give me a hint"}</button>}
           </div>
           {hints > 0 && <ol className="mt-3 list-decimal space-y-1 pl-6">{task.hints.slice(0, hints).map((h) => <li key={h}>{h}</li>)}</ol>}
-          <p className="mt-3 text-[15px]">{onNodes(task) ? "Every move to another node costs one step." : `Every ${task.text ? "letter" : task.words ? "word" : "element"} you read costs one step.`}{boss ? " Boss battles have no hints." : onUnaided ? ` Solving it without hints earns ${BONUS_XP.unaided} bonus XP.` : ""}</p>
+          <p className="mt-3 text-[15px]">{task.graph ? (task.graph === "near" ? "Every list you open costs one step." : "Every road you read costs one step.") : onNodes(task) ? "Every move to another node costs one step." : `Every ${task.text ? "letter" : task.words ? "word" : "element"} you read costs one step.`}{boss ? " Boss battles have no hints." : onUnaided ? ` Solving it without hints earns ${BONUS_XP.unaided} bonus XP.` : ""}</p>
         </section>
         <section aria-live="polite">
           {boss && (
@@ -173,7 +194,7 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
               <p className="font-title text-[26px]">{sample.unavailable ? "The code didn't run" : sample.syntax ? "The code can't be read" : sample.tests.length === samples.length && sample.tests.every((t) => t.verdict === "pass") ? "Both examples work" : "Not yet"}</p>
               {(sample.unavailable || sample.syntax) && <p className="break-words">{sample.unavailable ?? sample.syntax}</p>}
               {sample.tests.map((t) => <p key={t.name} className="mt-1 break-words"><strong>{t.name}:</strong> {t.verdict === "pass" ? `returned ${typeof t.expected === "string" || task.gives === "node" ? answerText(t.expected, task.gives) : t.got}, as it should.` : explain(t)}</p>)}
-              {!sample.syntax && !sample.unavailable && <p className="mt-2 text-[15px]">Submit runs all {total} tests, with edge cases and larger {task.tree ? "trees" : task.trie === "root" ? "tries" : task.text ? "strings" : "lists"}.</p>}
+              {!sample.syntax && !sample.unavailable && <p className="mt-2 text-[15px]">Submit runs all {total} tests, with edge cases and larger {task.tree ? "trees" : task.trie === "root" ? "tries" : task.graph ? "maps" : task.text ? "strings" : "lists"}.</p>}
             </div>
           )}
           {run?.unavailable && <div id="verdict" className="mt-3 rounded-xl bg-nile p-4 text-white"><p className="font-title text-[26px]">The code didn't run</p><p className="mt-1">{run.unavailable}</p></div>}

@@ -35,6 +35,7 @@ export function cheerFor(task: Task, test: Test, r: TestResult) {
   if (task.gives === "list") return "The path is right!";
   if (task.gives === "node") return Number(test.expected) < 0 ? "Right, there is no such stone!" : `Stone ${test.expected}. Correct!`;
   if (typeof test.expected === "string") return test.expected ? "Every name is right!" : "Right, there is nobody!";
+  if (task.graph && test.expected < 0) return "Right, there is no way!";
   if (task.tree && test.expected < 0) return "Right, it isn't here!";
   if (task.gives === "amount") return `${test.expected.toLocaleString("en-US")} is right!`;
   return task.gives === "count" ? `Counted ${test.expected.toLocaleString("en-US")}. Correct!` : "Right, it isn't here!";

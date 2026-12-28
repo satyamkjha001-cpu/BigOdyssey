@@ -29,8 +29,8 @@ export const GRAPH_LABS: Lab[] = [
     slips: ["Writing a two-way road into only one of the lists.", "Using a table of all pairs when there are a million towns with few roads."],
     gaps: [
       gap("add(a, b);\n    «add(b, a)»;", "near.setdefault(«b», set())", "The road goes both ways.", "Without this, b wouldn't know about a."),
-      gap("i += «2»)", "ends[0::«2»]", "How many numbers describe one road?", "Two numbers per road, so the next one starts two further on."),
-      gap("near.get(target)«.size» :", "return «len»(near.get(target, ()))", "Not who, but how many.", "The size of a town's list is its number of neighbours."),
+      gap("for (const «[a, b]» of roads)", "for «a, b» in roads:", "What does each entry in roads hold?", "A pair: the towns at both ends of one road."),
+      gap("near.get(town)«.size» :", "return «len»(near.get(town, ()))", "Not who, but how many.", "The size of a town's list is its number of neighbours."),
     ],
     guard: {
       name: "Crossroads Scarecrow", title: "Turner of Signs", motion: "sway", throws: "leaves",
@@ -69,7 +69,7 @@ export const GRAPH_LABS: Lab[] = [
     gaps: [
       gap("distance.set(next, «distance.get(town) + 1»);", "distance[other] = «distance[town] + 1»", "How far is a neighbour?", "One road more than the town you come from."),
       gap("if («distance.has(next)») continue;", "if «other not in distance»:", "How can you tell whether a town was reached before?", "Every town that was reached has a distance."),
-      gap("add(a, b);\n    «add(b, a)»;", "near.setdefault(b, []).append(«a»)", "Roads go both ways.", "The courier may ride the road in either direction."),
+      gap("for (const next of «near[town]»)", "for other in «near[town]»:", "Which towns can the ripple reach from here?", "This list holds exactly the towns that are one road away."),
     ],
     guard: {
       name: "Post-Chaser Hound", title: "Biter of Couriers", motion: "bounce", throws: "bones",
@@ -108,7 +108,7 @@ export const GRAPH_LABS: Lab[] = [
     gaps: [
       gap("if (seen.has(town)) continue;\n    «groups++»;", "«groups += 1»\n            visit(town)", "You found a town that nobody explored. What does it mean?", "None of the earlier groups reached it, so it starts a new one."),
       gap("near[town].forEach(«visit»);", "if other not in seen:\n                «visit(other)»", "What do you do with each neighbour?", "The same as with this town: that's the recursion."),
-      gap("town < «target»;", "for town in range(«target»):", "Which towns have to be looked at?", "All of them, since some have no tunnel."),
+      gap("town < «near.length»;", "for town in range(«len(near)»):", "Which towns have to be looked at?", "All of them, since some have no tunnel."),
     ],
     guard: {
       name: "Tunnel Mole Queen", title: "Digger Without a Map", motion: "lurk", throws: "stones",
@@ -146,9 +146,9 @@ export const GRAPH_LABS: Lab[] = [
     edges: ["The goal is town 0: it costs 0.", "The goal can't be reached.", "More roads can be cheaper than fewer."],
     slips: ["Taking the way with the fewest roads.", "Stopping when the goal is first seen, instead of when it is chosen."],
     gaps: [
-      gap("if (town === target) return «paid»;", "return «paid»\n        if town in done:", "The goal was chosen. What did the way there cost?", "It is the cheapest open town, so nothing can get cheaper any more."),
+      gap("if (town === goal) return «paid»;", "return «paid»\n        if town in done:", "The goal was chosen. What did the way there cost?", "It is the cheapest open town, so nothing can get cheaper any more."),
       gap("open.set(next, «paid + price»);", "(«paid + price», other)", "What does it cost to reach the neighbour through this town?", "The way here, plus the next road."),
-      gap("add(a, b, price);\n    add(«b, a», price);", "near.setdefault(b, []).append((«a», price))", "Roads go both ways.", "The price is the same in both directions."),
+      gap("for (const «[next, price]» of near[town])", "for «other, price» in near[town]:", "What does each entry in the list hold?", "A pair: the neighbour, and the price of the road there."),
     ],
     guard: {
       name: "Bandit Baroness", title: "Collector of Tolls", motion: "hover", throws: "gears",
@@ -189,7 +189,7 @@ export const GRAPH_LABS: Lab[] = [
     edges: ["No rules: everything is ready at once.", "A circle: nobody in it can ever be signed.", "Permits without any rule."],
     slips: ["Signing a permit when only one of its conditions is met.", "Not noticing circles. If fewer were signed than exist, there is one."],
     gaps: [
-      gap("frees[a].push(b);\n    «waits[b]++»;", "frees[a].append(b)\n        «waits[b] += 1»", "a comes before b. Who has to wait?", "b waits for one more permit."),
+      gap("for (const permit of list) «waits[permit]++»;", "for permit in later:\n            «waits[permit] += 1»", "This permit stands in the list of another. What does that mean?", "It waits for one more permit."),
       gap("if (--waits[next] === «0»)", "if waits[other] == «0»:", "When is a permit ready?", "Everything it waited for is signed."),
       gap("(count === 0 ? «[permit]» : [])", "if «waits[p] == 0»)", "Which permits can be signed at the very start?", "Those that wait for nothing."),
     ],

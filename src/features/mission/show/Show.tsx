@@ -8,7 +8,7 @@ import HeroArt from "@/features/hero/HeroArt";
 import { useHero } from "@/features/hero/useHero";
 import { setSound, useSound } from "@/features/shared/useSound";
 import { explain } from "@/game/judge/explain";
-import { givesWords, onNodes, placesOf, realValue, ringSpots, secondOf, textOf, trieOf, wordsIn } from "@/game/judge/nodes";
+import { givesWords, isTold, onNodes, placesOf, realValue, ringSpots, roadsOf, secondOf, textOf, trieOf, wordsIn } from "@/game/judge/nodes";
 import { sizeOf, valueAt, type Task, type Test, type TestResult } from "@/game/judge/types";
 import { playSound } from "@/scenes/sound";
 import { Defeat, Victory, type Onward } from "./Celebration";
@@ -90,7 +90,7 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
 
       <div className="relative min-h-0 flex-1">
         <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-2 sm:left-6">
-          {test.target !== undefined && <p className="bg-pale px-3 py-1 font-bold text-ink">{task.gives === "amount" ? `${task.params[1][0].toUpperCase()}${task.params[1].slice(1)}:` : "Looking for"} <span className="font-title text-2xl font-normal">{task.words || task.phrase ? secondOf(task, test.list, test.target) : n(test.target)}</span></p>}
+          {isTold(task, test.target) && <p className="bg-pale px-3 py-1 font-bold text-ink">{task.gives === "amount" ? `${task.params[1][0].toUpperCase()}${task.params[1].slice(1)}:` : "Looking for"} <span className="font-title text-2xl font-normal">{task.words || task.phrase ? secondOf(task, test.list, test.target) : n(test.target)}</span></p>}
         </div>
         {boss && !over && (
           <div className="absolute right-3 top-3 z-0 flex w-[clamp(110px,26dvh,240px)] flex-col items-center sm:right-8">
@@ -100,7 +100,7 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
           </div>
         )}
         {done && good && !over && <p key={at} className={`pop absolute inset-x-0 z-10 short:top-2 text-center ${onNodes(task) ? "top-[10%]" : "top-[24%]"}`}><span className="inline-block border-4 border-[#0b1220] bg-[#c3d48a] px-5 py-2 font-title text-[clamp(26px,5vw,52px)] leading-none text-ink">{cheerFor(task, test, r)}</span></p>}
-        {onNodes(task) && (task.trie ? r.size : sizeOf(test.list)) <= 15 ? <Grove task={task} test={test} r={r} t={t} theme={theme} hidden={over && (lost || won)} alone={over} /> : <Row task={task} test={test} r={r} t={t} theme={theme} hidden={over && (lost || won)} alone={over} />}
+        {onNodes(task) && (task.trie || task.graph ? r.size : sizeOf(test.list)) <= 15 ? <Grove task={task} test={test} r={r} t={t} theme={theme} hidden={over && (lost || won)} alone={over} /> : <Row task={task} test={test} r={r} t={t} theme={theme} hidden={over && (lost || won)} alone={over} />}
         <div className="show-sand" style={{ height: over && lost ? "100%" : sand }} aria-hidden="true" />
       </div>
 
@@ -112,13 +112,18 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
       )}
       <p className="sr-only" aria-live="polite">{over ? "" : done ? (good ? cheerFor(task, test, r) : TITLES[r.verdict as keyof typeof TITLES]) : ""}</p>
       {over && (won
-        ? <Victory hero={hero} boss={boss} xp={xp} onward={onward} onClose={onClose} summary={`All ${tests.length} tests passed. The last had ${n(r.size)} ${onNodes(task) ? "nodes" : task.text ? "letters" : "elements"} and took ${n(r.steps)} of ${n(r.limit)} steps.`} />
+        ? <Victory hero={hero} boss={boss} xp={xp} onward={onward} onClose={onClose} summary={`All ${tests.length} tests passed. The last had ${n(r.size)} ${task.graph ? (task.graph === "near" ? "lists" : "roads") : onNodes(task) ? "nodes" : task.text ? "letters" : "elements"} and took ${n(r.steps)} of ${n(r.limit)} steps.`} />
         : <Defeat hero={hero} buried={lost} title={TITLES[r.verdict as keyof typeof TITLES] ?? "Not finished"} reason={explain(r)} onClose={onClose} />)}
     </dialog>
   );
 }
 
-type Scene = { nodes: { i: number; label: number | string; x: number; y: number }[]; lines: { a: number; b: number }[]; floors: number };
+type Scene = { nodes: { i: number; label: number | string; x: number; y: number }[]; lines: { a: number; b: number; price?: number }[]; floors: number };
+/** Towns in a ring, joined by their roads. */
+function layMap(task: Task, test: Test, count: number): Scene {
+  const spots = ringSpots(Array.from({ length: count }, (_, i) => (i + 1) % count));
+  return { floors: 4, nodes: Object.entries(spots).map(([i, [x, y]]) => ({ i: Number(i), label: Number(i), x, y })), lines: roadsOf(task, test.list).map(([a, b, price]) => ({ a, b, price })) };
+}
 function growTree(task: Task, test: Test): Scene {
   const all = placesOf(task, test.list), floors = Math.floor(Math.log2(Math.max(1, all.length))) + 1;
   const nodes = all.flatMap((label, i) => { const floor = Math.floor(Math.log2(i + 1)); return label === null ? [] : [{ i, label, x: ((i + 1 - 2 ** floor + 0.5) / 2 ** floor) * 100, y: ((floor + 0.5) / floors) * 100 }]; });
@@ -147,12 +152,18 @@ function layChain(task: Task, test: Test, finished: boolean): Scene {
 function Grove({ task, test, r, t, theme, hidden, alone }: { task: Task; test: Test; r: TestResult; t: number; theme: Theme; hidden: boolean; alone: boolean }) {
   const hero = useHero(), right = t === 1 && r.verdict === "pass";
   if (hidden) return null;
-  const { nodes, lines, floors } = task.chain ? layChain(task, test, right) : task.trie ? growTrie(test) : growTree(task, test), spot = (i: number) => nodes.find((x) => x.i === i)!;
+  const round = !!task.chain || !!task.graph;
+  const { nodes, lines, floors } = task.chain ? layChain(task, test, right) : task.graph ? layMap(task, test, r.size) : task.trie ? growTrie(test) : growTree(task, test), spot = (i: number) => nodes.find((x) => x.i === i)!;
   const { seen, at } = momentAt(test, r, t), here = at === null ? null : spot(at);
   return (
-    <div id="grove" className={`show-grove ${task.chain ? "show-chain" : ""}`} style={{ "--floors": task.trie ? floors * 1.6 : floors } as React.CSSProperties}>
-      {!nodes.length && <p className="mx-auto mt-[20%] w-max bg-nile px-4 py-2 font-bold text-white">{task.chain ? "The list is empty" : "The tree is empty"}</p>}
-      {task.chain ? (
+    <div id="grove" className={`show-grove ${round ? "show-chain" : ""}`} style={{ "--floors": task.trie ? floors * 1.6 : floors } as React.CSSProperties}>
+      {!nodes.length && <p className="mx-auto mt-[20%] w-max bg-nile px-4 py-2 font-bold text-white">{task.graph ? "There are no towns" : task.chain ? "The list is empty" : "The tree is empty"}</p>}
+      {task.graph ? (
+        <svg viewBox="0 0 200 100" aria-hidden="true">{lines.map(({ a, b, price }, k) => {
+          const [p, q] = [spot(a), spot(b)], lit = seen.includes(a) && seen.includes(b);
+          return <g key={k}>{task.way || a === b ? <Arrow from={p} to={q} lit={lit} /> : <line x1={p.x * 2} y1={p.y} x2={q.x * 2} y2={q.y} stroke={lit ? "#ffe27a" : "#0b1220"} strokeWidth="1.8" />}{price !== undefined && <text x={p.x + q.x} y={(p.y + q.y) / 2 + 2.4} textAnchor="middle" fontSize="7" fontWeight="700" fill="#fff" stroke="#0b1220" strokeWidth="2.4" paintOrder="stroke">{price}</text>}</g>;
+        })}</svg>
+      ) : task.chain ? (
         <svg viewBox="0 0 200 100" aria-hidden="true">{lines.map(({ a, b }) => <Arrow key={`${a} ${b}`} from={spot(a)} to={spot(b)} lit={right && task.gives === "list" || seen.includes(b) && seen.includes(a)} />)}</svg>
       ) : (
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{lines.map(({ a, b }) => <line key={b} x1={spot(a).x} y1={spot(a).y} x2={spot(b).x} y2={spot(b).y} vectorEffect="non-scaling-stroke" className={seen.includes(b) ? "stroke-[#ffe27a]" : "stroke-[#0b1220]"} strokeWidth={seen.includes(b) ? 7 : 5} />)}</svg>
@@ -204,7 +215,7 @@ function Row({ task, test, r: result, t, theme, hidden, alone }: { task: Task; t
           const known = read.includes(k);
           return (
             <li key={k} className={`show-box ${k === prize ? "show-prize" : now === k && t < 1 ? "show-now" : ""}`} style={{ backgroundImage: `url(/art/show/block-${theme}.webp)` }}>
-              <span className={`${task.words ? "show-word" : ""} ${known ? "text-[#ffe27a]" : "text-white/45"}`}>{known ? (task.text ? textOf(test.list)[k] : realValue(task, valueAt(test.list, k))) : "?"}</span>
+              <span className={`${task.words ? "show-word" : ""} ${known ? "text-[#ffe27a]" : "text-white/45"}`}>{known ? (task.text ? textOf(test.list)[k] : task.graph ? roadsOf(task, test.list)[k].join("-") : realValue(task, valueAt(test.list, k))) : "?"}</span>
               <b>{k}</b>
             </li>
           );
@@ -212,13 +223,13 @@ function Row({ task, test, r: result, t, theme, hidden, alone }: { task: Task; t
       ) : (
         <div className="show-wall" style={{ backgroundImage: `url(/art/show/block-${theme}.webp)` }}>
           {read.filter((_, k) => k % every === 0).map((index, k) => <i key={k} style={{ left: `${middle(index)}%` }} />)}
-          <span className="left-0">{task.tree || task.trie === "root" ? "the root" : task.chain ? "node 0" : "index 0"}</span><span className="right-0">{task.tree ? "the lowest leaf" : `${onNodes(task) ? "node" : "index"} ${n(r.size - 1)}`}</span>
+          <span className="left-0">{task.tree || task.trie === "root" ? "the root" : task.graph === "near" ? "list 0" : task.chain ? "node 0" : "index 0"}</span><span className="right-0">{task.tree ? "the lowest leaf" : `${task.graph === "near" ? "list" : onNodes(task) ? "node" : "index"} ${n(r.size - 1)}`}</span>
         </div>
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {prize !== null && <img src="/art/show/chest.webp" alt="" className="show-chest pixels" style={{ left: `${middle(prize)}%` }} />}
       <div className="show-hero" style={{ left: `${x}%`, transform: `translate(-50%, ${-lift * 62}%)` }}>
-        {now !== null && !air && t < 1 && <p className="show-bubble">{task.tree ? "node" : `${task.chain || task.trie === "root" ? "node" : "index"} ${n(now)}`}{value !== null && !task.chain && task.trie !== "root" && <> {task.tree ? "" : "holds "}<strong>{task.words ? realValue(task, value) : task.text ? textOf([value]) : n(value)}</strong></>}</p>}
+        {now !== null && !air && t < 1 && <p className="show-bubble">{task.tree ? "node" : `${task.graph === "near" ? "list" : task.chain || task.trie === "root" ? "node" : "index"} ${n(now)}`}{value !== null && !task.chain && task.trie !== "root" && task.graph !== "near" && <> {task.tree ? "" : "holds "}<strong>{task.words ? realValue(task, value) : task.text ? textOf([value]) : task.graph ? roadsOf(task, test.list)[now].join("-") : n(value)}</strong></>}</p>}
         {prize === null && !alone && <HeroArt id={hero} pose={pose} />}
       </div>
       {prize !== null && <div className="show-hero" style={{ left: `${middle(prize) > 50 ? middle(prize) - (boxes ? 100 / r.size : 12) : middle(prize) + (boxes ? 100 / r.size : 12)}%`, transform: "translate(-50%, 0)" }}><HeroArt id={hero} pose={FRAMES.jump} className="cheer-hero" /></div>}

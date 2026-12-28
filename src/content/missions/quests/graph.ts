@@ -4,6 +4,8 @@ import { bug, order, pick } from "@/game/lessons/asks";
 import { code, quest } from "./make";
 import type { Mission } from "../types";
 
+/** A road from each town to the next, and `count` towns. */
+const line = (count: number) => Array.from({ length: count * 2 - 2 }, (_, i) => (i + 1) >> 1);
 const MAP: Record<string, [number, number]> = { A: [10, 28], B: [36, 9], C: [36, 47], D: [64, 9], E: [64, 47], F: [90, 28] };
 const ROADS: [string, string][] = [["A", "B"], ["A", "C"], ["B", "D"], ["C", "E"], ["D", "F"], ["E", "F"], ["B", "C"]];
 const COSTS: [string, string, number][] = [["A", "B", 7], ["A", "C", 2], ["C", "B", 3], ["B", "D", 1], ["C", "E", 8], ["D", "F", 5], ["E", "F", 1]];
@@ -25,26 +27,24 @@ export const GRAPH_QUESTS: Mission[] = [
       pick("predict", "What does this print?", ["['A', 'C']", "['C']", "['A']"], "Every road is added in both directions.", "near = {}\nfor a, b in [(\"A\", \"B\"), (\"B\", \"C\")]:\n    near.setdefault(a, []).append(b)\n    near.setdefault(b, []).append(a)\nprint(near[\"B\"])"),
     ],
     task: code({
-      fn: "countNeighbours", params: ["roads", "target"], title: "Write the road record", brief: "roads holds pairs of towns: a, b, a, b and so on. Every road goes both ways, and careless clerks wrote some of them down twice. Return how many different neighbours town target has.",
+      fn: "countNeighbours", graph: "roads", params: ["roads", "town"], gives: "count", title: "Write the road record", brief: "roads is a list of pairs. Each pair holds the two towns that a road joins. Every road goes both ways, and careless clerks wrote some of them down twice. Return how many different neighbours the given town has.",
       hints: ["Keep a set of neighbours for each town.", "Each road belongs in the sets of both its ends."],
       tests: [["Town 1", [0, 1, 0, 2, 1, 3, 1, 2], 3, 1], ["Written twice", [0, 1, 1, 0, 0, 1], 1, 0], ["The end of the road", [0, 1, 1, 2], 1, 2], ["No road at all", [0, 1], 0, 5], ["An empty record", [], 0, 0], ["Hub of six roads", [3, 0, 3, 1, 2, 3, 4, 3, 3, 5, 6, 3], 6, 3]],
-      js: `function countNeighbours(roads, target) {
+      js: `function countNeighbours(roads, town) {
   const near = new Map();
   const add = (a, b) => near.set(a, (near.get(a) ?? new Set()).add(b));
-  for (let i = 0; i < roads.length; i += 2) {
-    const a = roads[i], b = roads[i + 1];
+  for (const [a, b] of roads) {
     add(a, b);
     add(b, a);
   }
-  return near.has(target) ? near.get(target).size : 0;
+  return near.has(town) ? near.get(town).size : 0;
 }`,
-      py: `def countNeighbours(roads, target):
+      py: `def countNeighbours(roads, town):
     near = {}
-    ends = list(roads)
-    for a, b in zip(ends[0::2], ends[1::2]):
+    for a, b in roads:
         near.setdefault(a, set()).add(b)
         near.setdefault(b, set()).add(a)
-    return len(near.get(target, ()))`,
+    return len(near.get(town, ()))`,
     }),
   }),
   quest("ripple-map", "meadow", {
@@ -62,21 +62,14 @@ export const GRAPH_QUESTS: Mission[] = [
       pick("world", "How many friendships lie between two people, at least?", ["Breadth-first search from one of them", "Depth-first search", "Sorting all friends"], "Every friendship counts as one step, so it's a question of fewest steps."),
     ],
     task: code({
-      fn: "fewestRoads", params: ["roads", "target"], gives: "count", title: "Deliver the pardon", brief: "roads holds pairs of towns: a, b, a, b and so on. Every road goes both ways. Return the fewest roads from town 0 to town target, or -1 if there is no way.",
-      hints: ["Build a list of neighbours for each town.", "Start the queue with 0 at distance 0. Give each new town the distance of the current one plus 1."],
-      tests: [["To the capital", [0, 1, 0, 2, 1, 3, 2, 4, 3, 5, 4, 5, 1, 2], 3, 5], ["A shortcut", [0, 1, 1, 2, 2, 3, 0, 3], 1, 3], ["No way there", [0, 1, 2, 3], -1, 3], ["Already there", [0, 1], 0, 0], ["Going round in circles", [0, 1, 1, 0, 1, 2], 2, 2]],
-      js: `function fewestRoads(roads, target) {
-  const near = new Map();
-  const add = (a, b) => near.set(a, [...(near.get(a) ?? []), b]);
-  for (let i = 0; i < roads.length; i += 2) {
-    const a = roads[i], b = roads[i + 1];
-    add(a, b);
-    add(b, a);
-  }
+      fn: "fewestRoads", graph: "near", params: ["near", "goal"], gives: "count", title: "Deliver the pardon", brief: "near holds a list for each town: near[2] lists the neighbours of town 2. Return the fewest roads from town 0 to town goal, or -1 if there is no way.",
+      hints: ["Keep a distance for each town you have reached. Town 0 has distance 0.", "Take towns from the front of a queue. Give each new neighbour the distance of the current town plus 1."],
+      tests: [["To the capital", [0, 1, 0, 2, 1, 3, 2, 4, 3, 5, 4, 5, 1, 2], 3, 5], ["A shortcut", [0, 1, 1, 2, 2, 3, 0, 3], 1, 3], ["No way there", [0, 1, 2, 3], -1, 3], ["Already there", [0, 1], 0, 0], ["Going round in circles", [0, 1, 1, 0, 1, 2], 2, 2], ["200 towns in a line", line(200), 199, 199]],
+      js: `function fewestRoads(near, goal) {
   const distance = new Map([[0, 0]]), queue = [0];
   for (const town of queue) {
-    if (town === target) return distance.get(town);
-    for (const next of near.get(town) ?? []) {
+    if (town === goal) return distance.get(town);
+    for (const next of near[town]) {
       if (distance.has(next)) continue;
       distance.set(next, distance.get(town) + 1);
       queue.push(next);
@@ -86,19 +79,14 @@ export const GRAPH_QUESTS: Mission[] = [
 }`,
       py: `from collections import deque
 
-def fewestRoads(roads, target):
-    near = {}
-    ends = list(roads)
-    for a, b in zip(ends[0::2], ends[1::2]):
-        near.setdefault(a, []).append(b)
-        near.setdefault(b, []).append(a)
+def fewestRoads(near, goal):
     distance = {0: 0}
     queue = deque([0])
     while queue:
         town = queue.popleft()
-        if town == target:
+        if town == goal:
             return distance[town]
-        for other in near.get(town, []):
+        for other in near[town]:
             if other not in distance:
                 distance[other] = distance[town] + 1
                 queue.append(other)
@@ -120,16 +108,10 @@ def fewestRoads(roads, target):
       pick("world", "The paint bucket in a drawing program fills an area. What does it do?", ["Explores neighbouring points of the same colour", "Sorts the colours", "Finds the shortest path"], "Neighbouring points are connected nodes, and the area is one group."),
     ],
     task: code({
-      fn: "countGroups", params: ["tunnels", "target"], gives: "count", title: "Place the stations", brief: "There are target towns, numbered from 0. tunnels holds pairs of towns: a, b, a, b and so on, usable both ways. Return the number of separate groups.",
-      hints: ["Build the neighbour lists, and keep a set of visited towns.", "For each unvisited town, add 1 and visit everything reachable from it."],
-      tests: [["The old tunnels", [0, 1, 1, 2, 0, 2, 3, 4], 3, 6], ["All connected", [0, 1, 1, 2], 1, 3], ["No tunnels", [], 4, 4], ["A tunnel to itself", [0, 0], 2, 2], ["No towns", [], 0, 0]],
-      js: `function countGroups(tunnels, target) {
-  const near = Array.from({ length: target }, () => []);
-  for (let i = 0; i < tunnels.length; i += 2) {
-    const a = tunnels[i], b = tunnels[i + 1];
-    near[a].push(b);
-    near[b].push(a);
-  }
+      fn: "countGroups", graph: "near", sized: true, params: ["near"], gives: "count", title: "Place the stations", brief: "near holds a list for each town: near[2] lists the towns that a tunnel joins to town 2. Return the number of separate groups of towns.",
+      hints: ["Keep a set of visited towns.", "For each unvisited town, add 1 and visit everything reachable from it."],
+      tests: [["The old tunnels", [0, 1, 1, 2, 0, 2, 3, 4], 3, 6], ["All connected", [0, 1, 1, 2], 1, 3], ["No tunnels", [], 4, 4], ["A tunnel to itself", [0, 0], 2, 2], ["No towns", [], 0, 0], ["100 pairs", Array.from({ length: 200 }, (_, i) => i), 100, 200]],
+      js: `function countGroups(near) {
   const seen = new Set();
   const visit = (town) => {
     if (seen.has(town)) return;
@@ -137,19 +119,14 @@ def fewestRoads(roads, target):
     near[town].forEach(visit);
   };
   let groups = 0;
-  for (let town = 0; town < target; town++) {
+  for (let town = 0; town < near.length; town++) {
     if (seen.has(town)) continue;
     groups++;
     visit(town);
   }
   return groups;
 }`,
-      py: `def countGroups(tunnels, target):
-    near = [[] for _ in range(target)]
-    ends = list(tunnels)
-    for a, b in zip(ends[0::2], ends[1::2]):
-        near[a].append(b)
-        near[b].append(a)
+      py: `def countGroups(near):
     seen = set()
 
     def visit(town):
@@ -159,7 +136,7 @@ def fewestRoads(roads, target):
                 visit(other)
 
     groups = 0
-    for town in range(target):
+    for town in range(len(near)):
         if town not in seen:
             groups += 1
             visit(town)
@@ -181,25 +158,18 @@ def fewestRoads(roads, target):
       pick("world", "A navigation app looks for the fastest way, not the shortest. What does it change?", ["The cost of each road is its travel time", "The algorithm", "Nothing"], "Cost can be anything that adds up: distance, time or money."),
     ],
     task: code({
-      fn: "lowestToll", params: ["roads", "target"], gives: "amount", title: "Save the village's coins", brief: "roads holds three numbers per road: town, town, price. Roads go both ways. Return the lowest total price from town 0 to town target, or -1 if there is no way.",
+      fn: "lowestToll", graph: "near", priced: true, params: ["near", "goal"], gives: "amount", title: "Save the village's coins", brief: "near holds a list for each town. Each entry in near[2] is a pair: a neighbour of town 2, and the price of the road there. Return the lowest total price from town 0 to town goal, or -1 if there is no way.",
       hints: ["Keep the lowest known price of each town, with 0 for town 0.", "Take the open town with the lowest price, and try to improve its neighbours. A heap finds it fast, but a simple search passes too."],
       tests: [["The caravan", [0, 1, 7, 0, 2, 2, 2, 1, 3, 1, 3, 1, 2, 4, 8, 3, 5, 5, 4, 5, 1], 11, 5], ["A detour is cheaper", [0, 1, 10, 0, 2, 1, 2, 1, 1], 2, 1], ["No way there", [0, 1, 4, 2, 3, 1], -1, 3], ["Already there", [0, 1, 4], 0, 0], ["Two roads between the same towns", [0, 1, 9, 0, 1, 4], 4, 1]],
-      js: `function lowestToll(roads, target) {
-  const near = new Map();
-  const add = (a, b, price) => near.set(a, [...(near.get(a) ?? []), [b, price]]);
-  for (let i = 0; i < roads.length; i += 3) {
-    const a = roads[i], b = roads[i + 1], price = roads[i + 2];
-    add(a, b, price);
-    add(b, a, price);
-  }
+      js: `function lowestToll(near, goal) {
   const open = new Map([[0, 0]]), done = new Set();
   while (open.size) {
     // The simple way to find the cheapest. A heap does this in O(log n).
     const [town, paid] = [...open].reduce((a, b) => (b[1] < a[1] ? b : a));
-    if (town === target) return paid;
+    if (town === goal) return paid;
     open.delete(town);
     done.add(town);
-    for (const [next, price] of near.get(town) ?? []) {
+    for (const [next, price] of near[town]) {
       if (!done.has(next) && paid + price < (open.get(next) ?? Infinity)) open.set(next, paid + price);
     }
   }
@@ -207,21 +177,16 @@ def fewestRoads(roads, target):
 }`,
       py: `import heapq
 
-def lowestToll(roads, target):
-    near = {}
-    r = list(roads)
-    for a, b, price in zip(r[0::3], r[1::3], r[2::3]):
-        near.setdefault(a, []).append((b, price))
-        near.setdefault(b, []).append((a, price))
+def lowestToll(near, goal):
     heap, done = [(0, 0)], set()
     while heap:
         paid, town = heapq.heappop(heap)
-        if town == target:
+        if town == goal:
             return paid
         if town in done:
             continue
         done.add(town)
-        for other, price in near.get(town, []):
+        for other, price in near[town]:
             if other not in done:
                 heapq.heappush(heap, (paid + price, other))
     return -1`,
@@ -242,15 +207,13 @@ def lowestToll(roads, target):
       pick("world", "Which question needs a topological order?", ["In which order can I take my courses?", "Which course is the longest?", "How many students are there?"], "Courses with requirements are nodes with arrows."),
     ],
     task: code({
-      fn: "permitsSigned", params: ["rules", "target"], gives: "count", title: "Check the plan", brief: "There are target permits, numbered from 0. rules holds pairs a, b, meaning a must be signed before b. Return how many permits can be signed in the end. If there is no circle, that's all of them.",
-      hints: ["Count for each permit how many it waits for, and list which ones wait for it.", "Work through a queue of permits with a count of 0, and count how many you take from it."],
-      tests: [["The palace", [0, 2, 1, 2, 1, 3, 2, 4, 3, 4], 5, 5], ["A circle", [0, 1, 1, 2, 2, 0], 0, 3], ["Stuck behind a circle", [0, 1, 1, 2, 2, 1, 2, 3], 1, 4], ["No rules", [], 3, 3], ["The same rule twice", [0, 1, 0, 1], 2, 2]],
-      js: `function permitsSigned(rules, target) {
-  const waits = Array(target).fill(0), frees = Array.from({ length: target }, () => []);
-  for (let i = 0; i < rules.length; i += 2) {
-    const a = rules[i], b = rules[i + 1];
-    frees[a].push(b);
-    waits[b]++;
+      fn: "permitsSigned", graph: "near", way: true, sized: true, params: ["frees"], gives: "count", title: "Check the plan", brief: "frees holds a list for each permit: frees[2] lists the permits that have to wait until permit 2 is signed. Return how many permits can be signed in the end. If there is no circle, that's all of them.",
+      hints: ["Go through all lists once, and count for each permit how many it waits for.", "Work through a queue of permits with a count of 0, and count how many you take from it."],
+      tests: [["The palace", [0, 2, 1, 2, 1, 3, 2, 4, 3, 4], 5, 5], ["A circle", [0, 1, 1, 2, 2, 0], 0, 3], ["Stuck behind a circle", [0, 1, 1, 2, 2, 1, 2, 3], 1, 4], ["No rules", [], 3, 3], ["The same rule twice", [0, 1, 0, 1], 2, 2], ["200 permits in a row", line(200), 200, 200]],
+      js: `function permitsSigned(frees) {
+  const waits = Array(frees.length).fill(0);
+  for (const list of frees) {
+    for (const permit of list) waits[permit]++;
   }
   const ready = waits.flatMap((count, permit) => (count === 0 ? [permit] : []));
   for (const permit of ready) {
@@ -262,14 +225,12 @@ def lowestToll(roads, target):
 }`,
       py: `from collections import deque
 
-def permitsSigned(rules, target):
-    waits = [0] * target
-    frees = [[] for _ in range(target)]
-    r = list(rules)
-    for a, b in zip(r[0::2], r[1::2]):
-        frees[a].append(b)
-        waits[b] += 1
-    ready = deque(p for p in range(target) if waits[p] == 0)
+def permitsSigned(frees):
+    waits = [0] * len(frees)
+    for later in frees:
+        for permit in later:
+            waits[permit] += 1
+    ready = deque(p for p in range(len(frees)) if waits[p] == 0)
     signed = 0
     while ready:
         permit = ready.popleft()

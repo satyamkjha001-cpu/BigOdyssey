@@ -46,14 +46,14 @@ export const roadWeaver: Battle = {
   goal: "Find how many roads away the farthest town is.",
   understand: {
     problem: "Towns are joined by roads that go both ways. Starting in town 0 and always taking the fewest roads, how far away is the farthest town you can reach?",
-    input: "roads: pairs of towns, a, b, a, b and so on", output: "The number of roads to the farthest town", limits: ["Towns that can't be reached don't count.", "There can be circles.", "Without any roads, the answer is 0."],
+    input: "near: for each town, the list of its neighbours", output: "The number of roads to the farthest town", limits: ["Towns that can't be reached don't count.", "There can be circles.", "Without any roads, the answer is 0."],
     example: "Roads 0-1, 1-2 and 0-2: both towns are 1 road away, so the answer is 1.",
     asks: [pick("predict", "Roads: 0-1, 1-2, 2-3, 3-0. How far away is the farthest town?", ["2", "3", "4"], "It's a circle. Town 3 is next to 0. Town 2 is two roads away, whichever way you go.")],
   },
   sample: { list: [0, 1, 0, 2, 1, 3, 2, 3, 3, 4, 2, 5] }, drill: { list: [0, 3, 3, 1, 0, 2, 2, 1, 1, 4] },
   plan: ["Give town 0 distance 0 and put it in the queue", "Take the front town and look at its roads", "Every town without a distance gets one more, and joins", "Go on until the queue is empty", "The largest distance is the answer"],
   run,
-  look: ({ list }, path) => { const last = path.at(-1), s = new Set(path), at = last === undefined ? -1 : last >> 1; return web(list, (t) => (last !== undefined && list[last] === t ? "now" : [...s].some((i) => list[i] === t) ? "hold" : undefined), () => undefined, (i) => (i === at ? "now" : s.has(2 * i) || s.has(2 * i + 1) ? "hold" : undefined)); },
+  look: ({ list }, path) => { const last = path.at(-1), s = new Set(path); return web(list, (t) => (t === last ? "now" : s.has(t) ? "hold" : undefined), () => undefined, (i) => (list[2 * i] === last || list[2 * i + 1] === last ? "now" : s.has(list[2 * i]) || s.has(list[2 * i + 1]) ? "hold" : undefined)); },
   why: "Breadth-first search spreads like a ring in water. It finds all towns 1 road away, then all towns 2 roads away. So the first time a town is found is always by the fewest roads.",
   choose: pick("world", "Every road counts the same. Which search finds the fewest roads?", ["Breadth first, with a queue", "Depth first, with a stack", "Always the road that looks shortest"], "Depth first may reach a town by a long detour first. Breadth first can't, because it finishes each ring before the next."),
   practice: [
@@ -61,11 +61,34 @@ export const roadWeaver: Battle = {
     order("Arrange the search.", ["Put town 0 in the queue with distance 0", "Take the town at the front", "Look at each of its neighbours", "Give the new ones a distance", "Put them at the back of the queue"], "A town has to get its distance before it joins, so that nobody adds it twice."),
   ],
   task: code({
-    fn: "farthestTown", params: ["roads"], gives: "count", title: "Reach the Weaver", brief: "roads holds pairs of towns: a, b, a, b and so on. Every road goes both ways. Return how many roads it takes to reach the farthest town from town 0, always using the fewest. Towns you can't reach don't count. Without roads, return 0.",
-    hints: ["First build a map from each town to its neighbours. Add both directions.", "Keep a distance for each town you've found. A town with a distance is never added again.", "The last town that leaves the queue is one of the farthest."],
+    fn: "farthestTown", graph: "near", params: ["near"], gives: "count", title: "Reach the Weaver", brief: "near holds a list for each town: near[2] lists the neighbours of town 2. Return how many roads it takes to reach the farthest town from town 0, always using the fewest. Towns you can't reach don't count. If town 0 has no neighbours, return 0.",
+    hints: ["Start a queue with town 0, at distance 0. near[town] tells you where to go from each town.", "Keep a distance for each town you've found. A town with a distance is never added again.", "The last town that leaves the queue is one of the farthest."],
     tests: [["The web", [0, 1, 0, 2, 1, 3, 2, 3, 3, 4, 2, 5], 3], ["A circle", [0, 1, 1, 2, 2, 3, 3, 0], 2], ["A town apart", [0, 1, 5, 6, 6, 7], 1], ["Not from here", [1, 2, 2, 3], 0], ["A shortcut", [0, 1, 1, 2, 2, 3, 0, 3], 2], ["No roads", [], 0], ["A long road", Array.from({ length: 200 }, (_, i) => (i + 1) >> 1), 100]],
-    js: "function farthestTown(roads) {\n  const near = new Map([[0, []]]);\n  for (let i = 0; i < roads.length; i += 2) {\n    const a = roads[i], b = roads[i + 1];\n    if (!near.has(a)) near.set(a, []);\n    if (!near.has(b)) near.set(b, []);\n    near.get(a).push(b);\n    near.get(b).push(a);\n  }\n  const far = new Map([[0, 0]]), queue = [0];\n  let last = 0;\n  for (const town of queue) {\n    last = far.get(town);\n    for (const next of near.get(town)) {\n      if (far.has(next)) continue;\n      far.set(next, last + 1);\n      queue.push(next);\n    }\n  }\n  return last;\n}",
-    py: "from collections import deque\n\ndef farthestTown(roads):\n    near = {0: []}\n    for i in range(0, len(roads), 2):\n        a, b = roads[i], roads[i + 1]\n        near.setdefault(a, []).append(b)\n        near.setdefault(b, []).append(a)\n    far, queue, last = {0: 0}, deque([0]), 0\n    while queue:\n        town = queue.popleft()\n        last = far[town]\n        for other in near[town]:\n            if other not in far:\n                far[other] = last + 1\n                queue.append(other)\n    return last",
+    js: `function farthestTown(near) {
+  const far = new Map([[0, 0]]), queue = [0];
+  let last = 0;
+  for (const town of queue) {
+    last = far.get(town);
+    for (const next of near[town]) {
+      if (far.has(next)) continue;
+      far.set(next, last + 1);
+      queue.push(next);
+    }
+  }
+  return last;
+}`,
+    py: `from collections import deque
+
+def farthestTown(near):
+    far, queue, last = {0: 0}, deque([0]), 0
+    while queue:
+        town = queue.popleft()
+        last = far[town]
+        for other in near[town]:
+            if other not in far:
+                far[other] = last + 1
+                queue.append(other)
+    return last`,
   }),
   ways: [
     { name: "Search for each town", how: "Start a new search for every town.", steps: (n) => n * 3 * n, time: "O(n · (n + roads))", space: "O(n)" },

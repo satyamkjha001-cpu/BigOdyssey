@@ -53,10 +53,31 @@ export const TRIE: Record<"build" | "root", Record<Language, { read: (root: stri
     javascript: { read: (r) => `Read with ${r}.next[letter], ${r}.count and ${r}.ends. A missing branch is undefined.`, made: "class TrieNode {\n  next;  // letter to TrieNode\n  count; // words that pass here\n  ends;  // words that end here\n}" },
   },
 };
+/** Lists of neighbours, or the list of roads to make them from. With a price, each entry is a pair. */
+const GRAPH: Record<"near" | "roads" | "priced", Record<Language, (all: string) => string>> = {
+  near: {
+    python: (r) => `Open a list with ${r}[i]. There are len(${r}) lists.`,
+    java: (r) => `Open a list with ${r}.get(i). There are ${r}.size() lists.`,
+    cpp: (r) => `Graph works like a vector<vector<int>>. Open a list with ${r}[i]. There are ${r}.size() lists.`,
+    javascript: (r) => `Open a list with ${r}[i]. There are ${r}.length lists.`,
+  },
+  roads: {
+    python: (r) => `Read a road with a, b = ${r}[i]. There are len(${r}) roads.`,
+    java: (r) => `Read a road with ${r}.get(i). Its towns are at [0] and [1]. There are ${r}.length() roads.`,
+    cpp: (r) => `Read a road with auto [a, b] = ${r}[i]. There are ${r}.size() roads.`,
+    javascript: (r) => `Read a road with const [a, b] = ${r}[i]. There are ${r}.length roads.`,
+  },
+  priced: {
+    python: (r) => `Go through a list with for town, price in ${r}[i]. There are len(${r}) lists.`,
+    java: (r) => `Go through a list with for (int[] road : ${r}.get(i)). road[0] is the town and road[1] the price. There are ${r}.size() lists.`,
+    cpp: (r) => `Graph works like a vector<vector<pair<int, int>>>. Go through a list with for (auto [town, price] : ${r}[i]). There are ${r}.size() lists.`,
+    javascript: (r) => `Go through a list with for (const [town, price] of ${r}[i]). There are ${r}.length lists.`,
+  },
+};
 const TEXT: Record<Language, string> = { python: "str", java: "String", cpp: "string", javascript: "string" };
 const WHOLE: Record<Language, string> = { python: "int", java: "int", cpp: "int", javascript: "number" };
 /** What stands beside the editor about the first input. */
-export const readingOf = (task: Task, l: Language) => (task.trie === "root" ? TRIE.root[l].read(task.params[0]) : task.trie ? `${READING[l](task.params[0])} ${TRIE.build[l].read("")}` : task.text ? LETTERS[l](task.params[0]) : task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
+export const readingOf = (task: Task, l: Language) => (task.graph ? GRAPH[task.priced ? "priced" : task.graph][l](task.params[0]) : task.trie === "root" ? TRIE.root[l].read(task.params[0]) : task.trie ? `${READING[l](task.params[0])} ${TRIE.build[l].read("")}` : task.text ? LETTERS[l](task.params[0]) : task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
 export const nodeClass = (task: Task, l: Language) => (task.trie ? TRIE[task.trie][l].made : task.chain ? STONE[l].made : NODE[l].made((task.words ? TEXT : WHOLE)[l]));
 
 /** Starters that hold more than an empty function. */
@@ -78,8 +99,8 @@ const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
   },
 };
 
-/** Where a player's draft is kept. Tasks that moved from numbers to nodes, strings or words start afresh, because the old drafts can't work any more. */
-export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${onNodes(task) ? ":nodes" : task.text ? ":text" : task.words ? ":words" : ""}:${language}`;
+/** Where a player's draft is kept. Tasks that moved from numbers to nodes, strings, words or roads start afresh, because the old drafts can't work any more. */
+export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${onNodes(task) ? ":nodes" : task.text ? ":text" : task.words ? ":words" : task.graph ? ":roads" : ""}:${language}`;
 
 /** The code a player starts from: a special starter if there is one, otherwise an empty function. */
 export function starterFor(task: Task, language: Language): string {
@@ -89,7 +110,7 @@ export function starterFor(task: Task, language: Language): string {
   const [row, ...rest] = task.params;
   if (language === "python") return `def ${task.fn}(${task.params.join(", ")}):\n    pass\n`;
   const node = (name: string) => (language === "java" ? name : `${name}*`);
-  const first = task.text ? TEXT[language] : task.chain ? node("ListNode") : task.tree ? node("TreeNode") : task.trie === "root" ? node("TrieNode") : language === "java" ? "Row" : "Row&", kind = task.words || task.phrase ? TEXT[language] : "int";
+  const first = task.text ? TEXT[language] : task.chain ? node("ListNode") : task.tree ? node("TreeNode") : task.trie === "root" ? node("TrieNode") : task.graph === "near" ? (language === "java" ? `List<List<${task.priced ? "int[]" : "Integer"}>>` : "Graph&") : language === "java" ? "Row" : "Row&", kind = task.words || task.phrase ? TEXT[language] : "int";
   const inputs = [`${first} ${row}`, ...rest.map((p) => `${kind} ${p}`)].join(", ");
   return `${language === "java" ? "static " : ""}${givesNode(task) ? node("ListNode") : givesWords(task) ? TEXT[language] : "int"} ${task.fn}(${inputs}) {\n\n}\n`;
 }
