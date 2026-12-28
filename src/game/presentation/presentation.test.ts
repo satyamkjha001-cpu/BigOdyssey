@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ALL_MISSIONS, KINGDOMS, STAGES } from "@/content/curriculum";
 import { LAND_SCENES, LEVEL_SCENES, sceneFor, STAGE_MODES } from "@/content/presentation";
+import { LOCALS } from "@/content/stories";
 import { after, BESIDE_BOSS, fitPosition, fitSize, POSITIONS, present, roomFor, type GameEvent, type Phase } from "./presentation";
 
 const scene = sceneFor("stack-fortress", "plate-tower");
@@ -46,6 +48,10 @@ describe("in front of a final boss", () => {
   });
 });
 describe("its configuration", () => {
+  it("has somebody with a picture to ask for help in every land", () => {
+    expect(Object.keys(LOCALS).sort()).toEqual(KINGDOMS.map((k) => k.slug).sort());
+    for (const land of Object.keys(LOCALS)) expect(existsSync(`public/art/locals/${land}.webp`), land).toBe(true);
+  });
   it("covers every land and only real levels", () => {
     expect(Object.keys(LAND_SCENES).sort()).toEqual(KINGDOMS.map((k) => k.slug).sort());
     for (const slug of Object.keys(LEVEL_SCENES)) expect(ALL_MISSIONS.some((x) => x.slug === slug), slug).toBe(true);

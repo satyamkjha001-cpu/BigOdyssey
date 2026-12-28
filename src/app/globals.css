@@ -410,7 +410,12 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
 .cast > * { position: absolute; bottom: var(--foot, 176px); }
 .cast-hero { left: 12%; height: min(38cqh, 340px); }
 .cast-pip { left: calc(12% + min(30cqh, 270px)); height: min(14cqh, 120px); margin-bottom: 9cqh; }
-.cast-local { right: 14%; height: min(36cqh, 320px); transform: scaleX(-1); filter: hue-rotate(150deg) saturate(.75); }
+.cast-local { right: 12%; height: min(42cqh, 372px); }
+/* Beside the thing that holds the editor. */
+.cast-device + .cast-local { right: 8%; }
+/* The second picture of the row has the mouth open. */
+.local-talks { animation: local-talks .36s steps(1) 6; }
+@keyframes local-talks { 50% { transform: translateX(-60px); } }
 .cast-guard { right: 9%; height: min(52cqh, 460px); object-fit: contain; }
 .cast-device { right: 30%; height: min(24cqh, 210px); }
 .cast-speaks { animation: speaks .5s ease-in-out 3; }
@@ -487,7 +492,9 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
   .dock-bar { position: sticky; top: 0; z-index: 3; margin: 0; }
   .play[data-phase="won"] .play-world { position: sticky; top: 0; height: min(38%, 260px); }
   .play[data-phase="won"] .play-notes { position: relative; inset: auto; width: auto; max-height: none; }
-  .cast-local { right: 4%; height: 26cqh; } .cast-hero { left: 4%; height: 28cqh; } .cast-pip { left: 38%; height: 11cqh; } .cast-guard { right: 2%; height: 34cqh; } .cast-device { right: 14%; height: 15cqh; }
+  .cast-local { right: 2%; height: 31cqh; } .cast-device + .cast-local { display: none; }
+  /* Room for two: Pip steps in only when speaking. */
+  .cast:has(.cast-local) .cast-pip:not(.cast-speaks), .cast:has(.cast-pip.cast-speaks) .cast-local { display: none; } .cast-hero { left: 4%; height: 28cqh; } .cast-pip { left: 38%; height: 11cqh; } .cast-guard { right: 2%; height: 34cqh; } .cast-device { right: 14%; height: 15cqh; }
   .play[data-phase="won"] .cast-hero { height: 60cqh; } .play[data-phase="won"] .cast-device { height: 40cqh; left: 52%; } .play[data-phase="won"] .cast-guard { height: 60cqh; left: 48%; }
   #story-scene, .play[data-phase="world"] { --foot: 260px; }
 }

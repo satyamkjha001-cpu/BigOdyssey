@@ -5,6 +5,7 @@ import { sceneFor } from "@/content/presentation";
 import { BESIDE_BOSS } from "@/game/presentation/presentation";
 import Device from "@/features/stage/Device";
 import Dock from "@/features/stage/Dock";
+import LocalArt from "@/features/stage/LocalArt";
 import Scenery from "@/features/stage/Scenery";
 import { usePresentation } from "@/features/stage/usePresentation";
 import { explain } from "@/game/judge/explain";
@@ -172,6 +173,7 @@ function Workbench({ language, mission, land, theme, task, boss, xp, onward, ide
         <div className="cast" aria-hidden="true">
           <HeroArt id={hero} alive className="cast-hero" />
           {!view.editorVisible && <Device kind={play.scene.device.kind} lit={won} className="cast-device" />}
+          {phase === "world" && !boss && <LocalArt land={land} className="cast-local" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {boss && <img src={`/art/bosses/${boss.art}.webp`} alt="" className={`pixels cast-guard ${won ? "guard-down" : "guard-lurk"}`} />}
         </div>

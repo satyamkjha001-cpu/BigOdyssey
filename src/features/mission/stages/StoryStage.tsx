@@ -2,12 +2,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { DIFFICULTIES, type MissionInfo } from "@/content/curriculum";
-import { HEROES } from "@/content/heroes";
 import type { Tale } from "@/content/missions";
 import { LOCALS } from "@/content/stories";
 import PipArt from "@/features/guide/PipArt";
 import HeroArt from "@/features/hero/HeroArt";
 import { useHero } from "@/features/hero/useHero";
+import LocalArt from "@/features/stage/LocalArt";
 import Scenery from "@/features/stage/Scenery";
 import type { Guard } from "@/game/labs/types";
 import type { Shot } from "@/game/presentation/presentation";
@@ -15,8 +15,6 @@ import type { Onward } from "../show/Celebration";
 
 type Props = { land: string; info: MissionInfo; tale: Tale; guard: Guard; art: string; onward: Onward; onClear: () => void };
 type Line = { who: string; text: string; shot: Shot; dim?: boolean };
-/** Helpers who aren't people have no picture to stand there with. */
-const NO_PICTURE = ["search-desert", "string-woods"];
 
 /** One line at a time, while the camera flies to the place of the level. Accepting the mission clears the stage. */
 export function StoryStage({ land, info, tale, guard, art, onward, onClear }: Props) {
@@ -29,7 +27,6 @@ export function StoryStage({ land, info, tale, guard, art, onward, onClear }: Pr
   const line = lines[at], last = at === lines.length - 1, evil = line.who === guard.name;
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => { button.current?.focus({ preventScroll: true }); }, [last]);
-  const other = HEROES.find((h) => h.id !== hero)!.id;
   return (
     <div className="play-world" id="story-scene">
       <Scenery land={land} level={info.slug} shot={line.shot} dim={line.dim} />
@@ -37,7 +34,7 @@ export function StoryStage({ land, info, tale, guard, art, onward, onClear }: Pr
       <div className="cast" aria-hidden="true">
         <HeroArt id={hero} alive className="cast-hero" />
         <PipArt className={`cast-pip ${line.who === "Pip" ? "cast-speaks" : ""}`} />
-        {!NO_PICTURE.includes(land) && at > 0 && !evil && <HeroArt id={other} alive className={`cast-local ${line.who === local ? "cast-speaks" : ""}`} />}
+        {at > 0 && !evil && <LocalArt land={land} talks={line.who === local} className="cast-local" />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         {evil && <img src={`/art/bosses/${art}.webp`} alt="" className={`pixels cast-guard guard-${guard.motion}`} />}
       </div>

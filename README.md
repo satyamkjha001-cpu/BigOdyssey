@@ -212,6 +212,7 @@ All pictures are drawn by Python programs that need numpy and Pillow:
 | `python3 scripts/art/draw_level_bosses.py [level]` | The boss at the end of each level |
 | `python3 scripts/art/draw_heroes.py` | The two heroes |
 | `python3 scripts/art/draw_guide.py` | Pip the owl |
+| `python3 scripts/art/draw_locals.py [land]` | Whoever asks for help in each land |
 | `python3 scripts/art/draw_items.py` | The item of every level |
 
 ### Add a level
