@@ -48,6 +48,18 @@ describe("judge", () => {
     expect(r.verdict).toBe("slow");
     expect(explain(r)).toContain("same place");
   });
+  it("hands over real strings and still counts what is read", () => {
+    const t = task("isMirror"), first = (code: string, x = t) => judge(code, x)[0];
+    expect(judge('function isMirror(word) { return typeof word === "string" && word === [...word].reverse().join("") ? 1 : 0; }', t).every((r) => r.verdict === "pass")).toBe(true);
+    expect(judge(t.answer, t).map((r) => r.steps)).toEqual([4, 2, 4, 4, 0, 900]);
+    expect(first('function isMirror(word) { return word.split("").reverse().join("") === word ? 1 : 0; }')).toMatchObject({ verdict: "pass", steps: 5, path: [0, 1, 2, 3, 4] });
+    expect(first("function isMirror(word) { return word.slice(1, 3) === \"ev\" && word.charAt(0) === \"l\" && word.at(-1) === \"l\" ? 1 : 0; }")).toMatchObject({ verdict: "pass", path: [1, 2, 0, 4] });
+    expect(firstFail("function isMirror(word) { for (const a of word) for (const b of word) if (a === 1) return 0; return [...word].reverse().join('') === `${word}` ? 1 : 0; }", t)).toMatchObject({ verdict: "slow", steps: 20 });
+    expect(explain(firstFail("function isMirror(word) { return word.foo.bar; }", t)!)).toContain("error");
+    expect(judge("function countPhrase(wall, phrase) { let c = 0; for (let i = 0; i < wall.length; i++) if (wall.startsWith(phrase, i)) c++; return c; }", task("countPhrase")).slice(0, 4).every((r) => r.verdict === "pass")).toBe(true);
+    const cubic = "function longestEcho(s) { let best = 0; for (let i = 0; i < s.length; i++) for (let j = i; j < s.length; j++) { let ok = true; for (let a = i, b = j; a < b; a++, b--) if (s[a] !== s[b]) { ok = false; break; } if (ok) best = Math.max(best, j - i + 1); } return best; }";
+    expect(firstFail(cubic, task("longestEcho"))?.verdict).toBe("slow");
+  });
   it("explains what went wrong with a linked list", () => {
     const say = (code: string, fn: string) => explain(firstFail(code, task(fn))!);
     expect(say("function reverseRiver(head) { return head; }", "reverseRiver")).toBe("You returned 0 -> 2 -> 1 -> 3, but the answer is 3 -> 1 -> 2 -> 0. You never looked at a node.");

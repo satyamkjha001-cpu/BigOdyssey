@@ -1,13 +1,12 @@
-// The quests of String Woods. Words reach the code as numbers: a is 1, b is 2, and so on.
+// The quests of String Woods. The code gets real strings. Tests write the letters as numbers: a is 1, b is 2, and so on.
 import { bag, chain, frame, grid, net, pile, row, tree, type Frame } from "@/game/lessons/frames";
 import { bug, order, pick } from "@/game/lessons/asks";
 import { code, quest } from "./make";
 import type { Mission } from "../types";
 
-/** A word as numbers, a = 1. */
+/** A word as the tests keep it. */
 const w = (word: string) => [...word].map((c) => c.charCodeAt(0) - 96);
 const L = (word: string) => [...word];
-const AS_NUMBERS = "Each letter arrives as a number: a is 1, b is 2, up to z is 26.";
 
 export const STRING_QUESTS: Mission[] = [
   quest("mirror-words", "meadow", {
@@ -25,7 +24,7 @@ export const STRING_QUESTS: Mission[] = [
       bug("This should check for a mirror word. Which line is wrong?", "i, j = 0, len(s)\nwhile i < j:\n    if s[i] != s[j]: return False\n    i += 1\n    j -= 1\nreturn True", 1, "The last index is len(s) - 1. This starts one place past the end."),
     ],
     task: code({
-      fn: "isMirror", params: ["word"], gives: "count", title: "Open the mirror path", brief: `Return 1 if the word reads the same both ways, or 0 if not. ${AS_NUMBERS} An empty word is a mirror.`,
+      fn: "isMirror", text: true, params: ["word"], gives: "count", title: "Open the mirror path", brief: `word is a string of small letters. Return 1 if it reads the same both ways, or 0 if not. An empty string is a mirror.`,
       hints: ["Use one index from the left and one from the right.", "Return 0 at the first pair that differs, and 1 if the indexes meet."],
       tests: [["LEVEL", w("level"), 1], ["LEMON", w("lemon"), 0], ["Even length: NOON", w("noon"), 1], ["Wrong in the middle: ABCA", w("abca"), 0], ["Empty word", [], 1], ["900 equal letters", { n: 900, start: 1, step: 0 }, 1]],
       js: `function isMirror(word) {
@@ -62,19 +61,23 @@ export const STRING_QUESTS: Mission[] = [
       pick("cost", "The words grow from 10 letters to 10 million. How many counters do you need?", ["Still 26", "10 million", "About 23"], "There is one for each letter of the alphabet, so the space is O(1)."),
     ],
     task: code({
-      fn: "lettersToChange", params: ["letters"], gives: "count", title: "Compare the signs", brief: `The first half of letters is one word and the second half is the other. Both have the same length. Return how many letters of the first must change to make them anagrams. ${AS_NUMBERS}`,
+      fn: "lettersToChange", text: true, params: ["letters"], gives: "count", title: "Compare the signs", brief: "letters is a string that holds both signs. Its first half is one word and its second half is the other, and both have the same length. Return how many letters of the first must change to make them anagrams.",
       hints: ["Count up over the first half and down over the second.", "Add up only the counts above 0: each is a letter with no partner."],
       tests: [["STONE and NOTES", w("stonenotes"), 0], ["STONE and STOVE", w("stonestove"), 1], ["Nothing shared", w("abcxyz"), 3], ["Repeats: AAB and ABB", w("aababb"), 1], ["Empty signs", [], 0], ["Two rows of 200 equal letters", { n: 400, start: 5, step: 0 }, 0]],
       js: `function lettersToChange(letters) {
-  const counts = Array(27).fill(0), half = letters.length / 2;
-  for (let i = 0; i < letters.length; i++) counts[letters[i]] += i < half ? 1 : -1;
-  return counts.reduce((sum, c) => sum + Math.max(0, c), 0);
+  const counts = {}, half = letters.length / 2;
+  for (let i = 0; i < letters.length; i++) {
+    const letter = letters[i];
+    counts[letter] = (counts[letter] ?? 0) + (i < half ? 1 : -1);
+  }
+  return Object.values(counts).reduce((sum, c) => sum + Math.max(0, c), 0);
 }`,
       py: `def lettersToChange(letters):
-    counts, half = [0] * 27, len(letters) // 2
+    counts, half = {}, len(letters) // 2
     for i in range(len(letters)):
-        counts[letters[i]] += 1 if i < half else -1
-    return sum(c for c in counts if c > 0)`,
+        letter = letters[i]
+        counts[letter] = counts.get(letter, 0) + (1 if i < half else -1)
+    return sum(c for c in counts.values() if c > 0)`,
     }),
   }),
   quest("hidden-phrase", "meadow", {
@@ -92,27 +95,25 @@ export const STRING_QUESTS: Mission[] = [
       pick("faster", "The simple search is slow on AAAA...AB. What does KMP do better?", ["It uses what already matched, so it never goes back in the text", "It sorts the letters first", "It checks only every second position"], "After a partial match, KMP knows how much of the phrase still fits."),
     ],
     task: code({
-      fn: "countPhrase", params: ["wall", "target"], gives: "count", title: "Count the copies", brief: `The phrase is the first target letters of the wall. Return how many times it appears in the wall, counting the first one and any overlaps. ${AS_NUMBERS}`,
-      hints: ["Copy the wall first, so that comparing doesn't cost steps.", "Try every start from 0 to n - target, and stop comparing at the first mismatch."],
-      tests: [["ANANA, 3 letters", w("anana"), 2, 3], ["AAAA, 2 letters", w("aaaa"), 3, 2], ["Only the first", w("abcd"), 1, 2], ["The whole wall", w("owl"), 1, 3], ["500 equal letters", { n: 500, start: 3, step: 0 }, 491, 10]],
-      js: `function countPhrase(wall, target) {
-  const a = [...wall];
+      fn: "countPhrase", text: true, phrase: true, params: ["wall", "phrase"], gives: "count", title: "Count the copies", brief: "wall and phrase are strings, and the wall begins with the phrase. Return how many times the phrase appears in the wall, counting the first one and any overlaps.",
+      hints: ["The phrase can start anywhere from 0 to the length of the wall minus the length of the phrase.", "At each start, compare letter by letter and stop at the first mismatch."], limit: (size) => Math.max(60, size * 12),
+      tests: [["ANANA and ANA", w("anana"), 2, 3], ["AAAA and AA", w("aaaa"), 3, 2], ["Only the first", w("abcd"), 1, 2], ["The whole wall", w("owl"), 1, 3], ["500 equal letters", { n: 500, start: 3, step: 0 }, 491, 10]],
+      js: `function countPhrase(wall, phrase) {
   let count = 0;
-  for (let i = 0; i + target <= a.length; i++) {
+  for (let i = 0; i + phrase.length <= wall.length; i++) {
     let k = 0;
-    while (k < target && a[i + k] === a[k]) k++;
-    if (k === target) count++;
+    while (k < phrase.length && wall[i + k] === phrase[k]) k++;
+    if (k === phrase.length) count++;
   }
   return count;
 }`,
-      py: `def countPhrase(wall, target):
-    a = list(wall)
+      py: `def countPhrase(wall, phrase):
     count = 0
-    for i in range(len(a) - target + 1):
+    for i in range(len(wall) - len(phrase) + 1):
         k = 0
-        while k < target and a[i + k] == a[k]:
+        while k < len(phrase) and wall[i + k] == phrase[k]:
             k += 1
-        if k == target:
+        if k == len(phrase):
             count += 1
     return count`,
     }),
@@ -138,9 +139,9 @@ export const STRING_QUESTS: Mission[] = [
       pick("cost", "There are two edges. Why is this O(n) and not O(n²)?", ["Each edge moves forwards at most n times", "The alphabet is small", "The song is sorted"], "Together the edges make at most 2n moves."),
     ],
     task: code({
-      fn: "longestSolo", params: ["song"], gives: "count", title: "Hear the longest stretch", brief: "Return the length of the longest run of neighbours in which no number appears twice.",
+      fn: "longestSolo", text: true, params: ["song"], gives: "count", title: "Hear the longest stretch", brief: "song is a string in which each letter is a note. Return the length of the longest stretch of neighbours in which no letter appears twice.",
       hints: ["Remember the last index at which each note was heard.", "When a note repeats, set left to the bigger of left and its last index + 1."],
-      tests: [["ABCADB", w("abcadb"), 4], ["ABBA", w("abba"), 2], ["All the same", w("zzzz"), 1], ["Silence", [], 0], ["600 different notes", { n: 600, start: 1, step: 1 }, 600]],
+      tests: [["ABCADB", w("abcadb"), 4], ["ABBA", w("abba"), 2], ["All the same", w("zzzz"), 1], ["Silence", [], 0], ["The alphabet, sung 23 times", Array.from({ length: 598 }, (_, i) => (i % 26) + 1), 26]],
       js: `function longestSolo(song) {
   const last = new Map();
   let left = 0, best = 0;
@@ -178,35 +179,32 @@ export const STRING_QUESTS: Mission[] = [
       pick("cost", "Growing from one centre takes up to n / 2 steps, and there are 2n - 1 centres. What is the total?", ["O(n²)", "O(n)", "O(n log n)"], "About n centres times n steps."),
     ],
     task: code({
-      fn: "longestEcho", params: ["letters"], gives: "count", title: "Speak the longest echo", brief: `Return the length of the longest run of letters that reads the same both ways. ${AS_NUMBERS}`,
-      hints: ["Copy the letters first. Write a helper that grows from a left and a right index.", "For every i, grow from (i, i) and from (i, i + 1)."],
-      tests: [["CABBAD", w("cabbad"), 4], ["RACECARS", w("racecars"), 7], ["No repeats", w("abcd"), 1], ["Nothing written", [], 0], ["The whole text", w("noon"), 4], ["300 equal letters", { n: 300, start: 2, step: 0 }, 300]],
+      fn: "longestEcho", text: true, params: ["letters"], gives: "count", title: "Speak the longest echo", brief: "letters is a string. Return the length of its longest run of neighbours that reads the same both ways.",
+      hints: ["Write a helper that grows from a left and a right index while both letters match.", "For every i, grow from (i, i) and from (i, i + 1)."], limit: (size) => Math.max(120, size * size * 2),
+      tests: [["CABBAD", w("cabbad"), 4], ["RACECARS", w("racecars"), 7], ["No repeats", w("abcd"), 1], ["Nothing written", [], 0], ["The whole text", w("noon"), 4], ["100 equal letters", { n: 100, start: 2, step: 0 }, 100]],
       js: `function longestEcho(letters) {
-  const a = [...letters];
   let best = 0;
   const grow = (i, j) => {
-    while (i >= 0 && j < a.length && a[i] === a[j]) {
+    while (i >= 0 && j < letters.length && letters[i] === letters[j]) {
       i--;
       j++;
     }
     best = Math.max(best, j - i - 1);
   };
-  for (let i = 0; i < a.length; i++) {
+  for (let i = 0; i < letters.length; i++) {
     grow(i, i);
     grow(i, i + 1);
   }
   return best;
 }`,
       py: `def longestEcho(letters):
-    a = list(letters)
-
     def grow(i, j):
-        while i >= 0 and j < len(a) and a[i] == a[j]:
+        while i >= 0 and j < len(letters) and letters[i] == letters[j]:
             i -= 1
             j += 1
         return j - i - 1
 
-    return max((max(grow(i, i), grow(i, i + 1)) for i in range(len(a))), default=0)`,
+    return max((max(grow(i, i), grow(i, i + 1)) for i in range(len(letters))), default=0)`,
     }),
   }),
 ];

@@ -4,7 +4,7 @@ import { choice, film, row, seen, type Input } from "@/game/battle/picture";
 import { code } from "../missions/quests/make";
 import type { Battle } from "./types";
 
-export const letter = (v: number) => String.fromCharCode(64 + v);
+const letter = (v: number) => String.fromCharCode(96 + v);
 
 function run({ list }: Input) {
   const f = film(), n = list.length;
@@ -48,7 +48,7 @@ export const mirrorMoth: Battle = {
   goal: "Decide whether a word becomes a mirror when at most one letter is removed.",
   understand: {
     problem: "A mirror word reads the same from both ends. Decide whether the word is a mirror, or would be one without a single letter.",
-    input: "letters: the word as numbers, where 1 is A and 26 is Z", output: "1 if it can be saved, 0 if it's lost", limits: ["Removing nothing is allowed too.", "An empty word and a single letter are mirrors.", "Only one letter may go."],
+    input: "letters: the word as a string of small letters", output: "1 if it can be saved, 0 if it's lost", limits: ["Removing nothing is allowed too.", "An empty word and a single letter are mirrors.", "Only one letter may go."],
     example: "ABCA can be saved: without the B it is ACA. ABCD can't.",
     asks: [pick("predict", "Can NOXON be saved, and can NOOXN?", ["Both can", "Only NOXON", "Neither"], "NOXON is a mirror already. NOOXN becomes NOON when the X is removed.")],
   },
@@ -63,7 +63,7 @@ export const mirrorMoth: Battle = {
     order("Arrange the check with one torn letter.", ["Compare the outer letters", "Move inwards while they match", "Stop at the first pair that differs", "Check the rest without the left one", "If that fails, check it without the right one"], "Only the first pair that differs can hold the spoilt letter, so you find it before you try anything."),
   ],
   task: code({
-    fn: "canBeSaved", params: ["letters"], gives: "count", title: "Save the word", brief: "Return 1 if the word is a mirror after removing at most one letter. Otherwise return 0. Each letter is a number.",
+    fn: "canBeSaved", text: true, params: ["letters"], gives: "count", title: "Save the word", brief: "letters is a string. Return 1 if it is a mirror word after removing at most one letter. Otherwise return 0.",
     limit: (n) => Math.max(20, n * 5), hints: ["Move left and right inwards while the letters are equal. If they meet, return 1.", "Write a helper that checks whether everything from a to b is a mirror.", "At the first pair that differs, return 1 if the helper accepts left + 1 to right, or left to right - 1."],
     tests: [["LEVELS", [12, 5, 22, 5, 12, 19], 1], ["Already a mirror", [14, 15, 15, 14], 1], ["Two faults", [1, 2, 3, 4], 0], ["Skip the left one", [2, 1, 3, 3, 1], 1], ["Looks saved, but isn't", [1, 2, 3, 4, 5, 1], 0], ["One letter", [7], 1], ["Empty word", [], 1], ["200 letters", { n: 200, start: 1, step: 0 }, 1]],
     js: "function canBeSaved(letters) {\n  const mirror = (a, b) => {\n    while (a < b) if (letters[a++] !== letters[b--]) return false;\n    return true;\n  };\n  let left = 0, right = letters.length - 1;\n  while (left < right && letters[left] === letters[right]) { left++; right--; }\n  return mirror(left + 1, right) || mirror(left, right - 1) ? 1 : 0;\n}",

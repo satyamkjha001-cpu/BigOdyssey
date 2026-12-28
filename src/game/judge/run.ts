@@ -1,7 +1,7 @@
 // Sends the player's code to the right place to run, and collects the results.
 import type { Language } from "./languages";
 import { workerSource } from "./worker-source";
-import { factsOf } from "./nodes";
+import { factsOf, inOneGo } from "./nodes";
 import type { RunResult, Task, TestResult } from "./types";
 
 type Done = { index: number; state: "done"; steps: number; path: number[]; slow: boolean; got: number | string; /** What JavaScript calls the returned value. */ type: string; message?: string };
@@ -11,7 +11,7 @@ type Message = { index: number; state: "start" } | Done | { state: "finished" };
 export function toResult(task: Task, done: Done): TestResult {
   const test = task.tests[done.index];
   const verdict = done.slow ? "slow" : done.message !== undefined ? "error" : done.type === typeof test.expected && done.got === test.expected ? "pass" : "wrong";
-  return { ...factsOf(task, done.index), verdict, steps: done.steps, path: done.path, got: String(done.got), message: done.message };
+  return inOneGo({ ...factsOf(task, done.index), verdict, steps: done.steps, path: done.path, got: String(done.got), message: done.message });
 }
 
 /** Runs the code away from the page, so even an endless loop can't freeze the game. */

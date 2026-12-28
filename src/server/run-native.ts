@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { factsOf } from "@/game/judge/nodes";
+import { factsOf, inOneGo } from "@/game/judge/nodes";
 import type { RunResult, Task, TestResult } from "@/game/judge/types";
 import { buildProgram, compileMessage, type NativeLanguage } from "./programs";
 
@@ -50,7 +50,7 @@ export function parseResults(text: string, task: Task, ended: { late: boolean })
     const t = task.tests[i];
     const [steps, slow, kind, value] = [Number(f[2]), f[3] === "1", f[4], f[5]];
     const verdict = slow ? "slow" : kind === "error" ? "error" : kind === "ok" && value === String(t.expected) ? "pass" : "wrong";
-    tests.push({ ...factsOf(task, i), verdict, steps, path: f[6] ? f[6].split(",").map(Number) : [], got: kind === "none" ? "nothing" : value, message: kind === "error" ? value : undefined });
+    tests.push(inOneGo<TestResult>({ ...factsOf(task, i), verdict, steps, path: f[6] ? f[6].split(",").map(Number) : [], got: kind === "none" ? "nothing" : value, message: kind === "error" ? value : undefined }));
     open = -1;
     if (verdict !== "pass") return { tests };
   }

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Battle } from "@/content/bosses";
 import { explain } from "@/game/judge/explain";
-import { answerText } from "@/game/judge/nodes";
+import { answerText, shown as inCode, textOf } from "@/game/judge/nodes";
 import { draftKey, LANGUAGE_NAMES, readingOf, starterFor, type Language } from "@/game/judge/languages";
 import { runCode } from "@/game/judge/run";
 import { sizeOf, valueAt, type RunResult, type Test, type TestResult } from "@/game/judge/types";
@@ -112,7 +112,7 @@ function Duel({ battle, language, onRun, onHint, onHit, onFail, done, onDone }: 
       <section className="bb-panel duel-code">
         <h2 className="font-title text-3xl leading-none">{task.title}</h2>
         <p className="mt-2">{task.brief}</p>
-        <p className="mt-1.5 text-[15px]"><strong>Example:</strong> {task.tree || task.chain ? `the ${task.tree ? "tree" : "path"} on the board, with ${task.params[1]} = ${example.target},` : task.params.map((p, i) => `${p} = ${i ? example.target : `[${Array.isArray(example.list) ? example.list.join(", ") : ""}]`}`).join(", ")} gives {answerText(example.expected, task.gives)}.</p>
+        <p className="mt-1.5 text-[15px]"><strong>Example:</strong> {task.tree || task.chain ? `the ${task.tree ? "tree" : "path"} on the board, with ${task.params[1]} = ${example.target},` : task.text && !task.params[1] ? `${task.params[0]} = ${inCode(textOf(example.list))}` : task.params.map((p, i) => `${p} = ${i ? example.target : `[${Array.isArray(example.list) ? example.list.join(", ") : ""}]`}`).join(", ")} gives {answerText(example.expected, task.gives)}.</p>
         <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1"><LanguagePicker disabled={busy || playing} /><p className="text-[15px]">{readingOf(task, language)}</p></div>
         <CodeEditor id="code" indent={language === "javascript" ? 2 : 4} value={code} onChange={setCode} onRun={go} />
         <div className="mt-3 flex flex-wrap gap-3">

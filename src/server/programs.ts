@@ -1,4 +1,4 @@
-import { amountOf, givesNode, givesWords, placesOf, realValue } from "@/game/judge/nodes";
+import { amountOf, givesNode, givesWords, placesOf, secondOf, textOf } from "@/game/judge/nodes";
 import { sizeOf, type Task } from "@/game/judge/types";
 
 /**
@@ -11,14 +11,14 @@ export type NativeLanguage = "python" | "java" | "cpp";
 
 const spec = (task: Task) =>
   task.tests.map((t) => ({
-    list: Array.isArray(t.list) && !task.tree ? t.list : [], n: sizeOf(t.list), start: Array.isArray(t.list) ? 0 : t.list.start, step: Array.isArray(t.list) ? 0 : t.list.step, turn: Array.isArray(t.list) ? 0 : t.list.turn ?? 0,
-    formula: !Array.isArray(t.list), target: t.target === undefined ? null : realValue(task, t.target), expected: t.expected, limit: task.limit(amountOf(task, t.list)),
-    places: task.tree ? placesOf(task, t.list) : [],
+    list: Array.isArray(t.list) && !task.tree && !task.text ? t.list : [], n: sizeOf(t.list), start: Array.isArray(t.list) ? 0 : t.list.start, step: Array.isArray(t.list) ? 0 : t.list.step, turn: Array.isArray(t.list) ? 0 : t.list.turn ?? 0,
+    formula: !Array.isArray(t.list), target: t.target === undefined ? null : secondOf(task, t.list, t.target), expected: t.expected, limit: task.limit(amountOf(task, t.list)),
+    places: task.tree ? placesOf(task, t.list) : [], text: task.text ? textOf(t.list) : "",
   }));
 /** Words are plain letters and spaces, so the quotes of JSON are right in every language. */
 const literal = (v: number | string) => JSON.stringify(v);
 /** What Java and C++ call the values, the second input and the result. */
-const kinds = (task: Task, text: string) => ({ value: task.words ? text : "int", none: task.words ? '""' : "0", gives: givesWords(task) ? text : "long", big: givesWords(task) ? text : "long long" });
+const kinds = (task: Task, text: string) => ({ value: task.words ? text : "int", second: task.words || task.phrase ? text : "int", none: task.words || task.phrase ? '""' : "0", gives: givesWords(task) ? text : "long", big: givesWords(task) ? text : "long long" });
 
 /** A call whose returned node is turned into what the tests expect. */
 const told = (task: Task, on: string, call: string) => (givesNode(task) ? `${on}${task.gives === "list" ? "whole" : "one"}(${call})` : call);
@@ -54,10 +54,32 @@ class Looks:
     def __init__(self, t): self.limit = t["limit"]; self.steps = 0; self.path = []; self.slow = False
     def at(self, i):
         if self.path and self.path[-1] == i: return
+        self.read(i)
+    def read(self, i):
         if self.steps >= self.limit:
             self.slow = True
             raise Stop()
         self.steps += 1; self.path.append(i)
+class Text(str):
+    """A real string that notes which letters are read. What comes out of it is plain text again."""
+    def __getitem__(self, i):
+        if isinstance(i, slice):
+            for k in range(*i.indices(len(self))): self.looks.read(k)
+        elif isinstance(i, int) and -len(self) <= i < len(self): self.looks.read(i % len(self))
+        return str.__getitem__(self, i)
+    def __iter__(self):
+        for i in range(len(self)): yield self[i]
+    def __str__(self): return "".join(self)
+def whole(name):
+    act = getattr(str, name)
+    def call(self, *a, **k):
+        for i in range(len(self)): self.looks.read(i)
+        return act(self, *a, **k)
+    return call
+for name in dir(str):
+    if name[0] != "_" and name != "maketrans" or name == "__contains__": setattr(Text, name, whole(name))
+Text.__name__ = Text.__qualname__ = "str"
+def text(looks, t): out = Text(t); out.looks = looks; return out
 class TreeNode:
     __slots__ = ("_n",)
     def __init__(self, *n): object.__setattr__(self, "_n", n)
@@ -121,8 +143,8 @@ if not callable(fn):
     say("X", "There is no function called ${task.fn}."); sys.exit()
 for i, t in enumerate(json.load(open("tests.json"))):
     say("S", i)
-    row = ${task.tree || task.chain ? "Looks(t)" : "Row(t)"}; kind = "ok"; got = None
-    first = ${task.chain ? 'chain(row, t["list"])' : task.tree ? 'grow(row, t["places"])' : "row"}
+    row = ${task.tree || task.chain || task.text ? "Looks(t)" : "Row(t)"}; kind = "ok"; got = None
+    first = ${task.text ? 'text(row, t["text"])' : task.chain ? 'chain(row, t["list"])' : task.tree ? 'grow(row, t["places"])' : "row"}
     try:
         got = fn(first) if t["target"] is None else fn(first, t["target"])
         ${givesNode(task) ? `got = tell(got, ${task.gives === "list" ? "True" : "False"})` : "pass"}
@@ -141,6 +163,9 @@ const CPP_LOOKS = `struct Looks {
   Looks(int limit) : limit(limit) {}
   void at(int i) {
     if (!path.empty() && path.back() == i) return;
+    read(i);
+  }
+  void read(int i) {
     if (steps >= limit) { slow = true; throw Stop{}; }
     steps++; path.push_back(i);
   }
@@ -191,8 +216,48 @@ public:
 };
 `;
 
+/**
+ * The player's code lives in a namespace whose own string is a std::string that notes which letters are read.
+ * A copy reads every letter once and is an ordinary string from then on.
+ */
+const CPP_TEXT = `${CPP_LOOKS}namespace play {
+class string : public std::string {
+  Looks* looks_ = nullptr;
+  using Base = std::string;
+  void some(size_t a, size_t b) const { if (looks_) for (size_t i = a; i < b && i < size(); i++) looks_->read((int)i); }
+  void see(size_t i) const { if (i > size()) throw std::out_of_range("Index " + std::to_string((long long)i) + " is outside this string of " + std::to_string(size())); some(i, i + 1); }
+  const string& all() const { some(0, size()); return *this; }
+public:
+  using std::basic_string<char>::basic_string;
+  string() = default;
+  string(const Base& s) : Base(s) {}
+  string(Base&& s) : Base(std::move(s)) {}
+  string(const string& s) : Base(static_cast<const Base&>(s.all())) {}
+  string(string&& s) : Base(std::move(static_cast<Base&>(s))), looks_(s.looks_) {}
+  string(Looks* looks, const char* s) : Base(s), looks_(looks) {}
+  string& operator=(const string& s) { s.all(); Base::operator=(static_cast<const Base&>(s)); looks_ = nullptr; return *this; }
+  string& operator=(string&& s) { Base::operator=(std::move(static_cast<Base&>(s))); looks_ = s.looks_; return *this; }
+  char& operator[](size_t i) { see(i); return Base::operator[](i); }
+  const char& operator[](size_t i) const { see(i); return Base::operator[](i); }
+  char& at(size_t i) { see(i); return Base::at(i); }
+  const char& at(size_t i) const { see(i); return Base::at(i); }
+  char& front() { see(0); return Base::front(); }
+  char& back() { see(size() - 1); return Base::back(); }
+  auto begin() { all(); return Base::begin(); }
+  auto begin() const { all(); return Base::begin(); }
+  auto rbegin() { all(); return Base::rbegin(); }
+  auto rbegin() const { all(); return Base::rbegin(); }
+  string substr(size_t from = 0, size_t count = npos) const { some(from, count > size() ? size() : from + count); return string(Base::substr(from, count)); }
+  template <class... A> size_t find(A&&... a) const { all(); return Base::find(std::forward<A>(a)...); }
+};
+}
+template <> struct std::hash<play::string> { size_t operator()(const play::string& s) const { return std::hash<std::string>()(s); } };
+`;
+/** Everything has to be included before the namespace opens. */
+const CPP_MORE = ["array", "bitset", "cctype", "cstring", "deque", "iostream", "list", "numeric", "optional", "queue", "sstream", "stack", "string_view", "tuple", "utility"].map((h) => `#include <${h}>\n`).join("");
+
 function cpp(task: Task, code: string): Program {
-  const k = kinds(task, "std::string"), places = (t: ReturnType<typeof spec>[number]) => (task.tree ? `,{${t.places.map((v) => (v === null ? `{false,${k.none}}` : `{true,${literal(v)}}`)).join(",")}}` : "");
+  const k = kinds(task, "std::string"), places = (t: ReturnType<typeof spec>[number]) => (task.tree ? `,{${t.places.map((v) => (v === null ? `{false,${k.none}}` : `{true,${literal(v)}}`)).join(",")}}` : task.text ? `,${literal(t.text)}` : "");
   const main = `#include <algorithm>
 #include <climits>
 #include <cmath>
@@ -205,7 +270,7 @@ function cpp(task: Task, code: string): Program {
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
-struct Stop {};
+${task.text ? CPP_MORE : ""}struct Stop {};
 class Row {
   std::vector<int> list_; int n_, start_, step_, turn_, limit_; bool formula_;
 public:
@@ -222,20 +287,20 @@ public:
     return formula_ ? start_ + step_ * (((int)i + turn_) % n_) : list_[i];
   }
 };
-${task.tree ? cppTree(k.value) : task.chain ? CPP_CHAIN : ""}using namespace std;
-#line 1 "solution.cpp"
+${task.tree ? cppTree(k.value) : task.chain ? CPP_CHAIN : task.text ? CPP_TEXT : ""}using namespace std;
+${task.text ? "namespace play {\n" : ""}#line 1 "solution.cpp"
 ${code}
 #line 1 "main.cpp"
-int main() {
+${task.text ? "}\n" : ""}int main() {
   std::ofstream out("results.txt");
-  struct Test { std::vector<int> list; int n, start, step, turn; bool formula; ${k.value} target; ${k.big} expected; int limit;${task.tree ? " std::vector<Place> places;" : ""} };
+  struct Test { std::vector<int> list; int n, start, step, turn; bool formula; ${k.second} target; ${k.big} expected; int limit;${task.tree ? " std::vector<Place> places;" : task.text ? " const char* text;" : ""} };
   std::vector<Test> tests = {${spec(task).map((t) => `{{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target === null ? k.none : literal(t.target)},${literal(t.expected)},${t.limit}${places(t)}}`).join(",\n")}};
   for (int i = 0; i < (int)tests.size(); i++) {
     Test& t = tests[i];
     out << "S\\t" << i << std::endl;
-    ${task.tree || task.chain ? "Looks row(t.limit);" : "Row row(t.list, t.n, t.start, t.step, t.turn, t.formula, t.limit);"}
+    ${task.tree || task.chain || task.text ? "Looks row(t.limit);" : "Row row(t.list, t.n, t.start, t.step, t.turn, t.formula, t.limit);"}
     std::string kind = "ok", message; ${k.big} got = ${givesWords(task) ? '""' : "0"};
-    try { got = ${told(task, "ListNode::", `${task.fn}(${task.tree ? "grow(&row, t.places)" : task.chain ? "ListNode::chain(&row, t.list)" : "row"}${task.params.length > 1 ? ", t.target" : ""})`)}; }
+    try { got = ${told(task, "ListNode::", `${task.text ? "play::" : ""}${task.fn}(${task.text ? "play::string(&row, t.text)" : task.tree ? "grow(&row, t.places)" : task.chain ? "ListNode::chain(&row, t.list)" : "row"}${task.params.length > 1 ? ", t.target" : ""})`)}; }
     catch (Stop&) {}
     catch (std::exception& e) { kind = "error"; message = e.what(); }
     out << "D\\t" << i << "\\t" << row.steps << "\\t" << row.slow << "\\t" << kind << "\\t";
@@ -255,7 +320,9 @@ const JAVA_LOOKS = `class Looks {
   final int limit; int steps = 0, last = -1; boolean slow = false; final StringBuilder path = new StringBuilder();
   Looks(int limit) { this.limit = limit; }
   void at(int i) {
-    if (i == last) return;
+    if (i != last) read(i);
+  }
+  void read(int i) {
     if (steps >= limit) { slow = true; throw new Row.Stop(); }
     path.append(steps++ == 0 ? "" : ",").append(i); last = i;
   }
@@ -294,6 +361,74 @@ const javaTree = (value: string) => `${JAVA_LOOKS}class TreeNode {
 }
 `;
 
+/** The methods of String that are counted when they are called on the string of the test, and which letters each one reads. */
+const JAVA_READS: [head: string, call: string, reads: string][] = [
+  ["char charAt(String s, int i)", "charAt(i)", "some(s, i, i + 1)"], ["int codePointAt(String s, int i)", "codePointAt(i)", "some(s, i, i + 1)"],
+  ["String substring(String s, int a)", "substring(a)", "some(s, a, s.length())"], ["String substring(String s, int a, int b)", "substring(a, b)", "some(s, a, b)"],
+  ["char[] toCharArray(String s)", "toCharArray()", "all(s)"], ["java.util.stream.IntStream chars(String s)", "chars()", "all(s)"], ["String[] split(String s, String by)", "split(by)", "all(s)"],
+  ["int indexOf(String s, int c)", "indexOf(c)", "all(s)"], ["int indexOf(String s, String x)", "indexOf(x)", "all(s)"], ["int lastIndexOf(String s, int c)", "lastIndexOf(c)", "all(s)"], ["boolean contains(String s, CharSequence x)", "contains(x)", "all(s)"],
+];
+/**
+ * Java's String is final, so it can't be watched from inside. Instead, the calls in the player's compiled class are pointed at Watch:
+ * "invokevirtual String.charAt(int)" becomes "invokestatic Watch.charAt(String, int)". Both take three bytes, so nothing else moves.
+ */
+const JAVA_TEXT = `${JAVA_LOOKS}class Watch {
+  static String text; static Looks looks;
+  static void some(String s, int a, int b) { if (s == text) for (int i = Math.max(0, a); i < b && i < s.length(); i++) looks.read(i); }
+  static void all(String s) { some(s, 0, s.length()); }
+${JAVA_READS.map(([head, call, reads]) => `  static ${head} { ${reads}; return s.${call}; }`).join("\n")}
+  static void install() throws IOException {
+    for (File f : new File(".").listFiles((d, n) -> n.startsWith("Solution") && n.endsWith(".class"))) { byte[] b = java.nio.file.Files.readAllBytes(f.toPath()); java.nio.file.Files.write(f.toPath(), patch(b)); }
+  }
+  static int u2(byte[] b, int i) { return (b[i] & 255) << 8 | b[i + 1] & 255; }
+  static int i4(byte[] b, int i) { return u2(b, i) << 16 | u2(b, i + 2); }
+  static byte[] patch(byte[] b) throws IOException {
+    java.util.Set<String> known = new java.util.HashSet<>();
+    for (java.lang.reflect.Method m : Watch.class.getDeclaredMethods()) known.add(m.getName() + java.lang.invoke.MethodType.methodType(m.getReturnType(), m.getParameterTypes()).toMethodDescriptorString());
+    int count = u2(b, 8), end = 10, next = count; int[] at = new int[count];
+    for (int i = 1; i < count; i++) {
+      at[i] = end; int tag = b[end];
+      end += tag == 1 ? 3 + u2(b, end + 1) : tag == 15 ? 4 : tag == 7 || tag == 8 || tag == 16 || tag == 19 || tag == 20 ? 3 : tag == 5 || tag == 6 ? 9 : 5;
+      if (tag == 5 || tag == 6) i++;
+    }
+    ByteArrayOutputStream more = new ByteArrayOutputStream(); DataOutputStream add = new DataOutputStream(more);
+    java.util.Map<Integer, Integer> to = new java.util.HashMap<>();
+    add.writeByte(1); add.writeUTF("Watch"); add.writeByte(7); add.writeShort(next); int owner = next + 1; next += 2;
+    for (int i = 1; i < count; i++) {
+      if (at[i] == 0 || b[at[i]] != 10 || !utf(b, at[u2(b, at[u2(b, at[i] + 1)] + 1)]).equals("java/lang/String")) continue;
+      int pair = at[u2(b, at[i] + 3)]; String name = utf(b, at[u2(b, pair + 1)]), type = "(Ljava/lang/String;" + utf(b, at[u2(b, pair + 3)]).substring(1);
+      if (!known.contains(name + type)) continue;
+      add.writeByte(1); add.writeUTF(type); add.writeByte(12); add.writeShort(u2(b, pair + 1)); add.writeShort(next); add.writeByte(10); add.writeShort(owner); add.writeShort(next + 1);
+      to.put(i, next + 2); next += 3;
+    }
+    int p = end + 6; p += 2 + 2 * u2(b, p);
+    for (int part = 0; part < 2; part++) {
+      int members = u2(b, p); p += 2;
+      for (int m = 0; m < members; m++) {
+        int attributes = u2(b, p + 6); p += 8;
+        for (int a = 0; a < attributes; a++) { if (utf(b, at[u2(b, p)]).equals("Code")) turn(b, p + 14, i4(b, p + 10), to); p += 6 + i4(b, p + 2); }
+      }
+    }
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    out.write(b, 0, 8); out.write(next >> 8); out.write(next); out.write(b, 10, end - 10); more.writeTo(out); out.write(b, end, b.length - end);
+    return out.toByteArray();
+  }
+  static String utf(byte[] b, int i) { return new String(b, i + 3, u2(b, i + 1), java.nio.charset.StandardCharsets.UTF_8); }
+  /** Walks over the instructions of one method. */
+  static void turn(byte[] b, int from, int length, java.util.Map<Integer, Integer> to) {
+    for (int p = from; p < from + length; ) {
+      int op = b[p] & 255;
+      if (op == 182 && to.containsKey(u2(b, p + 1))) { int k = to.get(u2(b, p + 1)); b[p] = (byte) 184; b[p + 1] = (byte) (k >> 8); b[p + 2] = (byte) k; }
+      if (op == 170 || op == 171) { int q = p + 4 - (p - from) % 4; p = op == 170 ? q + 12 + 4 * (i4(b, q + 8) - i4(b, q + 4) + 1) : q + 8 + 8 * i4(b, q + 4); }
+      else if (op == 196) p += (b[p + 1] & 255) == 132 ? 6 : 4;
+      else p += op == 16 || op == 18 || op >= 21 && op <= 25 || op >= 54 && op <= 58 || op == 169 || op == 188 ? 2
+        : op == 17 || op == 19 || op == 20 || op == 132 || op >= 153 && op <= 168 || op >= 178 && op <= 184 || op == 187 || op == 189 || op == 192 || op == 193 || op == 198 || op == 199 ? 3
+        : op == 185 || op == 186 || op == 200 || op == 201 ? 5 : op == 197 ? 4 : 1;
+    }
+  }
+}
+`;
+
 function java(task: Task, code: string): Program {
   const k = kinds(task, "String"), boxed = task.words ? "String" : "Integer";
   const row = `class Row {
@@ -313,16 +448,16 @@ function java(task: Task, code: string): Program {
 `;
   const main = `import java.io.*;
 class Main {
-  record Test(int[] list, int n, int start, int step, int turn, boolean formula, ${k.value} target, ${k.gives} expected, int limit${task.tree ? `, ${boxed}[] places` : ""}) {}
+  record Test(int[] list, int n, int start, int step, int turn, boolean formula, ${k.second} target, ${k.gives} expected, int limit${task.tree ? `, ${boxed}[] places` : task.text ? ", String text" : ""}) {}
   public static void main(String[] a) throws Exception {
     PrintWriter out = new PrintWriter(new FileWriter("results.txt"), true);
-    Test[] tests = {${spec(task).map((t) => `new Test(new int[]{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target === null ? k.none : literal(t.target)},${literal(t.expected)}${givesWords(task) ? "" : "L"},${t.limit}${task.tree ? `,new ${boxed}[]{${t.places.map((v) => (v === null ? "null" : literal(v))).join(",")}}` : ""})`).join(",\n")}};
-    for (int i = 0; i < tests.length; i++) {
+    Test[] tests = {${spec(task).map((t) => `new Test(new int[]{${t.list.join(",")}},${t.n},${t.start},${t.step},${t.turn},${t.formula},${t.target === null ? k.none : literal(t.target)},${literal(t.expected)}${givesWords(task) ? "" : "L"},${t.limit}${task.tree ? `,new ${boxed}[]{${t.places.map((v) => (v === null ? "null" : literal(v))).join(",")}}` : task.text ? `,${literal(t.text)}` : ""})`).join(",\n")}};
+${task.text ? "    Watch.install();\n" : ""}    for (int i = 0; i < tests.length; i++) {
       Test t = tests[i];
       out.println("S\\t" + i);
-      ${task.tree || task.chain ? "Looks row = new Looks(t.limit());" : "Row row = new Row(t.list(), t.n(), t.start(), t.step(), t.turn(), t.formula(), t.limit());"}
+      ${task.text ? "Looks row = Watch.looks = new Looks(t.limit()); Watch.text = new String(t.text());" : task.tree || task.chain ? "Looks row = new Looks(t.limit());" : "Row row = new Row(t.list(), t.n(), t.start(), t.step(), t.turn(), t.formula(), t.limit());"}
       String kind = "ok", message = ""; ${k.gives} got = ${givesWords(task) ? '""' : "0"};
-      try { got = ${told(task, "ListNode.", `Solution.${task.fn}(${task.tree ? "TreeNode.grow(row, t.places(), 0)" : task.chain ? "ListNode.chain(row, t.list())" : "row"}${task.params.length > 1 ? ", t.target()" : ""})`)}; }
+      try { got = ${told(task, "ListNode.", `Solution.${task.fn}(${task.text ? "Watch.text" : task.tree ? "TreeNode.grow(row, t.places(), 0)" : task.chain ? "ListNode.chain(row, t.list())" : "row"}${task.params.length > 1 ? ", t.target()" : ""})`)}; }
       catch (Row.Stop e) {}
       catch (Throwable e) {
         kind = "error"; message = e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
@@ -336,7 +471,7 @@ ${givesWords(task) ? `      if (got == null) { got = ""; kind = "none"; }\n` : "
 `;
   // The student's first line stays on line 1, so error line numbers match the editor.
   return {
-    files: { "Row.java": row + (task.tree ? javaTree(k.value) : task.chain ? JAVA_CHAIN : ""), "Main.java": main, "Solution.java": `import java.util.*; class Solution { ${code}\n}\n` },
+    files: { "Row.java": (task.text ? "import java.io.*;\n" : "") + row + (task.tree ? javaTree(k.value) : task.chain ? JAVA_CHAIN : task.text ? JAVA_TEXT : ""), "Main.java": main, "Solution.java": `import java.util.*; class Solution { ${code}\n}\n` },
     compile: ["javac", "-nowarn", "-encoding", "UTF-8", "Row.java", "Solution.java", "Main.java"],
     run: ["java", "-Xmx256m", "-Xss2m", "-XX:TieredStopAtLevel=1", "-cp", ".", "Main"], userFile: /Solution\.java/,
   };

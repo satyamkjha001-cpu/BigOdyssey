@@ -12,7 +12,7 @@ export function explain(r: TestResult): string {
   if (r.verdict === "endless") return "Your loop never ends, and it isn't opening anything new. Check what changes on every pass.";
   if (r.verdict === "wrong") {
     if (r.got === "nothing") return `Your function returned nothing. It should return ${answerText(r.expected, r.gives)}. Did you forget a return?`;
-    const unseen = r.size > 0 && r.path.length === 0 ? ` You never ${tree ? "looked at the tree" : r.chain ? "looked at a node" : "opened the list"}.` : "";
+    const unseen = r.size > 0 && r.path.length === 0 && !r.text ? ` You never ${tree ? "looked at the tree" : r.chain ? "looked at a node" : "opened the list"}.` : "";
     return `You returned ${typeof r.expected === "string" || r.gives === "node" ? answerText(r.got ?? "", r.gives) : r.got}, but the answer is ${answerText(r.expected, r.gives)}.${unseen}`;
   }
   if (r.chain && new Set(r.path.slice(-20)).size <= 2) return "You kept looking at the same nodes until time ran out. Either the walk doesn't move on, or a link points backwards in a circle.";
@@ -24,5 +24,5 @@ export function explain(r: TestResult): string {
     const inOrder = r.path.slice(0, 40).every((x, i, all) => i === 0 || x - all[i - 1] <= 1);
     return `You opened ${n(seen)} of ${n(r.size)} before time ran out.${inOrder ? " Going one by one can't finish. The list is sorted: what if each look removed half?" : " You need to rule out more with each look."}`;
   }
-  return `You used all ${n(r.limit)} steps on only ${n(r.size)} items, so some were opened again and again. Can one pass be enough?`;
+  return `You used all ${n(r.limit)} steps on only ${n(r.size)} ${r.text ? "letters, so some were read" : "items, so some were opened"} again and again. Can one pass be enough?`;
 }

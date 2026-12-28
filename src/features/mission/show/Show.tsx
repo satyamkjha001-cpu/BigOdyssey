@@ -7,7 +7,7 @@ import HeroArt from "@/features/hero/HeroArt";
 import { useHero } from "@/features/hero/useHero";
 import { setSound, useSound } from "@/features/shared/useSound";
 import { explain } from "@/game/judge/explain";
-import { givesWords, placesOf, realValue, ringSpots } from "@/game/judge/nodes";
+import { givesWords, placesOf, realValue, ringSpots, secondOf, textOf } from "@/game/judge/nodes";
 import { sizeOf, valueAt, type Task, type Test, type TestResult } from "@/game/judge/types";
 import { playSound } from "@/scenes/sound";
 import { Defeat, Victory, type Onward } from "./Celebration";
@@ -89,7 +89,7 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
 
       <div className="relative min-h-0 flex-1">
         <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-2 sm:left-6">
-          {test.target !== undefined && <p className="bg-pale px-3 py-1 font-bold text-ink">{task.gives === "amount" ? `${task.params[1][0].toUpperCase()}${task.params[1].slice(1)}:` : "Looking for"} <span className="font-title text-2xl font-normal">{task.words ? realValue(task, test.target) : n(test.target)}</span></p>}
+          {test.target !== undefined && <p className="bg-pale px-3 py-1 font-bold text-ink">{task.gives === "amount" ? `${task.params[1][0].toUpperCase()}${task.params[1].slice(1)}:` : "Looking for"} <span className="font-title text-2xl font-normal">{task.words || task.phrase ? secondOf(task, test.list, test.target) : n(test.target)}</span></p>}
         </div>
         {boss && !over && (
           <div className="absolute right-3 top-3 z-0 flex w-[clamp(110px,26dvh,240px)] flex-col items-center sm:right-8">
@@ -111,7 +111,7 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
       )}
       <p className="sr-only" aria-live="polite">{over ? "" : done ? (good ? cheerFor(task, test, r) : TITLES[r.verdict as keyof typeof TITLES]) : ""}</p>
       {over && (won
-        ? <Victory hero={hero} boss={boss} xp={xp} onward={onward} onClose={onClose} summary={`All ${tests.length} tests passed. The last had ${n(r.size)} ${task.tree || task.chain ? "nodes" : "elements"} and took ${n(r.steps)} of ${n(r.limit)} steps.`} />
+        ? <Victory hero={hero} boss={boss} xp={xp} onward={onward} onClose={onClose} summary={`All ${tests.length} tests passed. The last had ${n(r.size)} ${task.tree || task.chain ? "nodes" : task.text ? "letters" : "elements"} and took ${n(r.steps)} of ${n(r.limit)} steps.`} />
         : <Defeat hero={hero} buried={lost} title={TITLES[r.verdict as keyof typeof TITLES] ?? "Not finished"} reason={explain(r)} onClose={onClose} />)}
     </dialog>
   );
@@ -187,13 +187,13 @@ function Row({ task, test, r: result, t, theme, hidden, alone }: { task: Task; t
   if (hidden) return null;
   return (
     <div className={`show-row ${boxes ? "" : "show-row-long"}`} style={{ "--boxes": Math.max(1, r.size) } as React.CSSProperties}>
-      {r.size === 0 && <p className="mx-auto w-max bg-nile px-4 py-2 font-bold text-white">The array is empty</p>}
+      {r.size === 0 && <p className="mx-auto w-max bg-nile px-4 py-2 font-bold text-white">{task.text ? "The string is empty" : "The array is empty"}</p>}
       {boxes ? (
         <ol className="flex">{Array.from({ length: r.size }, (_, k) => {
           const known = read.includes(k);
           return (
             <li key={k} className={`show-box ${k === prize ? "show-prize" : now === k && t < 1 ? "show-now" : ""}`} style={{ backgroundImage: `url(/art/show/block-${theme}.webp)` }}>
-              <span className={known ? "text-[#ffe27a]" : "text-white/45"}>{known ? valueAt(test.list, k) : "?"}</span>
+              <span className={known ? "text-[#ffe27a]" : "text-white/45"}>{known ? (task.text ? textOf(test.list)[k] : valueAt(test.list, k)) : "?"}</span>
               <b>{k}</b>
             </li>
           );
@@ -207,7 +207,7 @@ function Row({ task, test, r: result, t, theme, hidden, alone }: { task: Task; t
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {prize !== null && <img src="/art/show/chest.webp" alt="" className="show-chest pixels" style={{ left: `${middle(prize)}%` }} />}
       <div className="show-hero" style={{ left: `${x}%`, transform: `translate(-50%, ${-lift * 62}%)` }}>
-        {now !== null && !air && t < 1 && <p className="show-bubble">{task.tree ? "node" : `${task.chain ? "node" : "index"} ${n(now)}`}{value !== null && !task.chain && <> {task.tree ? "" : "holds "}<strong>{task.words ? realValue(task, value) : n(value)}</strong></>}</p>}
+        {now !== null && !air && t < 1 && <p className="show-bubble">{task.tree ? "node" : `${task.chain ? "node" : "index"} ${n(now)}`}{value !== null && !task.chain && <> {task.tree ? "" : "holds "}<strong>{task.words ? realValue(task, value) : task.text ? textOf([value]) : n(value)}</strong></>}</p>}
         {prize === null && !alone && <HeroArt id={hero} pose={pose} />}
       </div>
       {prize !== null && <div className="show-hero" style={{ left: `${middle(prize) > 50 ? middle(prize) - (boxes ? 100 / r.size : 12) : middle(prize) + (boxes ? 100 / r.size : 12)}%`, transform: "translate(-50%, 0)" }}><HeroArt id={hero} pose={FRAMES.jump} className="cheer-hero" /></div>}

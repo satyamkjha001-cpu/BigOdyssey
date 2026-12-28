@@ -29,6 +29,25 @@ const CHAINS: Record<string, string> = {
   loopStart: `static ListNode loopStart(ListNode head) { ListNode slow = head; ListNode fast = head; do { if (fast == null || fast.next() == null) return null; slow = slow.next(); fast = fast.next().next(); } while (slow != fast); slow = head; while (slow != fast) { slow = slow.next(); fast = fast.next(); } return slow; }`,
   stoneFromEnd: `static ListNode stoneFromEnd(ListNode head, int target) { ListNode scout = head; ListNode hero = head; for (int k = 0; k < target; k++) { if (scout == null) return null; scout = scout.next(); } while (scout != null) { scout = scout.next(); hero = hero.next(); } return hero; }`,
 };
+/** Java and C++ answers to the string tasks, each with a helper and some of the language's own string functions. */
+const TEXTS: Record<string, [java: string, cpp: string]> = {
+  isMirror: [`static int isMirror(String word) { for (int i = 0, j = word.length() - 1; i < j; i++, j--) if (word.charAt(i) != word.charAt(j)) return 0; return 1; }`,
+    `int isMirror(string word) { for (int i = 0, j = (int)word.size() - 1; i < j; i++, j--) if (word[i] != word[j]) return 0; return 1; }`],
+  lettersToChange: [`static int lettersToChange(String letters) { int[] counts = new int[26]; int i = 0, half = letters.length() / 2; for (char c : letters.toCharArray()) counts[c - 'a'] += i++ < half ? 1 : -1; int sum = 0; for (int c : counts) sum += Math.max(0, c); return sum; }`,
+    `int lettersToChange(string letters) { unordered_map<char, int> counts; int i = 0, half = letters.size() / 2, sum = 0; for (char c : letters) counts[c] += i++ < half ? 1 : -1; for (auto& [c, k] : counts) sum += max(0, k); return sum; }`],
+  countPhrase: [`static int countPhrase(String wall, String phrase) { int count = 0; for (int i = 0; i + phrase.length() <= wall.length(); i++) if (wall.substring(i, i + phrase.length()).equals(phrase)) count++; return count; }`,
+    `int countPhrase(string wall, string phrase) { int count = 0; for (size_t i = 0; i + phrase.size() <= wall.size(); i++) if (wall.substr(i, phrase.size()) == phrase) count++; return count; }`],
+  longestSolo: [`static int longestSolo(String song) { Map<Character, Integer> last = new HashMap<>(); int left = 0, best = 0; for (int i = 0; i < song.length(); i++) { char c = song.charAt(i); if (last.containsKey(c)) left = Math.max(left, last.get(c) + 1); last.put(c, i); best = Math.max(best, i - left + 1); } return best; }`,
+    `int longestSolo(string song) { map<char, int> last; int left = 0, best = 0; for (int i = 0; i < (int)song.size(); i++) { char c = song.at(i); if (last.count(c)) left = max(left, last[c] + 1); last[c] = i; best = max(best, i - left + 1); } return best; }`],
+  longestEcho: [`static int grow(String s, int i, int j) { while (i >= 0 && j < s.length() && s.charAt(i) == s.charAt(j)) { i--; j++; } return j - i - 1; }
+static int longestEcho(String letters) { int best = 0; for (int i = 0; i < letters.length(); i++) best = Math.max(best, Math.max(grow(letters, i, i), grow(letters, i, i + 1))); return best; }`,
+    `int grow(const string& s, int i, int j) { while (i >= 0 && j < (int)s.size() && s[i] == s[j]) { i--; j++; } return j - i - 1; }
+int longestEcho(string letters) { int best = 0; for (int i = 0; i < (int)letters.size(); i++) best = max({best, grow(letters, i, i), grow(letters, i, i + 1)}); return best; }`],
+  canBeSaved: [`static boolean mirror(String s, int a, int b) { while (a < b) if (s.charAt(a++) != s.charAt(b--)) return false; return true; }
+static int canBeSaved(String letters) { int l = 0, r = letters.length() - 1; while (l < r && letters.charAt(l) == letters.charAt(r)) { l++; r--; } return mirror(letters, l + 1, r) || mirror(letters, l, r - 1) ? 1 : 0; }`,
+    `bool mirror(const string& s, int a, int b) { while (a < b) if (s[a++] != s[b--]) return false; return true; }
+int canBeSaved(string letters) { int l = 0, r = (int)letters.size() - 1; while (l < r && letters[l] == letters[r]) { l++; r--; } return mirror(letters, l + 1, r) || mirror(letters, l, r - 1) ? 1 : 0; }`],
+};
 const chainInCpp = (java: string) => java.replace(/\.setNext\((.*?)\);/g, "->next = $1;").replaceAll(".next()", "->next").replaceAll(".value()", "->value").replace(/(?<!new )ListNode (?=\w)/g, "ListNode* ").replaceAll("static ", "").replaceAll("null", "nullptr");
 const inCpp = (java: string) => java
   .replace("StringBuilder out = new StringBuilder();", "string out;").replace("StringBuilder out", "string& out").replace("out.append(\" \")", "out += \" \"").replace(/out\.append\((.*?\(\))\)/, "out += $1").replace("out.toString()", "out")
@@ -45,7 +64,7 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
     expect(r.tests.map((x) => [x.name, x.verdict])).toEqual(t.tests.map((x) => [x.name, "pass"]));
   });
   // Java and C++ get the same starting code from one template, so one task of each shape covers them all.
-  const shapes = [...new Map(own.map((t) => [`${t.params.length} ${t.gives} ${!!t.tree} ${!!t.chain} ${!!t.words} ${typeof t.tests[0].expected}`, t])).values()];
+  const shapes = [...new Map(own.map((t) => [`${t.params.length} ${t.gives} ${!!t.tree} ${!!t.chain} ${!!t.text} ${!!t.words} ${typeof t.tests[0].expected}`, t])).values()];
   it.each((["java", "cpp"] as const).flatMap((l) => shapes.map((t) => [l, t.fn, t] as const)))("%s can be written for %s", async (lang, _, t) => {
     const r = await runNative(lang, t, starterFor(t, lang).replace(/\n\s*\n\}/, `\n    return ${givesNode(t) ? (lang === "java" ? "null" : "nullptr") : typeof t.tests[0].expected === "string" ? '""' : 0};\n}`));
     expect(r.syntax).toBeUndefined();
@@ -64,6 +83,50 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
     const r = await runNative(lang, t, lang === "java" ? CHAINS[fn] : chainInCpp(CHAINS[fn]));
     expect(r.syntax).toBeUndefined();
     expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
+  });
+  const texts = own.filter((t) => t.text);
+  it("has Java and C++ answers to every string task", () => { expect(texts.map((t) => t.fn).filter((f) => !TEXTS[f])).toEqual([]); });
+  it.each((["java", "cpp"] as const).flatMap((l) => texts.map((t) => [l, t.fn, t] as const)))("%s reads real strings in %s", async (lang, fn, t) => {
+    const r = await runNative(lang, t, TEXTS[fn][lang === "java" ? 0 : 1]);
+    expect(r.syntax).toBeUndefined();
+    expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
+    expect(r.tests.every((x) => !x.size || x.path.length > 0)).toBe(true);
+  });
+  const mirror = () => texts.find((x) => x.fn === "isMirror")!;
+  it.each([
+    ["python", "def isMirror(word):\n    i, j = 0, len(word) - 1\n    while i < j:\n        if word[i] != word[j]: return 0\n        i += 1; j -= 1\n    return 1"], ["java", TEXTS.isMirror[0]], ["cpp", TEXTS.isMirror[1]],
+  ] as const)("%s counts each letter that is read", async (l, code) => {
+    const r = await runNative(l, mirror(), code);
+    expect(r.tests.map((x) => x.steps)).toEqual([4, 2, 4, 4, 0, 900]);
+    expect(r.tests[0].path).toEqual([0, 4, 1, 3]);
+  });
+  it.each([
+    ["python", "def isMirror(word):\n    return int(isinstance(word, str) and word == word[::-1])"],
+    ["python", "def isMirror(word):\n    return int(word == ''.join(reversed(word)))"],
+    ["java", "static int isMirror(String word) { return new StringBuilder(word).reverse().toString().equals(word) ? 1 : 0; }"],
+    ["java", "static int isMirror(String word) { switch (word.length()) { case 0: return 1; case 7: return 9; } long a = 3L; Object o = word; String s = (String) o; for (int i = 0; i < 300; i++) a += i; java.util.function.IntPredicate same = i -> s.charAt(i) == s.charAt(s.length() - 1 - i); return java.util.stream.IntStream.range(0, s.length() / 2).allMatch(same) ? 1 : 0; }"],
+    ["cpp", "int isMirror(string word) { string back = word; reverse(back.begin(), back.end()); return back == word; }"],
+    ["cpp", "int isMirror(string word) { return word == string(word.rbegin(), word.rend()) ? 1 : 0; }"],
+    ["cpp", "int isMirror(string word) { unordered_set<string> seen; string s; for (char c : word) s = c + s; seen.insert(s); vector<string> all = {s, \"x\"}; string t = s + \"!\"; t.pop_back(); return seen.count(word) && all[0] == t; }"],
+  ] as const)("%s allows the language's own ways: %s", async (l, code) => {
+    const r = await runNative(l, mirror(), code);
+    expect(r.syntax).toBeUndefined();
+    expect(r.tests.map((x) => [x.verdict, x.message])).toEqual(mirror().tests.map(() => ["pass", undefined]));
+    expect(r.tests[0].path.length).toBeGreaterThan(0);
+  });
+  it.each([
+    ["python", "def isMirror(word):\n    for a in word:\n        for b in word: pass\n    return int(word == word[::-1])"],
+    ["java", "static int isMirror(String word) { for (int i = 0; i < word.length(); i++) for (int j = 0; j < word.length(); j++) if (word.charAt(j) == '!') return 5; return new StringBuilder(word).reverse().toString().equals(word) ? 1 : 0; }"],
+    ["cpp", "int isMirror(string word) { for (size_t i = 0; i < word.size(); i++) for (char c : word) if (c == '!') return 5; return word == string(word.rbegin(), word.rend()); }"],
+  ] as const)("%s runs out of steps when every letter is read again and again", async (l, code) => {
+    const r = await runNative(l, mirror(), code);
+    expect(["slow"]).toContain(r.tests.at(-1)?.verdict);
+  });
+  it("reports a place outside a string in every language", async () => {
+    for (const [l, code] of [["python", "def isMirror(word):\n    return word[len(word)]"], ["java", "static int isMirror(String word) { return word.charAt(word.length()); }"], ["cpp", "int isMirror(string word) { return word[word.size() + 1]; }"]] as const) {
+      const r = await runNative(l, mirror(), code);
+      expect([l, r.syntax, r.tests.at(-1)?.verdict]).toEqual([l, undefined, "error"]);
+    }
   });
   it("shows a list that was tied into a circle, and a walk that never ends", async () => {
     const t = chains.find((x) => x.fn === "reverseRiver")!;

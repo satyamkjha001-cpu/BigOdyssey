@@ -213,7 +213,7 @@ All pictures are drawn by Python programs that need numpy and Pillow:
 5. Give it an item in `src/content/items.ts` and draw it in `scripts/art/draw_items.py`. No other ward of the land may fit it.
 6. Run `npm test`. It checks the questions, the answers, the map, the lab and the art.
 
-A coding task gets a list of whole numbers by default. Set `tree: true` to pass the root of a real tree, `chain: true` to pass the first node of a real linked list, as in `quests/list.ts`, and `words: true` for strings, as in `quests/tree.ts`. A function may also give back a node (`gives: "node"`) or a whole list (`gives: "list"`). All four languages follow by themselves.
+A coding task gets a list of whole numbers by default. Set `tree: true` to pass the root of a real tree, `text: true` for a real string, as in `quests/string.ts`, `chain: true` to pass the first node of a real linked list, as in `quests/list.ts`, and `words: true` for strings, as in `quests/tree.ts`. A function may also give back a node (`gives: "node"`) or a whole list (`gives: "list"`). All four languages follow by themselves.
 
 ### Add a final boss
 

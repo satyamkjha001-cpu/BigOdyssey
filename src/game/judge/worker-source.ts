@@ -1,4 +1,4 @@
-import { amountOf, givesNode, placesOf, realValue } from "./nodes";
+import { amountOf, givesNode, placesOf, secondOf, textOf } from "./nodes";
 import type { Task } from "./types";
 
 /**
@@ -17,18 +17,43 @@ const out = [], seen = new Set(); let n = got; for (; n !== null && !seen.has(n)
 `.replaceAll("\n", " ");
 
 /**
+ * A string that notes which letters are read. It only does the counting: a string in JavaScript is a plain value that can't be watched,
+ * so the code runs a second time with the real one, and that run gives the answer.
+ */
+const TEXT = `
+function watchedText(text, read) {
+  const some = (a, b) => { for (let i = a; i < b; i++) read(i); };
+  const place = (v, none) => v === undefined ? none : Math.max(0, Math.min(text.length, Math.trunc(v) || 0));
+  return new Proxy(new String(text), { get(_, key) {
+    if (key === "length") return text.length;
+    if (key === Symbol.toPrimitive) return () => { some(0, text.length); return text; };
+    if (key === Symbol.iterator) return function* () { for (let i = 0; i < text.length; i++) { read(i); yield text[i]; } };
+    if (typeof key === "string" && /^\\d+$/.test(key)) { if (Number(key) < text.length) read(Number(key)); return text[key]; }
+    if (typeof text[key] !== "function" || key === "constructor") return text[key];
+    return (...rest) => {
+      if (/^(charAt|charCodeAt|codePointAt|at)$/.test(key)) { const i = Math.trunc(rest[0]) || 0, k = key === "at" && i < 0 ? i + text.length : i; if (k >= 0 && k < text.length) read(k); }
+      else if (key === "slice") { const from = (v, none) => place(v < 0 ? v + text.length : v, none); some(from(rest[0], 0), from(rest[1], text.length)); }
+      else if (key === "substring") { const a = place(rest[0], 0), b = place(rest[1], text.length); some(Math.min(a, b), Math.max(a, b)); }
+      else some(0, text.length);
+      return text[key](...rest);
+    };
+  } });
+}
+`;
+
+/**
  * Builds the script that runs a student's code. The list they receive counts every opening,
  * so "time" is steps taken, not seconds, and is the same on every computer.
  * The student's first line stays on line 1, so error line numbers match the editor.
  */
 export function workerSource(code: string, task: Task): string {
-  const tests = task.tests.map((t) => ({ list: task.tree ? placesOf(task, t.list) : t.list, target: t.target === undefined ? null : realValue(task, t.target), limit: task.limit(amountOf(task, t.list)) }));
+  const tests = task.tests.map((t) => ({ list: task.text ? textOf(t.list) : task.tree ? placesOf(task, t.list) : t.list, target: t.target === undefined ? null : secondOf(task, t.list, t.target), limit: task.limit(amountOf(task, t.list)) }));
   return `${task.chain ? CHAIN : ""}const __solve = (() => { "use strict"; ${code}
-;return typeof ${task.fn} === "function" ? ${task.fn} : null; })();
+;return typeof ${task.fn} === "function" ? ${task.fn} : null; })();${task.text ? TEXT : ""}
 const __post = self.postMessage.bind(self);
 for (const [index, test] of ${JSON.stringify(tests)}.entries()) {
-  const list = Array.isArray(test.list) ? test.list : Array.from({ length: test.list.n }, (_, i) => test.list.start + test.list.step * ((i + (test.list.turn || 0)) % test.list.n));
-  const path = [];
+  const list = typeof test.list === "string" || Array.isArray(test.list) ? test.list : Array.from({ length: test.list.n }, (_, i) => test.list.start + test.list.step * ((i + (test.list.turn || 0)) % test.list.n));
+  let path = [];
   let steps = 0, slow = false;
   const stop = { slow: true };
   let last = -1;
@@ -49,7 +74,9 @@ for (const [index, test] of ${JSON.stringify(tests)}.entries()) {
     deleteProperty() { throw new Error("This tree can't be changed. Only read from it."); },
   });
   ${task.chain ? "__look = (i) => { if (i >= 0) look(i); };" : ""}
-  const watched = ${task.tree ? "grow(0)" : task.chain ? "__chain(list)" : "watchedList()"};
+  const watched = ${task.tree ? "grow(0)" : task.chain ? "__chain(list)" : task.text ? "watchedText(list, read)" : "watchedList()"};
+  /** Every letter costs a step, even the same one twice. */
+  function read(i) { last = -1; look(i); }
   function watchedList() { return new Proxy(list, {
     get(target, key) {
       if (typeof key === "string" && /^\\d+$/.test(key)) {
@@ -64,10 +91,13 @@ for (const [index, test] of ${JSON.stringify(tests)}.entries()) {
   }); }
   __post({ index, state: "start" });
   let got, message;
-  try {
+${task.text ? `  let first, broke = false;
+  try { if (__solve) first = test.target === null ? __solve(watched) : __solve(watched, test.target); } catch { broke = true; }
+  if (slow) { __post({ index, state: "done", steps, path, slow, got: "nothing", type: "undefined" }); continue; }
+` : ""}  try {
     if (!__solve) throw new Error("There is no function called ${task.fn}.");
-    got = test.target === null ? __solve(watched) : __solve(watched, test.target);
-${givesNode(task) ? `    got = __result(got, ${task.gives === "list"});\n` : ""}  } catch (e) {
+    got = test.target === null ? __solve(${task.text ? "list" : "watched"}) : __solve(${task.text ? "list" : "watched"}, test.target);
+${task.text ? "    if (broke || first !== got) { path = []; steps = 0; }\n" : ""}${givesNode(task) ? `    got = __result(got, ${task.gives === "list"});\n` : ""}  } catch (e) {
     if (e !== stop) message = e && e.message ? String(e.message) : String(e);
   }
   __post({ index, state: "done", steps, path, slow, got: typeof got === "number" ? got : got === undefined ? "nothing" : String(got), type: typeof got, message: slow ? undefined : message });

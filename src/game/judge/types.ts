@@ -15,6 +15,10 @@ export type Task = {
   tree?: boolean;
   /** The code gets the first node of a linked list, and may turn its links. Tests write it as next[i], the node after node i, with -1 at the end. The value of a node is its number. */
   chain?: boolean;
+  /** The code gets a real string. Tests write its letters as numbers, with a = 1. */
+  text?: boolean;
+  /** The second input is a string too: the first `target` letters of the text. */
+  phrase?: boolean;
   /** The values are words. Tests keep them as numbers: see codeOf in nodes.ts. */
   words?: boolean;
   brief: string;
@@ -50,6 +54,8 @@ export type TestResult = {
   tree?: boolean;
   /** The path holds nodes of a linked list. */
   chain?: boolean;
+  /** The path holds places in a string. */
+  text?: boolean;
   gives?: Task["gives"];
   message?: string;
 };

@@ -63,9 +63,9 @@ export const STRING_LABS: Lab[] = [
     edges: ["Both words are equal.", "No letter in common: all have to change.", "A letter that comes twice in one word and once in the other."],
     slips: ["Comparing letter by letter at the same place. Anagrams may stand in any order.", "Adding up the minus counters as well, which counts each change twice."],
     gaps: [
-      gap("half = «letters.length / 2»;", "[0] * 27, «len(letters) // 2»", "Where does the second word begin?", "Both words have the same length."),
-      gap("i < half ? 1 : «-1»;", "1 if i < half else «-1»", "Letters of the second word take away what the first one added.", "Equal letters cancel out, and only the leftovers remain."),
-      gap("Math.max(0, «c»)", "sum(c for c in counts if «c > 0»)", "Only letters that the first word has too many of.", "Every surplus letter in the first word matches a missing one, so counting one side is enough."),
+      gap("half = «letters.length / 2»;", "{}, «len(letters) // 2»", "Where does the second word begin?", "Both words have the same length."),
+      gap("i < half ? 1 : «-1»)", "1 if i < half else «-1»", "Letters of the second word take away what the first one added.", "Equal letters cancel out, and only the leftovers remain."),
+      gap("Math.max(0, «c»)", "sum(c for c in counts.values() if «c > 0»)", "Only letters that the first word has too many of.", "Every surplus letter in the first word matches a missing one, so counting one side is enough."),
     ],
     guard: {
       name: "Scramble Squirrel", title: "Shaker of Signs", motion: "bounce", throws: "leaves",
@@ -103,15 +103,15 @@ export const STRING_LABS: Lab[] = [
     edges: ["The phrase is as long as the wall: it appears once.", "Overlapping phrases count separately.", "A phrase of a single letter."],
     slips: ["Jumping past a match by its whole length, which misses overlaps.", "Letting the phrase stick out at the right end."],
     gaps: [
-      gap("i + target <= «a.length»;", "range(len(a) - target + «1»)", "The phrase has to fit into the wall.", "The last place is length minus target, and that place counts too."),
-      gap("while (k < target && «a[i + k] === a[k]») k++;", "while k < target and «a[i + k] == a[k]»:", "Compare letter k of the phrase with the wall, starting at i.", "The phrase is laid at place i, so its letter k lies on wall letter i + k."),
-      gap("if («k === target») count++;", "if «k == target»:", "How do you know that every letter matched?", "k only gets as far as target if no letter differed."),
+      gap("i + phrase.length <= «wall.length»;", "range(len(wall) - len(phrase) + «1»)", "The phrase has to fit into the wall.", "The last place is the length of the wall minus that of the phrase, and it counts too."),
+      gap("while (k < phrase.length && «wall[i + k] === phrase[k]») k++;", "while k < len(phrase) and «wall[i + k] == phrase[k]»:", "Compare letter k of the phrase with the wall, starting at i.", "The phrase is laid at place i, so its letter k lies on wall letter i + k."),
+      gap("if («k === phrase.length») count++;", "if «k == len(phrase)»:", "How do you know that every letter matched?", "k only gets to the end of the phrase if no letter differed."),
     ],
     guard: {
       name: "Wall Whisperer", title: "Mouth in the Bark", motion: "lurk", throws: "leaves",
       says: ["I say it again. And again. How many times, little ears?", "That was only half a phrase.", "Hush... hush... silence."],
       ask: "Which letter of the wall is compared next?",
-      curse: swap("i + target <= a.length", "i + target < a.length", "len(a) - target + 1", "len(a) - target", "The Whisperer hides one place on the wall from you. Which one is never tried?"),
+      curse: swap("i + phrase.length <= wall.length", "i + phrase.length < wall.length", "len(wall) - len(phrase) + 1", "len(wall) - len(phrase)", "The Whisperer hides one place on the wall from you. Which one is never tried?"),
       dare: { ask: "Write a wall of at least six letters where a phrase of at least three letters stands at every place where it fits.", done: (a, t, _, r) => a.length >= 6 && t >= 3 && r === a.length - t + 1, answer: [code("aaaaaa"), 3], why: "When everything matches, every place costs the whole phrase: O(n × m). Clever methods such as KMP avoid reading letters twice." },
     },
   }),
@@ -178,7 +178,7 @@ export const STRING_LABS: Lab[] = [
     slips: ["Trying only letters as centres. abba would never be found.", "Checking every start with every end, which costs O(n³)."],
     gaps: [
       gap("grow(i, «i + 1»);", "grow(i, «i + 1»)", "What is the centre of an echo with an even length?", "The gap between i and i + 1 is a centre too."),
-      gap("while (i >= 0 && «j < a.length» &&", "while i >= 0 and «j < len(a)» and", "How far may the right side go?", "Both sides have to stay inside the inscription."),
+      gap("while (i >= 0 && «j < letters.length» &&", "while i >= 0 and «j < len(letters)» and", "How far may the right side go?", "Both sides have to stay inside the inscription."),
       gap("best = Math.max(best, «j - i - 1»);", "return «j - i - 1»", "i and j have both gone one step too far.", "The echo lies strictly between them: j - i + 1, minus the two letters outside."),
     ],
     guard: {

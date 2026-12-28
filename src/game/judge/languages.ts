@@ -16,6 +16,14 @@ export const READING: Record<Language, (row: string) => string> = {
   javascript: (r) => `Read with ${r}[i]. Its size is ${r}.length.`,
 };
 
+/** The same for a string. */
+const LETTERS: Record<Language, (text: string) => string> = {
+  python: (t) => `Read a letter with ${t}[i]. The length is len(${t}).`,
+  java: (t) => `Read a letter with ${t}.charAt(i). The length is ${t}.length().`,
+  cpp: (t) => `Read a letter with ${t}[i]. The length is ${t}.size().`,
+  javascript: (t) => `Read a letter with ${t}[i]. The length is ${t}.length.`,
+};
+
 /** How to read a tree in each language, with the class as the player may imagine it. Java reads through methods, so that every look can be counted. */
 export const NODE: Record<Language, { read: (root: string) => string; made: (value: string) => string }> = {
   python: { read: (r) => `Read with ${r}.value, ${r}.left and ${r}.right. A missing child is None.`, made: (v) => `class TreeNode:\n    value: ${v}\n    left: TreeNode | None\n    right: TreeNode | None` },
@@ -33,7 +41,7 @@ export const STONE: Record<Language, { read: (head: string) => string; made: str
 const TEXT: Record<Language, string> = { python: "str", java: "String", cpp: "string", javascript: "string" };
 const WHOLE: Record<Language, string> = { python: "int", java: "int", cpp: "int", javascript: "number" };
 /** What stands beside the editor about the first input. */
-export const readingOf = (task: Task, l: Language) => (task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
+export const readingOf = (task: Task, l: Language) => (task.text ? LETTERS[l](task.params[0]) : task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
 export const nodeClass = (task: Task, l: Language) => (task.chain ? STONE[l].made : NODE[l].made((task.words ? TEXT : WHOLE)[l]));
 
 /** Starters that hold more than an empty function. */
@@ -55,8 +63,8 @@ const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
   },
 };
 
-/** Where a player's draft is kept. Tasks that moved from lists to nodes start afresh, because the old drafts can't work any more. */
-export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${task.tree || task.chain ? ":nodes" : ""}:${language}`;
+/** Where a player's draft is kept. Tasks that moved from lists to nodes or strings start afresh, because the old drafts can't work any more. */
+export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${task.tree || task.chain ? ":nodes" : task.text ? ":text" : ""}:${language}`;
 
 /** The code a player starts from: a special starter if there is one, otherwise an empty function. */
 export function starterFor(task: Task, language: Language): string {
@@ -66,7 +74,7 @@ export function starterFor(task: Task, language: Language): string {
   const [row, ...rest] = task.params;
   if (language === "python") return `def ${task.fn}(${task.params.join(", ")}):\n    pass\n`;
   const node = (name: string) => (language === "java" ? name : `${name}*`);
-  const first = task.chain ? node("ListNode") : task.tree ? node("TreeNode") : language === "java" ? "Row" : "Row&", kind = task.words ? TEXT[language] : "int";
+  const first = task.text ? TEXT[language] : task.chain ? node("ListNode") : task.tree ? node("TreeNode") : language === "java" ? "Row" : "Row&", kind = task.words || task.phrase ? TEXT[language] : "int";
   const inputs = [`${first} ${row}`, ...rest.map((p) => `${kind} ${p}`)].join(", ");
   return `${language === "java" ? "static " : ""}${givesNode(task) ? node("ListNode") : givesWords(task) ? TEXT[language] : "int"} ${task.fn}(${inputs}) {\n\n}\n`;
 }
