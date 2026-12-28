@@ -7,9 +7,14 @@ export const numbers = (label: string, { min = 1, max = 12, low = 0, high = 99, 
 export const number = (label: string, low: number, high: number, help = `A number from ${low} to ${high}.`): Field => ({ kind: "number", label, low, high, help });
 export const letters = (label: string, min = 1, max = 14, help = `${min} to ${max} letters.`): Field => ({ kind: "letters", label, min, max, help });
 export const treeField = (label: string, high = 99, help = "Floor by floor, up to 15 places. A dash is an empty place."): Field => ({ kind: "tree", label, max: 15, low: 0, high, help });
+/** Names on a tree, and one name to look for. */
+export const nameTree = (label: string): Field => ({ kind: "tree", label, max: 15, low: 0, high: 0, words: true, help: "Names of up to 5 letters, floor by floor, up to 15 places. A dash is an empty place." });
+export const word = (label: string): Field => ({ kind: "word", label, help: "One name of up to 5 letters." });
 export const roads = (label: string, towns: number, o: { priced?: boolean; way?: boolean; max?: number; help?: string } = {}): Field => ({ kind: "roads", label, towns, max: o.max ?? 12, priced: o.priced, way: o.way, help: o.help ?? (o.priced ? `Such as 0-1:7 for a road that costs 7. Towns 0 to ${towns - 1}.` : o.way ? `Such as 0>1: 0 comes before 1. Use 0 to ${towns - 1}.` : `Such as 0-1. Towns 0 to ${towns - 1}.`) });
 
 export const lab = (slug: string, rest: Omit<Lab, "slug">): Lab => ({ slug, ...rest });
+/** A lab whose algorithm gives back text. The answer only travels from its `run` to its `tell` and its dare, so the screens need not know. */
+export const textLab = (slug: string, rest: Omit<Lab<string>, "slug">) => ({ slug, ...rest }) as unknown as Lab;
 /** All positions from a up to, but not including, b. */
 export const span = (a: number, b: number) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
 export const letter = (v: number) => "?abcdefghijklmnopqrstuvwxyz"[v] ?? "?";

@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Battle } from "@/content/bosses";
 import { explain } from "@/game/judge/explain";
-import { LANGUAGE_NAMES, READING, starterFor, type Language } from "@/game/judge/languages";
+import { draftKey, LANGUAGE_NAMES, readingOf, starterFor, type Language } from "@/game/judge/languages";
 import { runCode } from "@/game/judge/run";
-import { valueAt, type RunResult, type Test, type TestResult } from "@/game/judge/types";
+import { sizeOf, valueAt, type RunResult, type Test, type TestResult } from "@/game/judge/types";
 import CodeEditor from "@/features/mission/parts/CodeEditor";
 import { LanguagePicker, useLanguage } from "@/features/mission/parts/useLanguage";
 import Board from "../parts/Board";
@@ -40,13 +40,13 @@ function PathChart({ result, upto }: { result: TestResult; upto: number }) {
 /** Shows how far the code got in one test. */
 function Replay({ battle, test, result, upto }: { battle: Battle; test: Test; result: TestResult; upto: number }) {
   if (result.size > FITS) return <PathChart result={result} upto={upto} />;
-  const list = Array.from({ length: result.size }, (_, i) => valueAt(test.list, i)), path = result.path.slice(0, upto);
+  const list = Array.from({ length: sizeOf(test.list) }, (_, i) => valueAt(test.list, i)), path = result.path.slice(0, upto);
   if (!list.length) return <Board picture={{ items: [], words: [{ id: "e", x: 50, y: 26, text: "This test is empty: there is nothing to read.", big: true }] }} label="An empty input" />;
   return <Board picture={battle.look({ list, target: test.target }, path)} label={path.length ? `Reading ${path.length}: position ${path.at(-1)}` : "Nothing read yet"} />;
 }
 
 function Duel({ battle, language, onRun, onHint, onHit, onFail, done, onDone }: Props & { language: Language }) {
-  const { task, slug } = battle, starter = starterFor(task, language), key = `big-odyssey-code:${slug}:boss:${language}`;
+  const { task, slug } = battle, starter = starterFor(task, language), key = draftKey(task, slug, "boss", language);
   const [code, setCode] = useState(() => { try { return localStorage.getItem(key) ?? starter; } catch { return starter; } });
   useEffect(() => { try { localStorage.setItem(key, code); } catch { /* Not saved in private windows. */ } }, [key, code]);
   const [busy, setBusy] = useState(false);
@@ -111,8 +111,8 @@ function Duel({ battle, language, onRun, onHint, onHit, onFail, done, onDone }: 
       <section className="bb-panel duel-code">
         <h2 className="font-title text-3xl leading-none">{task.title}</h2>
         <p className="mt-2">{task.brief}</p>
-        <p className="mt-1.5 text-[15px]"><strong>Example:</strong> {task.params.map((p, i) => `${p} = ${i ? example.target : `[${Array.isArray(example.list) ? example.list.join(", ") : ""}]`}`).join(", ")} gives {example.expected}.</p>
-        <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1"><LanguagePicker disabled={busy || playing} /><p className="text-[15px]">{READING[language](task.params[0])}</p></div>
+        <p className="mt-1.5 text-[15px]"><strong>Example:</strong> {task.tree ? `the tree on the board, with ${task.params[1]} = ${example.target},` : task.params.map((p, i) => `${p} = ${i ? example.target : `[${Array.isArray(example.list) ? example.list.join(", ") : ""}]`}`).join(", ")} gives {example.expected}.</p>
+        <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1"><LanguagePicker disabled={busy || playing} /><p className="text-[15px]">{readingOf(task, language)}</p></div>
         <CodeEditor id="code" indent={language === "javascript" ? 2 : 4} value={code} onChange={setCode} onRun={go} />
         <div className="mt-3 flex flex-wrap gap-3">
           <button id="run" className="btn btn-go flex-1 basis-40" disabled={busy || playing} onClick={go}>{busy ? "Running" : "Attack with this code"}</button>

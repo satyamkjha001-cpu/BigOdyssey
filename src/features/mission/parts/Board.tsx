@@ -48,7 +48,7 @@ function Net({ nodes, edges, k }: Extract<Panel, { kind: "net" }> & { k: number 
       {nodes.map((n) => (
         <g key={n.id} opacity={n.tone === "off" ? 0.5 : 1} {...(tap ? { role: "button", tabIndex: 0, "aria-label": n.label, "data-place": `${k}:${n.id}`, className: "net-tap", onClick: () => tap.onTap(`${k}:${n.id}`), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap.onTap(`${k}:${n.id}`); } } } : {})}>
           <rect className="board-node" x={n.x - 5} y={n.y - 5} width="10" height="10" fill={PAINT[n.tone ?? "plain"]} stroke={{ yes: "#3f8a3a", no: "#a62c1a", on: "#e3b04b", none: "#0b1220" }[tap?.mark?.[`${k}:${n.id}`] ?? "none"]} strokeWidth={tap?.mark?.[`${k}:${n.id}`] ? 2 : 0.8} />
-          <text x={n.x} y={n.y + 1.9} textAnchor="middle" fontSize={n.label.length > 3 ? 3.6 : 5.2} fontWeight="700" fill={n.tone === "hold" ? "#241c2c" : "#fff"}>{n.label}</text>
+          <text x={n.x} y={n.y + 1.9} textAnchor="middle" fontSize={n.label.length > 4 ? 3.3 : n.label.length > 3 ? 3.9 : n.label.length > 2 ? 4.8 : 5.2} fontWeight="700" fill={n.tone === "hold" ? "#241c2c" : "#fff"}>{n.label}</text>
           {n.tag && <text {...(n.x + 6 + String(n.tag).length * 2.5 > 105 ? { x: n.x - 6, textAnchor: "end" as const } : { x: n.x + 6 })} y={n.y - 2.6} fontSize="4.4" fontWeight="700" fill="#a62c1a">{n.tag}</text>}
         </g>
       ))}

@@ -3,7 +3,8 @@ import { spawn } from "node:child_process";
 import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { sizeOf, type RunResult, type Task, type TestResult } from "@/game/judge/types";
+import { amountOf } from "@/game/judge/nodes";
+import type { RunResult, Task, TestResult } from "@/game/judge/types";
 import { buildProgram, compileMessage, type NativeLanguage } from "./programs";
 
 const COMPILE_MS = 20_000;
@@ -47,17 +48,17 @@ export function parseResults(text: string, task: Task, ended: { late: boolean })
     if (f[0] !== "D") continue;
     const i = Number(f[1]);
     const t = task.tests[i];
-    const size = sizeOf(t.list);
+    const size = amountOf(task, t.list);
     const [steps, slow, kind, value] = [Number(f[2]), f[3] === "1", f[4], f[5]];
     const verdict = slow ? "slow" : kind === "error" ? "error" : kind === "ok" && value === String(t.expected) ? "pass" : "wrong";
-    tests.push({ name: t.name, size, limit: task.limit(size), verdict, steps, path: f[6] ? f[6].split(",").map(Number) : [], got: kind === "none" ? "nothing" : value, expected: t.expected, message: kind === "error" ? value : undefined });
+    tests.push({ name: t.name, size, limit: task.limit(size), verdict, tree: task.tree, steps, path: f[6] ? f[6].split(",").map(Number) : [], got: kind === "none" ? "nothing" : value, expected: t.expected, message: kind === "error" ? value : undefined });
     open = -1;
     if (verdict !== "pass") return { tests };
   }
   if (open >= 0) {
     const t = task.tests[open];
-    const size = sizeOf(t.list);
-    tests.push({ name: t.name, size, limit: task.limit(size), verdict: ended.late ? "endless" : "error", steps: 0, path: [], expected: t.expected, message: ended.late ? undefined : "The program crashed. Endless recursion is a common cause." });
+    const size = amountOf(task, t.list);
+    tests.push({ name: t.name, size, limit: task.limit(size), verdict: ended.late ? "endless" : "error", tree: task.tree, steps: 0, path: [], expected: t.expected, message: ended.late ? undefined : "The program crashed. Endless recursion is a common cause." });
   }
   return { tests };
 }

@@ -8,7 +8,8 @@ export type Field = { label: string; help: string } & (
   /** Letters a to z, kept as 1 to 26. */
   | { kind: "letters"; min: number; max: number }
   /** A tree floor by floor. A dash is an empty place, kept as -1. */
-  | { kind: "tree"; max: number; low: number; high: number }
+  | { kind: "tree"; max: number; low: number; high: number; /** The nodes hold short words, kept as numbers in alphabetical order. */ words?: boolean }
+  | { kind: "word" }
   /** Roads such as 0-1, or 0-1:7 with a price. */
   | { kind: "roads"; max: number; towns: number; priced?: boolean; way?: boolean }
 );
@@ -29,7 +30,7 @@ export type Hunt = { ask: string; /** Panel and place, such as 0:3. Any of them 
 export type Motion = "hover" | "sway" | "stomp" | "coil" | "flap" | "spin" | "lurk" | "bounce";
 export type Shotkind = "stones" | "waves" | "sparks" | "webs" | "leaves" | "gears" | "ink" | "bones";
 /** The guard of one level. */
-export type Guard = {
+export type Guard<A extends number | string = number> = {
   name: string;
   title: string;
   motion: Motion;
@@ -41,10 +42,11 @@ export type Guard = {
   /** One mistake put into the code: what is right, then what the boss wrote. Missing when the boss brings a task of its own. */
   curse?: { js: [string, string]; py: [string, string]; clue: string };
   /** The last blow: build an input that does this. */
-  dare: { ask: string; done: (list: number[], target: number, shots: Shot[], answer: number) => boolean; answer: Input; why: string };
+  dare: { ask: string; done: (list: number[], target: number, shots: Shot[], answer: A) => boolean; answer: Input; why: string };
 };
 
-export type Lab = {
+/** `A` is what the algorithm gives back. */
+export type Lab<A extends number | string = number> = {
   slug: string;
   fields: Field[];
   /** The first is on the bench at the start. The second is what the boss fights with. */
@@ -52,9 +54,9 @@ export type Lab = {
   /** The algorithm in plain words. Each shot points at a line. */
   plan: string[];
   /** Runs the real algorithm, films it, and returns its answer. */
-  run: (film: Film, list: number[], target: number) => number;
+  run: (film: Film, list: number[], target: number) => A;
   /** What the answer means, in words. */
-  tell: (answer: number, list: number[], target: number) => string;
+  tell: (answer: A, list: number[], target: number) => string;
   /** Anything the boxes alone can't check. Returns what is wrong. */
   rule?: (list: number[], target: number) => string | null;
   /** What lies there to explore, when the start of the first example shows too little. */
@@ -63,5 +65,5 @@ export type Lab = {
   edges: string[];
   slips: string[];
   gaps: Gap[];
-  guard: Guard;
+  guard: Guard<A>;
 };

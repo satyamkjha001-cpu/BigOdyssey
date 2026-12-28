@@ -2,10 +2,14 @@
 import type { Field, Input, Lab } from "./types";
 import { filmOf, TooLong, type Run } from "./film";
 
+import { codeOf, LONGEST_WORD, wordOf } from "@/game/judge/nodes";
+
 type Read = { value: number[] | number } | { error: string };
 const n = (x: number) => x.toLocaleString("en-US");
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
+const named = (t: string) => new RegExp(`^[a-z]{1,${LONGEST_WORD}}$`, "i").test(t);
+const NOT_A_WORD = (t: string) => `“${t.slice(0, 12)}” isn't a word of 1 to ${LONGEST_WORD} letters.`;
 function whole(text: string, low: number, high: number, what = "number"): { v: number } | { error: string } {
   if (!/^-?\d{1,9}$/.test(text)) return { error: `“${text.slice(0, 12)}” isn't a whole ${what}.` };
   const v = Number(text);
@@ -21,6 +25,7 @@ export function readField(f: Field, text: string): Read {
     if (word.length < f.min || word.length > f.max) return { error: `Use ${f.min} to ${f.max} letters. You have ${word.length}.` };
     return { value: [...word].map((c) => LETTERS.indexOf(c) + 1) };
   }
+  if (f.kind === "word") return named(t) ? { value: codeOf(t) } : { error: t ? NOT_A_WORD(t) : "Type a word." };
   const parts = t.replace(/^\[|\]$/g, "").split(/[\s,]+/).filter(Boolean);
   if (f.kind === "roads") {
     if (parts.length > f.max) return { error: `Use at most ${f.max} ${f.way ? "rules" : "roads"}.` };
@@ -43,7 +48,12 @@ export function readField(f: Field, text: string): Read {
   if (f.kind === "tree") {
     if (parts.length > f.max) return { error: `Use at most ${f.max} places, floor by floor.` };
     for (const [i, p] of parts.entries()) {
-      if (/^[-–.xX]$/.test(p)) { out.push(-1); continue; }
+      if ((f.words ? /^[-–.]$/ : /^[-–.xX]$/).test(p)) { out.push(-1); continue; }
+      if (f.words) {
+        if (!named(p)) return { error: NOT_A_WORD(p) };
+        if (i && (out[(i - 1) >> 1] ?? -1) === -1) return { error: `${p} hangs under an empty place. Give it a parent first.` };
+        out.push(codeOf(p)); continue;
+      }
       const r = whole(p, f.low, f.high);
       if ("error" in r) return r;
       if (i && (out[(i - 1) >> 1] ?? -1) === -1) return { error: `${p} hangs under an empty place. Give it a parent first.` };
@@ -61,9 +71,9 @@ export function readField(f: Field, text: string): Read {
 
 /** The opposite of `readField`: how a value looks in its box. */
 export function writeField(f: Field, value: number[] | number): string {
-  if (typeof value === "number") return String(value);
+  if (typeof value === "number") return f.kind === "word" ? wordOf(value) : String(value);
   if (f.kind === "letters") return value.map((v) => LETTERS[v - 1]).join("");
-  if (f.kind === "tree") return value.map((v) => (v === -1 ? "-" : v)).join(", ");
+  if (f.kind === "tree") return value.map((v) => (v === -1 ? "-" : f.words ? wordOf(v) : v)).join(", ");
   if (f.kind === "roads") { const step = f.priced ? 3 : 2; return Array.from({ length: value.length / step }, (_, i) => value.slice(i * step, i * step + step)).map(([a, b, p]) => `${a}${f.way ? ">" : "-"}${b}${f.priced ? `:${p}` : ""}`).join(", "); }
   return value.join(", ");
 }

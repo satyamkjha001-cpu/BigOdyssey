@@ -1,4 +1,5 @@
 // The four languages and the code each one starts with.
+import { givesWords } from "./nodes";
 import type { Task } from "./types";
 
 /** In the order the menu shows them. */
@@ -14,6 +15,19 @@ export const READING: Record<Language, (row: string) => string> = {
   cpp: (r) => `Read with ${r}[i]. Its size is ${r}.size().`,
   javascript: (r) => `Read with ${r}[i]. Its size is ${r}.length.`,
 };
+
+/** How to read a tree in each language, with the class as the player may imagine it. Java reads through methods, so that every look can be counted. */
+export const NODE: Record<Language, { read: (root: string) => string; made: (value: string) => string }> = {
+  python: { read: (r) => `Read with ${r}.value, ${r}.left and ${r}.right. A missing child is None.`, made: (v) => `class TreeNode:\n    value: ${v}\n    left: TreeNode | None\n    right: TreeNode | None` },
+  java: { read: (r) => `Read with ${r}.value(), ${r}.left() and ${r}.right(). A missing child is null.`, made: (v) => `class TreeNode {\n    ${v} value();\n    TreeNode left();\n    TreeNode right();\n}` },
+  cpp: { read: (r) => `Read with ${r}->value, ${r}->left and ${r}->right. A missing child is nullptr.`, made: (v) => `struct TreeNode {\n    ${v} value;\n    TreeNode* left;\n    TreeNode* right;\n};` },
+  javascript: { read: (r) => `Read with ${r}.value, ${r}.left and ${r}.right. A missing child is null.`, made: (v) => `class TreeNode {\n  value; // ${v}\n  left;  // TreeNode or null\n  right; // TreeNode or null\n}` },
+};
+const TEXT: Record<Language, string> = { python: "str", java: "String", cpp: "string", javascript: "string" };
+const WHOLE: Record<Language, string> = { python: "int", java: "int", cpp: "int", javascript: "number" };
+/** What stands beside the editor about the first input. */
+export const readingOf = (task: Task, l: Language) => (task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
+export const nodeClass = (task: Task, l: Language) => NODE[l].made((task.words ? TEXT : WHOLE)[l]);
 
 /** Starters that hold more than an empty function. */
 const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
@@ -34,6 +48,9 @@ const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
   },
 };
 
+/** Where a player's draft is kept. Tasks that moved from lists to nodes start afresh, because the old drafts can't work any more. */
+export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${task.tree ? ":nodes" : ""}:${language}`;
+
 /** The code a player starts from: a special starter if there is one, otherwise an empty function. */
 export function starterFor(task: Task, language: Language): string {
   if (language === "javascript") return task.starter;
@@ -41,6 +58,7 @@ export function starterFor(task: Task, language: Language): string {
   if (special) return special;
   const [row, ...rest] = task.params;
   if (language === "python") return `def ${task.fn}(${task.params.join(", ")}):\n    pass\n`;
-  const inputs = [`${language === "java" ? "Row" : "Row&"} ${row}`, ...rest.map((p) => `int ${p}`)].join(", ");
-  return `${language === "java" ? "static " : ""}int ${task.fn}(${inputs}) {\n\n}\n`;
+  const first = task.tree ? (language === "java" ? "TreeNode" : "TreeNode*") : language === "java" ? "Row" : "Row&", kind = task.words ? TEXT[language] : "int";
+  const inputs = [`${first} ${row}`, ...rest.map((p) => `${kind} ${p}`)].join(", ");
+  return `${language === "java" ? "static " : ""}${givesWords(task) ? TEXT[language] : "int"} ${task.fn}(${inputs}) {\n\n}\n`;
 }

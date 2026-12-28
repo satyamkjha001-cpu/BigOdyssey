@@ -54,7 +54,7 @@ export const rotKing: Battle = {
   goal: "Find out whether a path from the root to a leaf adds up to the target.",
   understand: {
     problem: "Every node holds a number. Follow a path from the root down to a leaf and add the numbers. Is there a path that gives exactly the target?",
-    input: "tree: the nodes floor by floor, with -1 for an empty place. target: the sum to find", output: "1 if there is such a path, or 0 if not", limits: ["The path has to end at a leaf: a node without children.", "The children of index i are at 2i + 1 and 2i + 2.", "An empty tree has no path, so the answer is 0."],
+    input: "root: the top node of the tree, with a value, a left and a right child. target: the sum to find", output: "1 if there is such a path, or 0 if not", limits: ["The path has to end at a leaf: a node without children.", "A node can have two children, one, or none.", "An empty tree has no path, so the answer is 0."],
     example: "Root 5 with children 3 and 8: target 13 gives 1, because 5 + 8 = 13. Target 5 gives 0, because the root isn't a leaf.",
     asks: [pick("predict", "Root 4, left child 6, and nothing else. Is target 4 possible?", ["No, the path must end at a leaf", "Yes, the root is 4", "Yes, by leaving out the 6"], "4 has a child, so it isn't a leaf. The only path is 4 + 6 = 10.")],
   },
@@ -65,15 +65,32 @@ export const rotKing: Battle = {
   why: "A path runs from the root down to a leaf, so a walk that goes deep first follows whole paths. On the way back up, it only undoes the last step and keeps the rest of the sum.",
   choose: pick("world", "Why go depth first, and not floor by floor?", ["It follows one whole path at a time", "It visits fewer nodes in every tree", "It needs no memory"], "Floor by floor, you'd have to remember the sums of a whole floor. Depth first keeps just the one path you're standing on."),
   practice: [
-    bug("This finds paths that aren't there. Which line is wrong?", "def found(i, total):\n    if empty(i):\n        return total == target\n    total += tree[i]\n    return found(2*i + 1, total) or found(2*i + 2, total)", 3, "An empty place isn't a leaf. A node with only one child would count as the end of a path. An empty place has to return False, and the sum is checked at a real leaf."),
+    bug("This finds paths that aren't there. Which line is wrong?", "def found(node, total):\n    if node is None:\n        return total == target\n    total += node.value\n    return found(node.left, total) or found(node.right, total)", 3, "An empty place isn't a leaf. A node with only one child would count as the end of a path. A missing node has to return False, and the sum is checked at a real leaf."),
     order("Arrange a depth-first visit.", ["Stop if the place is empty", "Add the node to the sum", "If it's a leaf, compare the sum", "Otherwise visit the left side", "Then visit the right side"], "Check for an empty place before you read it, and for a leaf before you go deeper."),
   ],
   task: code({
-    fn: "poisonPath", params: ["tree", "target"], gives: "count", title: "Find the poisoned path", brief: "The tree is stored floor by floor: the children of index i are at 2i + 1 and 2i + 2, and -1 marks an empty place. Return 1 if a path from the root to a leaf adds up to target, or 0 if not. An empty tree gives 0.",
-    limit: (n) => Math.max(20, n * 6), hints: ["Write a helper that takes an index and the sum still needed.", "A place is empty if its index is past the end or its value is -1.", "At a leaf, both children are empty. Compare there, and only there."],
+    fn: "poisonPath", tree: true, params: ["root", "target"], gives: "count", title: "Find the poisoned path", brief: "You get the root of the tree. Each node has a value, a left child and a right child, and any child can be missing. Return 1 if a path from the root to a leaf adds up to target, or 0 if not. An empty tree has no root and gives 0.",
+    limit: (n) => Math.max(20, n * 6), hints: ["Write a helper that takes a node and the sum still needed.", "A missing node has no path: return false for it.", "At a leaf, both children are missing. Compare there, and only there."],
     tests: [["The old tree", [5, 4, 8, 11, -1, 13, 6, 7, 2], 1, 19], ["The other side", [3, 9, 5, 1, 4, -1, 2], 1, 10], ["No such path", [3, 9, 5, 1, 4, -1, 2], 0, 12], ["The root isn't a leaf", [5, 3, 8], 0, 5], ["One child only", [4, 6], 0, 4], ["Only a root", [7], 1, 7], ["Empty tree", [], 0, 0], ["127 nodes", { n: 127, start: 1, step: 0 }, 1, 7]],
-    js: "function poisonPath(tree, target) {\n  const at = (i) => (i < tree.length ? tree[i] : -1);\n  const walk = (i, value, needed) => {\n    const left = at(2 * i + 1), right = at(2 * i + 2);\n    if (left === -1 && right === -1) return needed === value;\n    return (left !== -1 && walk(2 * i + 1, left, needed - value)) || (right !== -1 && walk(2 * i + 2, right, needed - value));\n  };\n  const root = at(0);\n  return root !== -1 && walk(0, root, target) ? 1 : 0;\n}",
-    py: "def poisonPath(tree, target):\n    def at(i):\n        return tree[i] if i < len(tree) else -1\n\n    def walk(i, value, needed):\n        left, right = at(2 * i + 1), at(2 * i + 2)\n        if left == -1 and right == -1:\n            return needed == value\n        if left != -1 and walk(2 * i + 1, left, needed - value):\n            return True\n        return right != -1 and walk(2 * i + 2, right, needed - value)\n\n    root = at(0)\n    return 1 if root != -1 and walk(0, root, target) else 0",
+    js: `function poisonPath(root, target) {
+  const walk = (node, needed) => {
+    if (node === null) return false;
+    const rest = needed - node.value;
+    if (node.left === null && node.right === null) return rest === 0;
+    return walk(node.left, rest) || walk(node.right, rest);
+  };
+  return walk(root, target) ? 1 : 0;
+}`,
+    py: `def poisonPath(root, target):
+    def walk(node, needed):
+        if node is None:
+            return False
+        rest = needed - node.value
+        if node.left is None and node.right is None:
+            return rest == 0
+        return walk(node.left, rest) or walk(node.right, rest)
+
+    return 1 if walk(root, target) else 0`,
   }),
   ways: [
     { name: "Every leaf from the root", how: "Climb from the root again for each leaf.", steps: (n) => Math.round((n / 2) * Math.log2(n + 1)), time: "O(n log n)", space: "O(log n)" },

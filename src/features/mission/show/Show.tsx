@@ -7,7 +7,8 @@ import HeroArt from "@/features/hero/HeroArt";
 import { useHero } from "@/features/hero/useHero";
 import { setSound, useSound } from "@/features/shared/useSound";
 import { explain } from "@/game/judge/explain";
-import { valueAt, type Task, type Test, type TestResult } from "@/game/judge/types";
+import { givesWords, placesOf, realValue } from "@/game/judge/nodes";
+import { sizeOf, valueAt, type Task, type Test, type TestResult } from "@/game/judge/types";
 import { playSound } from "@/scenes/sound";
 import { Defeat, Victory, type Onward } from "./Celebration";
 import { BOXES, cheerFor, lengthOf, momentAt, prizeAt } from "./showPlan";
@@ -88,7 +89,7 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
 
       <div className="relative min-h-0 flex-1">
         <div className="absolute left-3 top-3 z-10 flex flex-col items-start gap-2 sm:left-6">
-          {test.target !== undefined && <p className="bg-pale px-3 py-1 font-bold text-ink">{task.gives === "amount" ? `${task.params[1][0].toUpperCase()}${task.params[1].slice(1)}:` : "Looking for"} <span className="font-title text-2xl font-normal">{n(test.target)}</span></p>}
+          {test.target !== undefined && <p className="bg-pale px-3 py-1 font-bold text-ink">{task.gives === "amount" ? `${task.params[1][0].toUpperCase()}${task.params[1].slice(1)}:` : "Looking for"} <span className="font-title text-2xl font-normal">{task.words ? realValue(task, test.target) : n(test.target)}</span></p>}
         </div>
         {boss && !over && (
           <div className="absolute right-3 top-3 z-0 flex w-[clamp(110px,26dvh,240px)] flex-col items-center sm:right-8">
@@ -97,8 +98,8 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
             <div className="mt-1 h-3.5 w-full border-2 border-[#0b1220] bg-night" role="img" aria-label={`${boss.name}: ${Math.round(health * 100)}% health`}><div className="h-full bg-[#e0452c] transition-[width] duration-500" style={{ width: `${health * 100}%` }} /></div>
           </div>
         )}
-        {done && good && !over && <p key={at} className="pop absolute inset-x-0 top-[24%] z-10 short:top-2 text-center"><span className="inline-block border-4 border-[#0b1220] bg-[#c3d48a] px-5 py-2 font-title text-[clamp(26px,5vw,52px)] leading-none text-ink">{cheerFor(task, test, r)}</span></p>}
-        <Row task={task} test={test} r={r} t={t} theme={theme} hidden={over && (lost || won)} alone={over} />
+        {done && good && !over && <p key={at} className={`pop absolute inset-x-0 z-10 short:top-2 text-center ${task.tree ? "top-[10%]" : "top-[24%]"}`}><span className="inline-block border-4 border-[#0b1220] bg-[#c3d48a] px-5 py-2 font-title text-[clamp(26px,5vw,52px)] leading-none text-ink">{cheerFor(task, test, r)}</span></p>}
+        {task.tree && sizeOf(test.list) <= 15 ? <Grove task={task} test={test} r={r} t={t} theme={theme} hidden={over && (lost || won)} alone={over} /> : <Row task={task} test={test} r={r} t={t} theme={theme} hidden={over && (lost || won)} alone={over} />}
         <div className="show-sand" style={{ height: over && lost ? "100%" : sand }} aria-hidden="true" />
       </div>
 
@@ -110,15 +111,35 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
       )}
       <p className="sr-only" aria-live="polite">{over ? "" : done ? (good ? cheerFor(task, test, r) : TITLES[r.verdict as keyof typeof TITLES]) : ""}</p>
       {over && (won
-        ? <Victory hero={hero} boss={boss} xp={xp} onward={onward} onClose={onClose} summary={`All ${tests.length} tests passed. The last had ${n(r.size)} elements and took ${n(r.steps)} of ${n(r.limit)} steps.`} />
+        ? <Victory hero={hero} boss={boss} xp={xp} onward={onward} onClose={onClose} summary={`All ${tests.length} tests passed. The last had ${n(r.size)} ${task.tree ? "nodes" : "elements"} and took ${n(r.steps)} of ${n(r.limit)} steps.`} />
         : <Defeat hero={hero} buried={lost} title={TITLES[r.verdict as keyof typeof TITLES] ?? "Not finished"} reason={explain(r)} onClose={onClose} />)}
     </dialog>
   );
 }
 
+/** A small tree, floor by floor, with the hero on the node that the code is looking at. */
+function Grove({ task, test, r, t, theme, hidden, alone }: { task: Task; test: Test; r: TestResult; t: number; theme: Theme; hidden: boolean; alone: boolean }) {
+  const hero = useHero(), all = placesOf(task, test.list);
+  if (hidden) return null;
+  const floors = Math.floor(Math.log2(Math.max(1, all.length))) + 1;
+  const spot = (i: number) => { const floor = Math.floor(Math.log2(i + 1)); return { x: ((i + 1 - 2 ** floor + 0.5) / 2 ** floor) * 100, y: ((floor + 0.5) / floors) * 100 }; };
+  const { seen, at } = momentAt(test, r, t), here = at === null ? null : spot(at);
+  return (
+    <div id="grove" className="show-grove" style={{ "--floors": floors } as React.CSSProperties}>
+      {!all.length && <p className="mx-auto mt-[20%] w-max bg-nile px-4 py-2 font-bold text-white">The tree is empty</p>}
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{all.map((v, i) => { if (v === null || !i) return null; const a = spot((i - 1) >> 1), b = spot(i); return <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} vectorEffect="non-scaling-stroke" className={seen.includes(i) ? "stroke-[#ffe27a]" : "stroke-[#0b1220]"} strokeWidth={seen.includes(i) ? 7 : 5} />; })}</svg>
+      {all.map((v, i) => v !== null && <div key={i} className={`show-node ${i === at && t < 1 ? "show-now" : ""}`} style={{ left: `${spot(i).x}%`, top: `${spot(i).y}%`, backgroundImage: `url(/art/show/block-${theme}.webp)` }}><span className={seen.includes(i) ? "text-[#ffe27a]" : "text-white/70"}>{v}</span></div>)}
+      {!alone && here && <div className="show-climber" style={{ left: `${here.x}%`, top: `${here.y}%` }}><HeroArt id={hero} pose={t < 1 ? FRAMES.jump : FRAMES.idle[0]} /></div>}
+      {t === 1 && r.verdict === "pass" && givesWords(task) && test.expected !== "" && <p className="show-answer pop">{test.expected}</p>}
+    </div>
+  );
+}
+
 /** The array as a row of stone boxes, or one long wall when there are too many, with the hero on top. */
-function Row({ task, test, r, t, theme, hidden, alone }: { task: Task; test: Test; r: TestResult; t: number; theme: Theme; hidden: boolean; /** The ending shows its own hero, so leave this one out. */ alone: boolean }) {
+function Row({ task, test, r: result, t, theme, hidden, alone }: { task: Task; test: Test; r: TestResult; t: number; theme: Theme; hidden: boolean; /** The ending shows its own hero, so leave this one out. */ alone: boolean }) {
   const hero = useHero();
+  // The path of a tree holds places floor by floor, and there can be more of them than nodes.
+  const r = task.tree ? { ...result, size: sizeOf(test.list) } : result;
   const boxes = r.size <= BOXES;
   const { seen } = momentAt(test, r, t);
   const steps = r.path.length;
@@ -155,13 +176,13 @@ function Row({ task, test, r, t, theme, hidden, alone }: { task: Task; test: Tes
       ) : (
         <div className="show-wall" style={{ backgroundImage: `url(/art/show/block-${theme}.webp)` }}>
           {read.filter((_, k) => k % every === 0).map((index, k) => <i key={k} style={{ left: `${middle(index)}%` }} />)}
-          <span className="left-0">index 0</span><span className="right-0">index {n(r.size - 1)}</span>
+          <span className="left-0">{task.tree ? "the root" : "index 0"}</span><span className="right-0">{task.tree ? "the lowest leaf" : `index ${n(r.size - 1)}`}</span>
         </div>
       )}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {prize !== null && <img src="/art/show/chest.webp" alt="" className="show-chest pixels" style={{ left: `${middle(prize)}%` }} />}
       <div className="show-hero" style={{ left: `${x}%`, transform: `translate(-50%, ${-lift * 62}%)` }}>
-        {now !== null && !air && t < 1 && <p className="show-bubble">index {n(now)}{value !== null && <> holds <strong>{n(value)}</strong></>}</p>}
+        {now !== null && !air && t < 1 && <p className="show-bubble">{task.tree ? "node" : `index ${n(now)}`}{value !== null && <> {task.tree ? "" : "holds "}<strong>{task.words ? realValue(task, value) : n(value)}</strong></>}</p>}
         {prize === null && !alone && <HeroArt id={hero} pose={pose} />}
       </div>
       {prize !== null && <div className="show-hero" style={{ left: `${middle(prize) > 50 ? middle(prize) - (boxes ? 100 / r.size : 12) : middle(prize) + (boxes ? 100 / r.size : 12)}%`, transform: "translate(-50%, 0)" }}><HeroArt id={hero} pose={FRAMES.jump} className="cheer-hero" /></div>}
