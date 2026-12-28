@@ -6,7 +6,7 @@ Big Odyssey is a pixel art adventure in the browser. You walk through sixteen la
 
 ![The treasure map with its sixteen lands](docs/world-map.jpg)
 
-**16 lands · 104 levels · 16 final bosses · 2 mini-games · 2,380 automated tests**
+**16 lands · 104 levels · 16 final bosses · 2 mini-games · 2,769 automated tests**
 
 ## Your code is the show
 
@@ -27,7 +27,7 @@ Time is counted in **steps, not seconds**. Each element your code reads costs on
 3. **Learn**: the idea, a worked example, edge cases and common mistakes.
 4. **Interact**: change the data by hand, run the algorithm on it step by step, and predict its next move.
 5. **Fill in**: complete a working program. Any answer that makes it run is right.
-6. **Code**: write the solution and pass every test.
+6. **Code**: write the solution and pass every test. Then the rules change, so your program fails and you have to adapt it.
 7. **Boss battle**: play the algorithm, repair sabotaged code, then build the input that beats the boss.
 
 Each level is won with an **item** that stands for its technique. A land's final boss gives you problems without naming the technique, so you have to choose the item that fits.

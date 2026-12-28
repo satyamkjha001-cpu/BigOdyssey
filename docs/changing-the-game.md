@@ -59,7 +59,7 @@ Rules never depend on drawing, so a 3D view can replace the 2D one later.
 |---|---|
 | How the hero moves or jumps | `src/scenes/motion.ts` |
 | The words, numbers or tests of a mission | `src/content/missions/` |
-| The task with changed rules in a level | `twist` in its file in `src/content/missions/` |
+| The task with changed rules in a level | `twist` in its file in `src/content/missions/`. Each one needs a slow, simple answer in `src/game/judge/test-slow.ts` to check it against |
 | Whether locks are on while testing | `src/content/testing.ts` |
 | What Pip says | `src/content/guide.ts` |
 | A land's name, topic or order | `src/content/curriculum.ts` |
