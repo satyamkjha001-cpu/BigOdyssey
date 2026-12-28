@@ -5,6 +5,8 @@ import type { Task } from "./types";
 /** In the order the menu shows them. */
 export const LANGUAGES = ["python", "java", "cpp", "javascript"] as const;
 export type Language = (typeof LANGUAGES)[number];
+/** Python, Java and C++ need the runner on the player's own computer. A public site offers only what the browser runs by itself. */
+export const playable = (env = process.env.NODE_ENV): readonly Language[] => (env === "production" ? ["javascript"] : LANGUAGES);
 /** The names people read. */
 export const LANGUAGE_NAMES: Record<Language, string> = { python: "Python", java: "Java", cpp: "C++", javascript: "JavaScript" };
 
