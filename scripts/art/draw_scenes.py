@@ -5,17 +5,17 @@ Run from the project folder: python3 scripts/art/draw_scenes.py   (needs numpy a
 It borrows palettes, trees and landmarks from sprites.py, so a land looks the same up close as on the map.
 Pictures are drawn small and enlarged with hard edges:
     scene-<land>.webp            480 x 200, behind a land's story and title
-    realm-<theme>-<layer>.webp   the walkable world, in layers that repeat sideways
+    realm-<theme>-sky.webp       the sky of the walkable world; its scenery comes from show/<land>
     desert-*.webp, tomb*.webp    Search Desert by day and by night
     show/*                       the treasure chest of the full-screen code run
-    show/<land>/<layer>.webp     the land behind that run, and one box of its stone
+    show/<land>/<layer>.webp     the land behind that run and the walkable world, and one box of its stone
     golem, king, scorpion, mummy, cobra, djinn, sphinx, scarab, sun, stone-*, hill-*
 """
 import math
 from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
-from sprites import BAYER, BROWN, CREAM, DARKROCK, GOLD, GROWS, INK, LANDS, LEAF, PURPLE, RED, ROOT, SAND, SLUGS, SNOW, STONE, TEAL, Sprite, fbm, house, mountain, noise, pal, palm, rgb, tree, windmill
+from sprites import BAYER, BROWN, CREAM, DARKROCK, GOLD, GROWS, INK, LANDS, LEAF, PURPLE, RED, ROOT, SAND, SLUGS, SNOW, STONE, TEAL, Sprite, fbm, mountain, noise, pal, palm, rgb, tree
 
 # Sky at the top, sky at the horizon, the sun or moon, and whether it is night.
 MOODS = {
@@ -140,27 +140,11 @@ def scene(slug):
 
 # ---------- the walkable worlds ----------
 def realm(theme):
-    meadow = theme == "meadow"; clear = lambda h: Image.new("RGBA", (480, h))
-    top, low = (rgb("4fa3d1"), rgb("d8f0dc")) if meadow else (rgb("3c9cc0"), rgb("ffe9b0")); tones = pal(LANDS["array-kingdom" if meadow else "search-desert"][1])
+    """The sky, hills and standing stones of a world to walk through. The scenery is the land's backdrop()."""
+    meadow = theme == "meadow"; slug = "array-kingdom" if meadow else "search-desert"; top, low = (rgb(c) for c in MOODS[slug][:2]); tones = pal(LANDS[slug][1])
     im = sky(480, 250, top, low)
     for x, y, q in ((20, 40, 18), (118, 78, 13), (190, 22, 12), (330, 34, 20), (420, 84, 14)): cloud(im, x, y, q, (255, 255, 255), blend(top, low, 0.35))
     save(im.convert("RGB"), f"worlds/realm-{theme}-sky", 2)
-    far = clear(130); ridge(far, 62, 40, 3, [blend(c, low, 0.6) for c in tones[1:]])
-    line = ridge(far, 84, 26, 8, [blend(c, low, 0.38) for c in tones[1:]])
-    for k, x in enumerate((30, 74, 150, 196, 268, 330, 372, 440)): art = (windmill(0) if k == 3 else tree("green", 6, k) if k % 2 else house(k)) if meadow else (palm(k) if k % 2 else mountain(44, 30, k, pal("f6dc9c e8bf7c c8955c a4744a"))); put(far, art, x, int(line[x]) + 5, False)
-    save(far, f"worlds/realm-{theme}-far", 2)
-    mid = clear(130); line = ridge(mid, 112, 14, 21, [blend(c, low, 0.12) for c in tones[1:]])
-    r = np.random.default_rng(2)
-    for k, x in enumerate(range(18, 480, 44)):
-        if meadow: art = house(k, (RED, TEAL, GOLD)[k // 3 % 3]) if k % 3 == 0 else tree(("green", "deep")[k % 2], 7 + k % 3, k)
-        else:
-            if k % 4 == 0: s = Sprite(62, 43); LANDS["search-desert"][0](s); art = s.finish()
-            else: art = palm(k)
-        # A little haze, so that scenery never competes with the stones in front of it.
-        q = np.array(crisp(art)); q[..., :3] = (q[..., :3] * 0.68 + np.array(low) * 0.32).astype(np.uint8); art = Image.fromarray(q)
-        put(mid, art, x + int(r.integers(-6, 7)), min(126, int(line[x]) + 9))
-    save(mid, f"worlds/realm-{theme}-mid", 2)
-    g = clear(60); ground(g, 3, tones, 9, 0.2); save(g, f"worlds/realm-{theme}-ground", 2)
     # A hill to climb: turf above, layered earth and buried rocks below. The game shows only the part above the ground.
     s = Sprite(140, 72); earth = BROWN if meadow else SAND[1:] + [rgb("6d4628")]; q = fbm(72, 140, 12, 5)
     for j in range(72):

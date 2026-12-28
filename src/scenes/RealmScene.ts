@@ -20,6 +20,7 @@ export type RealmState = {
 export type RealmOptions = { font: string; reducedMotion: boolean; theme: Theme; hero: HeroId; onReach: (index: number) => void; onPick: (index: number) => void };
 export type Pad = { left: boolean; right: boolean; jump: boolean };
 
+const LAND_OF: Record<Theme, string> = { meadow: "array-kingdom", desert: "search-desert" };
 /** The world is laid out in fixed units and zoomed to fit any screen. */
 const HEIGHT = 500;
 const GROUND = 450;
@@ -67,7 +68,9 @@ export class RealmScene extends Phaser.Scene {
   preload() {
     loadHero(this, this.options.hero);
     const { theme } = this.options;
-    for (const layer of ["sky", "far", "mid", "ground"]) this.load.image(layer, `/art/worlds/realm-${theme}-${layer}.webp`);
+    this.load.image("sky", `/art/worlds/realm-${theme}-sky.webp`);
+    // The same scenery that stands behind the player's code later on.
+    for (const layer of ["far", "mid", "ground"]) this.load.image(layer, `/art/show/${LAND_OF[theme]}/${layer}.webp`);
     this.load.image("sun", "/art/worlds/sun.webp");
     this.load.image("stone", `/art/worlds/stone-${theme}.webp`);
     this.load.image("hill", `/art/worlds/hill-${theme}.webp`);
