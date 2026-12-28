@@ -1,6 +1,7 @@
 // The mission "The Scroll of Halves".
 import { halvingTrace } from "@/game/lessons/trace";
 import { TOMBS } from "./numbers";
+import { code } from "./quests/make";
 import type { Mission } from "./types";
 
 export const scrollOfHalves: Mission = {
@@ -40,6 +41,34 @@ export const scrollOfHalves: Mission = {
       ],
       answer: "function findScroll(t, x) { let lo = 0, hi = t.length - 1; while (lo <= hi) { const m = Math.floor((lo + hi) / 2); if (t[m] === x) return m; if (t[m] < x) lo = m + 1; else hi = m - 1; } return -1; }",
     },
+  },
+  twist: {
+    story: "In the next valley the tombs are numbered 0, 1, 2 and so on, in order. But the builders skipped one number, and that is the hidden tomb.",
+    why: "There is no target to compare with. You compare each number with its own position: as long as they agree, the gap lies further right.",
+    time: "O(log n): every look rules out half", space: "O(1): two positions",
+    task: code({
+      fn: "skippedTomb", params: ["tombs"], gives: "amount", title: "Find the skipped number", brief: "tombs holds the numbers 0, 1, 2 and so on in rising order, with exactly one left out. Return the number that was left out. It can also be the one that would come after the last. You may open at most 40 tombs.", limit: () => 40,
+      hints: ["What is tombs[5] if nothing was skipped before it? And if something was?", "If tombs[mid] equals mid, nothing is missing up to there. Look further right.", "If it doesn't, the gap is at mid or to the left of it."],
+      tests: [["A short valley", [0, 1, 2, 4, 5], 3], ["Zero was skipped", [1, 2, 3], 0], ["The one after the last", [0, 1, 2], 3], ["One tomb", [0], 1], ["1,000 tombs", Array.from({ length: 1000 }, (_, i) => (i < 642 ? i : i + 1)), 642]],
+      js: `function skippedTomb(tombs) {
+  let lo = 0, hi = tombs.length;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (tombs[mid] === mid) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}`,
+      py: `def skippedTomb(tombs):
+    lo, hi = 0, len(tombs)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if tombs[mid] == mid:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo`,
+    }),
   },
   boss: {
     name: "Sand Scorpion", art: "scorpion", taunt: "What if your number was never buried here at all?",

@@ -1,6 +1,7 @@
 // The mission "First and Last Oasis".
 import { firstTrace } from "@/game/lessons/search-traces";
 import { WELLS } from "./numbers";
+import { code } from "./quests/make";
 import type { Mission } from "./types";
 
 export const firstAndLast: Mission = {
@@ -41,6 +42,37 @@ export const firstAndLast: Mission = {
       ],
       answer: "function firstWell(w, x) { let lo = 0, hi = w.length - 1, first = -1; while (lo <= hi) { const m = Math.floor((lo + hi) / 2), v = w[m]; if (v === x) first = m; if (v < x) lo = m + 1; else hi = m - 1; } return first; }",
     },
+  },
+  twist: {
+    story: "The first well of that depth is empty by now. The caravan moves on to the last one that has it.",
+    why: "A match is still not the end, but now a better one can only lie to the right. So the match and the smaller numbers go together, and only bigger numbers send you left.",
+    task: code({
+      fn: "lastWell", params: ["wells", "target"], title: "Find the last match", brief: "wells is sorted from smallest to largest, and numbers can repeat. Return the index of the last one equal to target, or -1 if there is none. You may read at most 1,000 numbers.", limit: () => 1000,
+      hints: ["After a match, on which side can a later one lie?", "Save the match, then continue to the right of it.", "Walking right from a match one by one is too slow when a million wells are equal."],
+      tests: [["The wells you explored", WELLS, 6, 22], ["Two at the start", [2, 2, 4, 9], 1, 2], ["Two before one", [1, 1, 2], 1, 1], ["All the same", [5, 5, 5, 5], 3, 5], ["No such depth", [2, 4, 8], -1, 5], ["No wells", [], -1, 5], ["A million equal wells", { n: 1_000_000, start: 7, step: 0 }, 999_999, 7]],
+      js: `function lastWell(wells, target) {
+  let lo = 0, hi = wells.length - 1, last = -1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2), v = wells[mid];
+    if (v === target) last = mid;
+    if (v <= target) lo = mid + 1;
+    else hi = mid - 1;
+  }
+  return last;
+}`,
+      py: `def lastWell(wells, target):
+    lo, hi, last = 0, len(wells) - 1, -1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        value = wells[mid]
+        if value == target:
+            last = mid
+        if value <= target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return last`,
+    }),
   },
   boss: {
     name: "Bandaged Guard", art: "mummy", taunt: "You found where they begin. But how many are there?",

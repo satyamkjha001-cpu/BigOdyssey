@@ -1,5 +1,6 @@
 // The judge accepts good answers and catches wrong, slow and endless ones.
 import { describe, expect, it } from "vitest";
+import { findKingdom, missionsOf } from "@/content/curriculum";
 import { MISSIONS } from "@/content/missions";
 import { filled } from "@/game/lessons/filled";
 import { explain } from "./explain";
@@ -117,8 +118,9 @@ describe("judge", () => {
 
 describe("tasks with changed rules", () => {
   const twists = MISSIONS.flatMap((x) => (x.twist ? [[x.slug, x.twist, (x.lesson ?? x.quest)!.task!] as const] : []));
-  it("exist in every level of Array Kingdom", () => {
-    expect(twists.map(([slug]) => slug)).toEqual(expect.arrayContaining(["lost-treasure", "tallest-tower", "mirror-lake", "moving-window", "toll-road"]));
+  it.each(["array-kingdom", "search-desert"])("exist in every level of %s", (land) => {
+    const levels = missionsOf(findKingdom(land)!).filter((x) => !x.finale).map((x) => x.slug);
+    expect(twists.map(([slug]) => slug)).toEqual(expect.arrayContaining(levels));
   });
   it.each(twists)("%s: the program learned before no longer fits", (_, { task: t, why, story }, old) => {
     expect(firstFail(`${old.answer}\nfunction ${t.fn}(...x) { return ${old.fn}(...x); }`, t)).toBeDefined();
@@ -134,6 +136,15 @@ describe("tasks with changed rules", () => {
     deepestPair: [(a, t) => Math.max(-1, ...a.flatMap((x, i) => a.slice(i + 1).map((y) => x + y)).filter((x) => x <= t)), (r) => [Array.from({ length: r(8) }, () => 1 + r(20)).sort((x, y) => x - y), r(40)]],
     fewestCarts: [(a, t) => { const fits = runs(a).filter((x) => sum(x) >= t).map((x) => x.length); return fits.length ? Math.min(...fits) : 0; }, (r) => [Array.from({ length: 1 + r(8) }, () => 1 + r(9)), 1 + r(30)]],
     longestStretch: [(a, t) => Math.max(0, ...runs(a).filter((x) => sum(x) === t).map((x) => x.length)), (r) => [Array.from({ length: r(9) }, () => r(7) - 3), r(7) - 2]],
+    paintedOver: [(a) => a.findIndex((_, i) => !a.includes(i)), (r) => { const n = 2 + r(8), gone = r(n), a = Array.from({ length: n }, (_, i) => i).filter((x) => x !== gone); a.splice(r(n), 0, a[r(n - 1)]); return [r(2) ? a : a.reverse()]; }],
+    closestPackage: [(a, t) => a.map((x, i) => [Math.abs(x - t), i]).sort(([p, i], [q, j]) => p - q || i - j)[0][1], (r) => [Array.from({ length: 1 + r(8) }, () => r(20)), r(24)]],
+    firstDouble: [(a, t) => a.findIndex((x, i) => x === t && a[i + 1] === t), (r) => [Array.from({ length: r(9) }, () => r(3)), r(3)]],
+    trailLength: [(a, t) => (a.includes(t) ? a.lastIndexOf(t) - a.indexOf(t) + 1 : 0), (r) => [Array.from({ length: r(9) }, () => r(4)), r(4)]],
+    differentUpTo: [(a, t) => new Set(a.filter((x) => x <= t)).size, (r) => [Array.from({ length: r(9) }, () => r(9)).sort((x, y) => x - y), r(10)]],
+    skippedTomb: [(a) => Array.from({ length: a.length + 1 }, (_, i) => i).find((x) => !a.includes(x))!, (r) => { const n = 1 + r(12), gone = r(n + 1); return [Array.from({ length: n }, (_, i) => (i < gone ? i : i + 1))]; }],
+    lastWell: [(a, t) => a.lastIndexOf(t), (r) => [Array.from({ length: r(10) }, () => r(6)).sort((x, y) => x - y), r(7)]],
+    highestDune: [(a) => a.indexOf(Math.max(...a)), (r) => { const up = 1 + r(6), a = Array.from({ length: up }, (_, i) => i * 4); for (let k = r(6); k > 0; k--) a.push(a.at(-1)! - 1 - r(5)); return [a]; }],
+    biggestCup: [(a, t) => Math.max(0, ...Array.from({ length: Math.max(...a) }, (_, i) => i + 1).filter((s) => sum(a.map((x) => Math.floor(x / s))) >= t)), (r) => [Array.from({ length: 1 + r(6) }, () => 1 + r(25)), 1 + r(12)]],
   };
   it.each(twists)("%s: the model agrees with trying everything", (_, { task: t }) => {
     let seed = 7; const r = (n: number) => { seed = (seed * 1664525 + 1013904223) % 4294967296; return Math.floor((seed / 4294967296) * n); };
@@ -145,5 +156,13 @@ describe("tasks with changed rules", () => {
     ["deepestPair", "let b = -1; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const s = a[i] + a[j]; if (s <= t && s > b) b = s; } return b;"],
     ["fewestCarts", "let b = 0; for (let i = 0; i < a.length; i++) { let s = 0; for (let j = i; j < a.length; j++) { s += a[j]; if (s >= t && (!b || j - i + 1 < b)) b = j - i + 1; } } return b;"],
     ["longestStretch", "let b = 0; for (let i = 0; i < a.length; i++) { let s = 0; for (let j = i; j < a.length; j++) { s += a[j]; if (s === t) b = Math.max(b, j - i + 1); } } return b;"],
+    ["paintedOver", "for (let x = 0; ; x++) { let seen = false; for (let i = 0; i < a.length; i++) if (a[i] === x) seen = true; if (!seen) return x; }"],
+    ["firstDouble", "let b = -1; for (let i = a.length - 2; i >= 0; i--) if (a[i] === t && a[i + 1] === t) b = i; return b;"],
+    ["trailLength", "let f = -1, l = -2; for (let i = 0; i < a.length; i++) if (a[i] === t) { if (f < 0) f = i; l = i; } return f < 0 ? 0 : l - f + 1;"],
+    ["differentUpTo", "const s = new Set(); for (let i = 0; i < a.length; i++) { const v = a[i]; if (v <= t) s.add(v); } return s.size;"],
+    ["skippedTomb", "for (let i = 0; i < a.length; i++) if (a[i] !== i) return i; return a.length;"],
+    ["lastWell", "for (let i = 0, b = -1; ; i++) { if (i === a.length) return b; if (a[i] === t) b = i; }"],
+    ["highestDune", "let b = 0; for (let i = 1; i < a.length; i++) if (a[i] > a[i - 1]) b = i; return b;"],
+    ["biggestCup", "let m = 0; for (let i = 0; i < a.length; i++) m = Math.max(m, a[i]); for (let s = m; s > 0; s--) { let c = 0; for (let i = 0; i < a.length; i++) c += Math.floor(a[i] / s); if (c >= t) return s; } return 0;"],
   ])("%s: trying everything is right, but too slow", (fn, body) => { expect(firstFail(`function ${fn}(a, t) { ${body} }`, task(fn))?.verdict).toBe("slow"); });
 });

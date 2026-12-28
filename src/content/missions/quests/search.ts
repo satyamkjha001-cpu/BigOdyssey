@@ -25,6 +25,31 @@ export const SEARCH_QUESTS: Mission[] = [
       pick("choice", "When does this trick fail?", ["When two numbers are missing", "When the crates aren't sorted", "When crate 0 is the missing one"], "One total gives one fact. With two crates missing you'd only know what they add up to."),
       pick("cost", "How much extra memory does the total need for a million crates?", ["The same as for ten crates", "A million numbers", "About twenty numbers"], "It's always one running total, so the space is O(1)."),
     ],
+    twist: {
+      story: "The merchant counts again: no crate is short after all. One number has been painted over with a number that another crate already carries.",
+      why: "The sum only tells how far apart the lost number and the double one are, not which they are. So you have to remember every number you have seen.",
+      time: "O(n): each number is read once, then each is looked up", space: "O(n): the numbers seen",
+      task: code({
+        fn: "paintedOver", params: ["crates"], gives: "amount", title: "Name the painted-over number", brief: "There are n crates, which should carry the numbers from 0 to n - 1. One number now appears twice, so another is gone. Return the number that is gone.",
+        hints: ["Why doesn't the sum help now? Try it on [1, 1] and on [0, 0].", "Write down every number you see, in a set or in a row of marks.", "Then go through 0, 1, 2 and so on, until one wasn't seen."],
+        tests: [["The repainted cart", [3, 0, 1, 3, 4], 2], ["Zero is gone", [1, 1], 0], ["The last is gone", [0, 0], 1], ["The double stands apart", [2, 0, 3, 5, 2, 4], 1], ["500 crates", Array.from({ length: 500 }, (_, i) => (i === 321 ? 7 : i)), 321]],
+        js: `function paintedOver(crates) {
+  const seen = new Set();
+  for (let i = 0; i < crates.length; i++) seen.add(crates[i]);
+  let number = 0;
+  while (seen.has(number)) number++;
+  return number;
+}`,
+        py: `def paintedOver(crates):
+    seen = set()
+    for crate in crates:
+        seen.add(crate)
+    number = 0
+    while number in seen:
+        number += 1
+    return number`,
+      }),
+    },
     task: code({
       fn: "missingCrate", params: ["crates"], gives: "amount", title: "Name the missing crate", brief: "crates holds every number from 0 to its own length, in any order, except one. Return the missing number.",
       hints: ["With n crates present, a full set would add up to n * (n + 1) / 2.", "Subtract the sum of the crates that are there."],
@@ -53,6 +78,34 @@ export const SEARCH_QUESTS: Mission[] = [
       bug("This often says a package is missing when it isn't. Which line is wrong?", "for i in range(len(shelf)):\n    if shelf[i] == target:\n        return i\n    else:\n        return -1", 5, "It gives up after the first position. return -1 belongs after the loop."),
       pick("world", "Which job suits linear search best?", ["Finding a key in a messy drawer of 20 items", "Finding a word in a printed dictionary", "Finding a name in a sorted list of a million"], "The drawer is small and has no order. The other two are sorted, so you can halve them."),
     ],
+    twist: {
+      story: "Rain has smudged the customer's ticket. The number on it may be a little off, so you look for the package that comes closest.",
+      why: "You can't be sure at the first good one, because a closer one may follow. So you remember the best position so far and look at every package.",
+      task: code({
+        fn: "closestPackage", params: ["shelf", "target"], title: "Find the closest number", brief: "Return the position of the number that is closest to target. If two are equally close, return the earlier one. The shelf is never empty.",
+        hints: ["What do you have to remember about the best package so far?", "The distance between two numbers is their difference without its sign.", "Replace the best only when the new distance is smaller, not when it is equal."],
+        tests: [["The practice shelf", shelf, 0, 20], ["An exact match", [5, 6, 7], 2, 7], ["Equally close", [9, 5], 0, 7], ["One package", [40], 0, 3], ["The closest comes last", [90, 1, 60, 48], 3, 50], ["400 packages", { n: 400, start: 1000, step: -2 }, 398, 203]],
+        js: `function closestPackage(shelf, target) {
+  let best = 0, distance = Infinity;
+  for (let i = 0; i < shelf.length; i++) {
+    const d = Math.abs(shelf[i] - target);
+    if (d < distance) {
+      best = i;
+      distance = d;
+    }
+  }
+  return best;
+}`,
+        py: `def closestPackage(shelf, target):
+    best, distance = 0, float("inf")
+    for i in range(len(shelf)):
+        d = abs(shelf[i] - target)
+        if d < distance:
+            best = i
+            distance = d
+    return best`,
+      }),
+    },
     task: code({
       fn: "findPackage", params: ["shelf", "target"], title: "Find the package", brief: "Return the position of target on the shelf, or -1 if it isn't there. Each number appears at most once.",
       hints: ["Loop over every index from 0.", "Return the index as soon as the value matches, and -1 after the loop."],
@@ -84,6 +137,26 @@ export const SEARCH_QUESTS: Mission[] = [
       bug("This should return the first match but returns the last. Which line has to change?", "at = -1\nfor i in range(len(prints)):\n    if prints[i] == target:\n        at = i\nreturn at", 4, "Each new match overwrites the one before. Return i right there instead."),
       pick("world", "A server log is in time order. You want the moment an error first appeared. What do you do?", ["Scan from the oldest line and stop at the first error", "Scan from the newest line and stop at the first error", "Count all the errors"], "The first match from the oldest side is the earliest."),
     ],
+    twist: {
+      story: "Other travellers wear the same size, so a single print proves nothing. But the thief limps, and leaves two equal prints right after each other.",
+      why: "One value no longer decides. You look at two neighbours at once, which also means that the last position can't be the start of a pair.",
+      task: code({
+        fn: "firstDouble", params: ["prints", "target"], title: "Find the limping step", brief: "Return the first position where target stands twice in a row: there and at the next position. Return -1 if that never happens. The last test allows few steps, so stop as soon as you know.", limit: (size) => (size > 100 ? 100 : 30),
+        hints: ["Which two positions do you have to compare at step i?", "The loop has to end one position earlier, or i + 1 falls off the end."],
+        tests: [["The pass", [2, 9, 2, 2, 7, 2, 2], 2, 2], ["Right at the start", [4, 4, 4], 0, 4], ["Only at the end", [1, 3, 3], 1, 3], ["Never twice in a row", [2, 1, 2, 5, 2], -1, 2], ["Another size is doubled", [6, 6, 1], -1, 1], ["One print", [5], -1, 5], ["1,000 prints, early match", Array.from({ length: 1000 }, (_, i) => (i === 40 || i === 41 ? 3 : i % 10)), 40, 3]],
+        js: `function firstDouble(prints, target) {
+  for (let i = 0; i + 1 < prints.length; i++) {
+    if (prints[i] === target && prints[i + 1] === target) return i;
+  }
+  return -1;
+}`,
+        py: `def firstDouble(prints, target):
+    for i in range(len(prints) - 1):
+        if prints[i] == target and prints[i + 1] == target:
+            return i
+    return -1`,
+      }),
+    },
     task: code({
       fn: "firstPrint", params: ["prints", "target"], title: "Find where it began", brief: "Return the first position that holds target, or -1. The last test allows few steps, so stop as soon as you know.", limit: (size) => (size > 100 ? 60 : 30),
       hints: ["Return the index the moment you see a match."],
@@ -114,6 +187,31 @@ export const SEARCH_QUESTS: Mission[] = [
       pick("predict", "What does this print?", ["3", "0", "4"], "The loop comes from the right and first meets a 7 at index 3.", "a = [7, 1, 7, 7, 2]\ni = len(a) - 1\nwhile a[i] != 7:\n    i -= 1\nprint(i)"),
       pick("faster", "A message list is in time order, and you want a friend's latest message. What reads the least?", ["Start at the newest and stop at the first match", "Read everything and keep the last match", "Sort by name first"], "The answer is usually near the end, so start there."),
     ],
+    twist: {
+      story: "The guards want to comb the whole trail. They need to know how many positions it covers, from the thief's first print to the last.",
+      why: "One walk from one end isn't enough. You search from the left for the start and from the right for the end, and never read what lies between.",
+      task: code({
+        fn: "trailLength", params: ["prints", "target"], gives: "count", title: "Measure the trail", brief: "Return how many positions the trail covers, from the first print of size target to the last one, both included. Return 0 if there is none. The last test allows few steps, so don't read the middle.", limit: (size) => (size > 100 ? 60 : 30),
+        hints: ["You know how to find the first print, and how to find the last. Do both.", "If the first search finds nothing, you are done.", "From position a to position b there are b - a + 1 positions."],
+        tests: [["The pass", prints, 5, 2], ["Only one print", [9, 1, 1], 1, 9], ["The whole pass", [3, 8, 3], 3, 3], ["No such print", [1, 2], 0, 5], ["No prints at all", [], 0, 5], ["1,000 prints, a long trail", Array.from({ length: 1000 }, (_, i) => (i === 20 || i === 985 || i % 100 === 50 ? 7 : 1)), 966, 7]],
+        js: `function trailLength(prints, target) {
+  let first = 0, last = prints.length - 1;
+  while (first <= last && prints[first] !== target) first++;
+  if (first > last) return 0;
+  while (prints[last] !== target) last--;
+  return last - first + 1;
+}`,
+        py: `def trailLength(prints, target):
+    first, last = 0, len(prints) - 1
+    while first <= last and prints[first] != target:
+        first += 1
+    if first > last:
+        return 0
+    while prints[last] != target:
+        last -= 1
+    return last - first + 1`,
+      }),
+    },
     task: code({
       fn: "lastPrint", params: ["prints", "target"], title: "Find where it ends", brief: "Return the last position that holds target, or -1. The last test allows few steps, so start from the right end.", limit: (size) => (size > 100 ? 60 : 30),
       hints: ["Start at the last index and count down to 0.", "Return the index at the first match."],
@@ -145,6 +243,35 @@ export const SEARCH_QUESTS: Mission[] = [
       bug("This should stop early, but it stops too early. Which line is wrong?", "for i in range(len(shelf)):\n    if shelf[i] == target:\n        return i\n    if shelf[i] < target:\n        return -1\nreturn -1", 4, "A smaller value means the target may still come. Stop only when shelf[i] > target."),
       pick("cost", "What is the worst case of this search?", ["O(n), when the target is bigger than everything", "O(1)", "O(log n)"], "If nothing exceeds the target, you walk the entire shelf. Stopping early helps on average, not at worst."),
     ],
+    twist: {
+      story: "A new delivery brought many packages with the same number. The clerks want to know how many different numbers there are, up to a limit.",
+      why: "The order now helps twice. Equal numbers stand side by side, so comparing with the one before is enough, and the first number above the limit ends the walk.",
+      task: code({
+        fn: "differentUpTo", params: ["shelf", "target"], gives: "count", title: "Count the different numbers", brief: "shelf is sorted, and numbers can repeat. Return how many different numbers on it are at most target. The last test allows few steps, so stop as soon as the rest is too big.", limit: (size) => (size > 100 ? 100 : 30),
+        hints: ["In a sorted row, where do equal numbers stand?", "Count a number only if it differs from the one before it.", "As soon as a number is bigger than target, nothing after it counts either."],
+        tests: [["A new delivery", [3, 3, 7, 12, 12, 12, 18, 25], 3, 12], ["The limit isn't there", [3, 3, 7, 12], 2, 10], ["All too big", [5, 6], 0, 1], ["All the same", [4, 4, 4], 1, 9], ["Empty shelf", [], 0, 5], ["1,000 packages", Array.from({ length: 1000 }, (_, i) => Math.floor(i / 3)), 10, 9]],
+        js: `function differentUpTo(shelf, target) {
+  let count = 0, before = null;
+  for (let i = 0; i < shelf.length; i++) {
+    const v = shelf[i];
+    if (v > target) break;
+    if (v !== before) count++;
+    before = v;
+  }
+  return count;
+}`,
+        py: `def differentUpTo(shelf, target):
+    count, before = 0, None
+    for i in range(len(shelf)):
+        value = shelf[i]
+        if value > target:
+            break
+        if value != before:
+            count += 1
+        before = value
+    return count`,
+      }),
+    },
     task: code({
       fn: "shelfSearch", params: ["shelf", "target"], title: "Stop in time", brief: "shelf is sorted. Return the position of target, or -1. In the last test you must notice early that it can't be there.", limit: (size) => (size > 100 ? 60 : 30),
       hints: ["Compare each value with the target.", "If the value is bigger than the target, return -1 straight away."],

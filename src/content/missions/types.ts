@@ -14,7 +14,7 @@ export type Tale = { scene: string; problem: string; goal: string; stakes: strin
 /** The algorithm that helps, without giving the solution away. */
 export type Idea = { name: string; what: string; when: string; time: string; space: string; /** Compared with the other ways to do it. */ versus: string };
 /** The same story with changed rules, so that the learned program no longer fits and has to be thought through again. */
-export type Twist = { /** What is different now, in the words of the story. */ story: string; task: Task; /** What had to change in the program, told after the win. */ why: string };
+export type Twist = { /** What is different now, in the words of the story. */ story: string; task: Task; /** What had to change in the program, told after the win. */ why: string; /** What the new answer costs, when that differs from the idea of the level. */ time?: string; space?: string };
 export type Mission = {
   slug: string;
   theme: Theme;

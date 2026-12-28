@@ -16,7 +16,7 @@ import { map, trie } from "@/content/labs/make";
 import Board from "@/features/mission/parts/Board";
 import { runCode } from "@/game/judge/run";
 import type { RunResult, Task } from "@/game/judge/types";
-import type { Boss, Idea } from "@/content/missions";
+import type { Boss, Idea, Twist } from "@/content/missions";
 import type { Algorithm } from "@/game/lessons/trace";
 import { codeIn } from "@/game/lessons/trace-code";
 import { BONUS_XP } from "@/game/progress/progress";
@@ -94,7 +94,7 @@ function Facts({ task, language }: { task: Task; language: Language }) {
   );
 }
 
-type Props = { mission: string; land: string; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string; /** The task with changed rules. It says what had to change after the win. */ twist?: { why: string } };
+type Props = { mission: string; land: string; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string; /** The task with changed rules. It says what had to change after the win. */ twist?: Pick<Twist, "why" | "time" | "space"> };
 
 /** Write code, run it, and watch it play out. With a boss, every test passed is a hit. */
 export default function CodeStage(props: Props) {
@@ -238,7 +238,7 @@ function Workbench({ language, mission, land, task, boss, xp, onward, idea, trac
             <details id="model" className="mt-3 bg-nile p-4 text-white">
               <summary className="cursor-pointer font-bold">Compare with a model answer in {LANGUAGE_NAMES[model.language]}</summary>
               <pre className="mt-2 overflow-x-auto bg-[#111a2b] p-3 font-mono text-[15px] leading-6">{model.code}</pre>
-              {idea && <p className="mt-2"><strong>Time:</strong> {idea.time} <strong className="ml-2">Space:</strong> {idea.space}</p>}
+              {idea && <p className="mt-2"><strong>Time:</strong> {twist?.time ?? idea.time} <strong className="ml-2">Space:</strong> {twist?.space ?? idea.space}</p>}
             </details>
           )}
           {ended && !!run?.tests.length && <button id="watch" className="btn mt-3" onClick={() => setOpen(true)}>Watch it again</button>}

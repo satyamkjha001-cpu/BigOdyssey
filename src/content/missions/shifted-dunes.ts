@@ -1,6 +1,7 @@
 // The mission "The Shifted Dunes".
 import { turnedTrace } from "@/game/lessons/search-traces";
 import { DUNES } from "./numbers";
+import { code } from "./quests/make";
 import type { Mission } from "./types";
 
 export const shiftedDunes: Mission = {
@@ -41,6 +42,34 @@ export const shiftedDunes: Mission = {
       ],
       answer: "function findDune(d, x) { let lo = 0, hi = d.length - 1; while (lo <= hi) { const m = Math.floor((lo + hi) / 2), v = d[m]; if (v === x) return m; if (d[lo] <= v) { if (d[lo] <= x && x < v) hi = m - 1; else lo = m + 1; } else { if (v < x && x <= d[hi]) lo = m + 1; else hi = m - 1; } } return -1; }",
     },
+  },
+  twist: {
+    story: "The next storm piles the stones into one great dune. They rise up to a single peak, and fall after it. The map now lies under the peak.",
+    why: "Neither half is sorted for certain, and there is no target. But one look at two neighbours tells whether you stand on the way up or on the way down.",
+    time: "O(log n): every look rules out half", space: "O(1): two positions",
+    task: code({
+      fn: "highestDune", params: ["dunes"], title: "Find the peak", brief: "The numbers in dunes rise up to one highest number and fall after it. The peak can also be the first or the last. Two neighbours are never equal, and there is at least one number. Return the index of the highest. You may read at most 40 numbers.", limit: () => 40,
+      hints: ["Look at dunes[mid] and dunes[mid + 1]. What does it mean if the second is higher?", "If it still rises, the peak lies to the right of mid. If it falls, the peak is mid or to the left of it.", "Stop when only one position is left."],
+      tests: [["One great dune", [6, 13, 27, 41, 34, 19], 3], ["Only rising", [1, 4, 9], 2], ["Only falling", [8, 5, 2], 0], ["One stone", [7], 0], ["The peak comes second", [3, 90, 60, 20, 10, 5], 1], ["1,000 stones", Array.from({ length: 1000 }, (_, i) => (i <= 637 ? i * 5 : 637 * 5 - (i - 637) * 3)), 637]],
+      js: `function highestDune(dunes) {
+  let lo = 0, hi = dunes.length - 1;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (dunes[mid] < dunes[mid + 1]) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}`,
+      py: `def highestDune(dunes):
+    lo, hi = 0, len(dunes) - 1
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if dunes[mid] < dunes[mid + 1]:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo`,
+    }),
   },
   boss: {
     name: "Dune Cobra", art: "cobra", taunt: "I coiled this row myself. Show me where I broke it!",

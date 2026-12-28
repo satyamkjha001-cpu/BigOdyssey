@@ -1,6 +1,7 @@
 // The mission "The Water Ration".
 import { largestTrace } from "@/game/lessons/search-traces";
 import { RATIONS, scattered } from "./numbers";
+import { code } from "./quests/make";
 import type { Mission } from "./types";
 
 export const waterRation: Mission = {
@@ -40,6 +41,45 @@ export const waterRation: Mission = {
       ],
       answer: "function bestRation(d, x) { let lo = 0, hi = d.length - 1, best = 0; while (lo <= hi) { const m = Math.floor((lo + hi) / 2); if (d[m] >= x) { best = m; lo = m + 1; } else hi = m - 1; } return best; }",
     },
+  },
+  twist: {
+    story: "The jugs turn out to hold different amounts. Everyone fills one cup of the same size, and nobody may mix water from two jugs.",
+    why: "Nobody hands you a list to search any more. You search the cup sizes themselves, and work out for each one you try how many cups the jugs would fill.",
+    time: "O(n log m): one look at every jug for each size tried, where m is the largest jug", space: "O(1): three numbers",
+    task: code({
+      fn: "biggestCup", params: ["jugs", "target"], gives: "amount", title: "Choose the biggest cup", brief: "jugs[i] is how many litres are in each jug. target people each fill one cup, each from a single jug, and a jug can fill several cups. Return the largest whole cup size that gives everyone a full cup, or 0 if there isn't even enough for cups of 1 litre.", limit: (n) => Math.max(200, n * 30),
+      hints: ["A jug with j litres fills j / size cups, rounded down.", "If a size works, every smaller one works too. So you can halve the range of sizes.", "The smallest size to try is 1, and the biggest is the largest jug. If a size works, save it and try bigger ones."],
+      tests: [["Four jugs, eight people", [9, 7, 12, 5], 3, 8], ["One jug for everyone", [10], 3, 3], ["Two people, uneven jugs", [4, 11], 5, 2], ["Exactly one litre each", [1, 1, 1], 1, 3], ["Not enough water", [1, 2], 0, 5], ["1,000 jugs", scattered(1000), 143, 3000]],
+      js: `function biggestCup(jugs, target) {
+  let lo = 1, hi = 1, best = 0;
+  for (let i = 0; i < jugs.length; i++) hi = Math.max(hi, jugs[i]);
+  while (lo <= hi) {
+    const size = Math.floor((lo + hi) / 2);
+    let cups = 0;
+    for (let i = 0; i < jugs.length; i++) cups += Math.floor(jugs[i] / size);
+    if (cups >= target) {
+      best = size;
+      lo = size + 1;
+    } else hi = size - 1;
+  }
+  return best;
+}`,
+      py: `def biggestCup(jugs, target):
+    lo, hi, best = 1, 1, 0
+    for i in range(len(jugs)):
+        hi = max(hi, jugs[i])
+    while lo <= hi:
+        size = (lo + hi) // 2
+        cups = 0
+        for i in range(len(jugs)):
+            cups += jugs[i] // size
+        if cups >= target:
+            best = size
+            lo = size + 1
+        else:
+            hi = size - 1
+    return best`,
+    }),
   },
   boss: {
     name: "Thirst Djinn", art: "djinn", taunt: "No list this time, little one. Work it out before the sun does!",
