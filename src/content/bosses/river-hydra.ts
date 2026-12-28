@@ -26,7 +26,7 @@ function run({ list: next, target = 1 }: Input) {
   const ahead = (k: number) => k < target && scout !== -1 && next[scout] !== -1 ? click(`The scout has gone ${k} of ${target} stones ahead. Where does the scout step next?`, [`i${next[scout]}`], `Follow the arrow from stone ${scout}. It points to stone ${next[scout]}. In a chain there's no other way to move.`) : undefined;
   f.shot(`The scout goes ahead first, by ${target} ${target === 1 ? "stone" : "stones"}. The hero waits at the start.`, show(scout, 0), 0, { facts: facts(scout, 0), ask: ahead(0) });
   for (let k = 0; k < target; k++) {
-    if (scout === -1) { f.shot("The scout ran out of stones. The path is too short, so the answer is -1.", river(next, () => "hold"), 1, { result: -1 }); return f.steps; }
+    if (scout === -1) { f.shot("The scout ran out of stones. The path is too short, so there is no such stone.", river(next, () => "hold"), 1, { result: -1 }); return f.steps; }
     f.tick();
     scout = next[scout];
     if (scout !== -1) f.shot(`The scout steps to stone ${scout}. That's ${k + 1} ahead.`, show(scout, 0), 1, { facts: facts(scout, 0), ask: ahead(k + 1) ?? both(scout, 0) });
@@ -50,26 +50,26 @@ export const riverHydra: Battle = {
   goal: "Find the link that is a given number of places from the end, without walking back.",
   understand: {
     problem: "Stones are joined by arrows. Starting from stone 0, find the stone that is target places from the end.",
-    input: "next: next[i] is the stone after stone i, or -1 at the end. target: 1 or more", output: "The number of the stone that is target-th from the end", limits: ["target 1 means the last stone of the path.", "If the path has fewer than target stones, return -1.", "Loose stones may lie in the river. They aren't part of the path."],
-    example: "For next = [2, -1, 1] the path is 0, 2, 1. With target 2 the answer is 2.",
-    asks: [pick("predict", "next = [3, -1, 1, 2] and target = 1. Which stone?", ["1", "3", "2"], "The path is 0, 3, 2, 1. The last stone is 1. It isn't the last index, because arrows decide the order.")],
+    input: "head: the first stone, a node with a value and next. target: 1 or more", output: "The stone that is target-th from the end: the node itself", limits: ["target 1 means the last stone of the path.", "If the path has fewer than target stones, there is no answer: return an empty node.", "Loose stones may lie in the river. They aren't part of the path."],
+    example: "The path is 0, 2, 1. With target 2 the answer is stone 2.",
+    asks: [pick("predict", "Stone 0 points to 3, stone 3 to 2, and stone 2 to 1. target is 1. Which stone?", ["1", "3", "2"], "The path is 0, 3, 2, 1. The last stone is 1. It isn't the one with the biggest number, because arrows decide the order.")],
   },
   sample: { list: [3, 5, 4, 2, 6, -1, 1, 0], target: 3 }, drill: { list: [2, -1, 4, 1, 3], target: 2 },
-  plan: ["Send a scout target stones ahead", "If it falls off too soon, return -1", "Step the scout and the hero together", "When the scout is past the end, the hero is there"],
+  plan: ["Send a scout target stones ahead", "If it falls off too soon, there is no such stone", "Step the scout and the hero together", "When the scout is past the end, the hero is there"],
   run,
   look: ({ list }, path) => { const last = path.at(-1), s = new Set(path); return river(list, (i) => (i === last ? "now" : s.has(i) ? "hold" : undefined)); },
   why: "In a chain you can only go forwards. Two walkers that keep a fixed distance turn “from the end” into “from the front”: when the scout reaches the end, the hero is exactly that far behind.",
   choose: pick("world", "You need the third stone from the end, and arrows only point forwards. What do you do?", ["Send one pointer three ahead, then move both", "Start at the end and walk back", "Go straight to index n - 3"], "Arrows can't be walked backwards, and the index of a stone says nothing about its place in the path."),
   practice: [
-    bug("The hero always stops one stone too early. Which line is wrong?", "scout = hero = 0\nfor _ in range(target):\n    scout = next[scout]\nwhile next[scout] != -1:\n    scout = next[scout]\n    hero = next[hero]\nreturn hero", 4, "The loop has to run until the scout itself is past the end: while scout != -1. As it stands, it stops while the scout is still on the last stone."),
+    bug("The hero always stops one stone too early. Which line is wrong?", "scout = hero = head\nfor _ in range(target):\n    scout = scout.next\nwhile scout.next is not None:\n    scout = scout.next\n    hero = hero.next\nreturn hero", 4, "The loop has to run until the scout itself is past the end: while scout is not None. As it stands, it stops while the scout is still on the last stone."),
     order("Arrange the crossing.", ["Both start on stone 0", "The scout goes target stones ahead", "Both step together", "The scout passes the end", "The hero's stone is the answer"], "The distance has to be right before they start moving together."),
   ],
   task: code({
-    fn: "stoneFromEnd", params: ["next", "target"], title: "Cut the right link", brief: "next[i] is the stone after stone i, or -1 at the end. The path starts at stone 0. Return the stone that is target-th from the end of the path, where 1 is the last. If the path is shorter than that, return -1.",
-    limit: (n) => Math.max(20, n * 3), hints: ["Handle an empty river first: return -1.", "Move scout target times. If it is already -1 before a move, return -1.", "Then move both until scout is -1, and return hero."],
-    tests: [["The hydra", [3, 5, 4, 2, 6, -1, 1, 0], 6, 3], ["The last stone", [1, 2, -1], 2, 1], ["The first stone", [1, 2, -1], 0, 3], ["Too short", [1, 2, -1], -1, 4], ["Loose stones", [2, 0, -1, 1], 0, 2], ["Only one stone", [-1], 0, 1], ["No stones", [], -1, 1], ["A long river", Array.from({ length: 200 }, (_, i) => (i === 199 ? -1 : i + 1)), 150, 50]],
-    js: "function stoneFromEnd(next, target) {\n  let scout = next.length ? 0 : -1, hero = 0;\n  for (let k = 0; k < target; k++) {\n    if (scout === -1) return -1;\n    scout = next[scout];\n  }\n  while (scout !== -1) {\n    scout = next[scout];\n    hero = next[hero];\n  }\n  return hero;\n}",
-    py: "def stoneFromEnd(next, target):\n    scout, hero = 0 if len(next) else -1, 0\n    for _ in range(target):\n        if scout == -1:\n            return -1\n        scout = next[scout]\n    while scout != -1:\n        scout = next[scout]\n        hero = next[hero]\n    return hero",
+    fn: "stoneFromEnd", chain: true, params: ["head", "target"], gives: "node", title: "Cut the right link", brief: "You get head, the first stone of the path. Each stone is a node with a value, the number painted on it, and next, the stone after it. Return the stone that is target-th from the end, where 1 is the last: the node itself, not its value. If the path is shorter than that, return nothing (the empty node of your language).",
+    limit: (n) => Math.max(20, n * 3), hints: ["Start scout and hero at head.", "Move scout target times. If it is already past the end before a move, the path is too short.", "Then move both until scout is past the end, and return hero."],
+    tests: [["The hydra", [3, 5, 4, 2, 6, -1, 1, 0], 6, 3], ["The last stone", [1, 2, -1], 2, 1], ["The first stone", [1, 2, -1], 0, 3], ["Too short", [1, 2, -1], -1, 4], ["Mixed order", [2, 0, -1, 1], 0, 2], ["Only one stone", [-1], 0, 1], ["No stones", [], -1, 1], ["A long river", Array.from({ length: 200 }, (_, i) => (i === 199 ? -1 : i + 1)), 150, 50]],
+    js: "function stoneFromEnd(head, target) {\n  let scout = head, hero = head;\n  for (let k = 0; k < target; k++) {\n    if (scout === null) return null;\n    scout = scout.next;\n  }\n  while (scout !== null) {\n    scout = scout.next;\n    hero = hero.next;\n  }\n  return hero;\n}",
+    py: "def stoneFromEnd(head, target):\n    scout = hero = head\n    for _ in range(target):\n        if scout is None:\n            return None\n        scout = scout.next\n    while scout is not None:\n        scout = scout.next\n        hero = hero.next\n    return hero",
   }),
   ways: [
     { name: "Write the path down", how: "Store every stone, then count back.", steps: (n) => n, time: "O(n)", space: "O(n)" },

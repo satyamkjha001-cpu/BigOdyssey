@@ -48,6 +48,18 @@ describe("judge", () => {
     expect(r.verdict).toBe("slow");
     expect(explain(r)).toContain("same place");
   });
+  it("explains what went wrong with a linked list", () => {
+    const say = (code: string, fn: string) => explain(firstFail(code, task(fn))!);
+    expect(say("function reverseRiver(head) { return head; }", "reverseRiver")).toBe("You returned 0 -> 2 -> 1 -> 3, but the answer is 3 -> 1 -> 2 -> 0. You never looked at a node.");
+    expect(say("function reverseRiver(head) { head.next = head; return head; }", "reverseRiver")).toContain("0 -> 0 -> ...");
+    expect(say("function reverseRiver(head) { const a = head.next; a.next = head; while (head) head = head.next; }", "reverseRiver")).toContain("in a circle");
+    expect(say("function reverseRiver(head) { head.next = 3; }", "reverseRiver")).toContain("next must be a node or null");
+    expect(say("function reverseRiver(head) { head.value = 3; }", "reverseRiver")).toContain("can't be changed");
+    expect(say("function loopStart(head) { return 2; }", "loopStart")).toContain("isn't a node");
+    expect(say("function loopStart(head) { return null; }", "loopStart")).toContain("You returned no node, but the answer is the node 2");
+    expect(say("function countStones(head) { return head.val; }", "countStones")).toContain("no val");
+    expect(firstFail("function takeOut(head, target) { const front = new ListNode(0, head); let n = front; while (n.next && n.next.value !== target) n = n.next; if (n.next) n.next = n.next.next; return front.next; }", task("takeOut"))).toBeUndefined();
+  });
   it("tells typical mistakes apart", () => {
     const find = task("findTreasure");
     const say = (code: string, t = find) => explain(firstFail(code, t)!);

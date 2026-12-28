@@ -48,7 +48,7 @@ const ROWS: Record<string, [name: string, power: string, when: string, ward: str
   // Linked List Riverlands
   "stepping-stones": ["River Boots", "Follows one arrow after another until there is none.", "You have to visit every node of a chain.", "My stones lie scattered, and each one knows only the next. How many are on the path?"],
   "new-bridge": ["Bridge Rope", "Changes a single arrow to add or remove a node.", "One node joins or leaves, and the rest stays as it is.", "Take one stone out of the path without losing the others. Whose arrow has to change?"],
-  "river-reversed": ["Turning Oar", "Turns each arrow round, and remembers the way ahead first.", "The whole chain has to run the other way.", "The river turns, and every arrow must turn with it. Where does the arrow of my stone point then?"],
+  "river-reversed": ["Turning Oar", "Turns each arrow round, and remembers the way ahead first.", "The whole chain has to run the other way.", "The river turns, and every arrow must turn with it. Which stone leads the way then?"],
   whirlpool: ["Two-Speed Compass", "Sends a slow and a fast walker. In a loop, they meet.", "A path may never end, and you can't mark where you've been.", "Does this path end, or does it go round for ever? You may not mark a single stone."],
   "loop-mouth": ["Meeting Whistle", "Starts a second walker at the beginning, and they meet where the loop starts.", "You know there's a loop, and want its first node.", "This path does go round for ever, I promise you. At which stone does the circle begin?"],
   // Stack Fortress

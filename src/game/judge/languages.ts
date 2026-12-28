@@ -1,5 +1,5 @@
 // The four languages and the code each one starts with.
-import { givesWords } from "./nodes";
+import { givesNode, givesWords } from "./nodes";
 import type { Task } from "./types";
 
 /** In the order the menu shows them. */
@@ -23,11 +23,18 @@ export const NODE: Record<Language, { read: (root: string) => string; made: (val
   cpp: { read: (r) => `Read with ${r}->value, ${r}->left and ${r}->right. A missing child is nullptr.`, made: (v) => `struct TreeNode {\n    ${v} value;\n    TreeNode* left;\n    TreeNode* right;\n};` },
   javascript: { read: (r) => `Read with ${r}.value, ${r}.left and ${r}.right. A missing child is null.`, made: (v) => `class TreeNode {\n  value; // ${v}\n  left;  // TreeNode or null\n  right; // TreeNode or null\n}` },
 };
+/** The same for a linked list, whose links may be turned. */
+export const STONE: Record<Language, { read: (head: string) => string; made: string }> = {
+  python: { read: (h) => `Read with ${h}.value and ${h}.next, and turn a link with ${h}.next = other. After the last node comes None.`, made: "class ListNode:\n    value: int\n    next: ListNode | None" },
+  java: { read: (h) => `Read with ${h}.value() and ${h}.next(), and turn a link with ${h}.setNext(other). After the last node comes null.`, made: "class ListNode {\n    int value();\n    ListNode next();\n    void setNext(ListNode next);\n}" },
+  cpp: { read: (h) => `Read with ${h}->value and ${h}->next, and turn a link with ${h}->next = other. After the last node comes nullptr.`, made: "struct ListNode {\n    int value;\n    ListNode* next;\n};" },
+  javascript: { read: (h) => `Read with ${h}.value and ${h}.next, and turn a link with ${h}.next = other. After the last node comes null.`, made: "class ListNode {\n  value; // number\n  next;  // ListNode or null\n}" },
+};
 const TEXT: Record<Language, string> = { python: "str", java: "String", cpp: "string", javascript: "string" };
 const WHOLE: Record<Language, string> = { python: "int", java: "int", cpp: "int", javascript: "number" };
 /** What stands beside the editor about the first input. */
-export const readingOf = (task: Task, l: Language) => (task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
-export const nodeClass = (task: Task, l: Language) => NODE[l].made((task.words ? TEXT : WHOLE)[l]);
+export const readingOf = (task: Task, l: Language) => (task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
+export const nodeClass = (task: Task, l: Language) => (task.chain ? STONE[l].made : NODE[l].made((task.words ? TEXT : WHOLE)[l]));
 
 /** Starters that hold more than an empty function. */
 const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
@@ -49,7 +56,7 @@ const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
 };
 
 /** Where a player's draft is kept. Tasks that moved from lists to nodes start afresh, because the old drafts can't work any more. */
-export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${task.tree ? ":nodes" : ""}:${language}`;
+export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${task.tree || task.chain ? ":nodes" : ""}:${language}`;
 
 /** The code a player starts from: a special starter if there is one, otherwise an empty function. */
 export function starterFor(task: Task, language: Language): string {
@@ -58,7 +65,8 @@ export function starterFor(task: Task, language: Language): string {
   if (special) return special;
   const [row, ...rest] = task.params;
   if (language === "python") return `def ${task.fn}(${task.params.join(", ")}):\n    pass\n`;
-  const first = task.tree ? (language === "java" ? "TreeNode" : "TreeNode*") : language === "java" ? "Row" : "Row&", kind = task.words ? TEXT[language] : "int";
+  const node = (name: string) => (language === "java" ? name : `${name}*`);
+  const first = task.chain ? node("ListNode") : task.tree ? node("TreeNode") : language === "java" ? "Row" : "Row&", kind = task.words ? TEXT[language] : "int";
   const inputs = [`${first} ${row}`, ...rest.map((p) => `${kind} ${p}`)].join(", ");
-  return `${language === "java" ? "static " : ""}${givesWords(task) ? TEXT[language] : "int"} ${task.fn}(${inputs}) {\n\n}\n`;
+  return `${language === "java" ? "static " : ""}${givesNode(task) ? node("ListNode") : givesWords(task) ? TEXT[language] : "int"} ${task.fn}(${inputs}) {\n\n}\n`;
 }

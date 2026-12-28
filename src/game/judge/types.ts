@@ -13,11 +13,16 @@ export type Task = {
   title: string;
   /** The code gets the root of a binary tree. Tests write it floor by floor: the children of i are 2i + 1 and 2i + 2, and -1 is an empty place. */
   tree?: boolean;
+  /** The code gets the first node of a linked list, and may turn its links. Tests write it as next[i], the node after node i, with -1 at the end. The value of a node is its number. */
+  chain?: boolean;
   /** The values are words. Tests keep them as numbers: see codeOf in nodes.ts. */
   words?: boolean;
   brief: string;
-  /** What the function returns: a position (the usual), the value itself, how many, or an amount that isn't in the list. */
-  gives?: "value" | "count" | "amount";
+  /**
+   * What the function returns: a position (the usual), the value itself, how many, an amount that isn't in the list,
+   * one node of a chain (tests expect its value, or -1 for none), or the first node of a whole chain (tests expect it as chainText writes it).
+   */
+  gives?: "value" | "count" | "amount" | "node" | "list";
   starter: string;
   /** Shown one at a time, on request. Boss battles have none. */
   hints: string[];
@@ -43,6 +48,9 @@ export type TestResult = {
   expected: number | string;
   /** The path holds places in a tree instead of positions in a list. */
   tree?: boolean;
+  /** The path holds nodes of a linked list. */
+  chain?: boolean;
+  gives?: Task["gives"];
   message?: string;
 };
 export type RunResult = { tests: TestResult[]; syntax?: string; /** Why nothing could be run, when it is not the code's fault. */ unavailable?: string };

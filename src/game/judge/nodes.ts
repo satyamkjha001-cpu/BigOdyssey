@@ -1,5 +1,5 @@
-// Trees and words in coding tasks. Tests keep them as plain numbers; the player's code gets real nodes and real strings.
-import { sizeOf, valueAt, type ListInput, type Task } from "./types";
+// Trees, linked lists and words in coding tasks. Tests keep them as plain numbers; the player's code gets real nodes and real strings.
+import { sizeOf, valueAt, type ListInput, type Task, type TestResult } from "./types";
 
 /** An empty place in a tree that is written floor by floor. */
 export const EMPTY = -1;
@@ -22,17 +22,57 @@ export const wordTree = (text: string) => text.split(" ").filter(Boolean).map((w
 export const realValue = (task: Task, v: number): number | string => (task.words ? wordOf(v) : v);
 /** All places of a tree, floor by floor, with null where nobody is. */
 export const placesOf = (task: Task, list: ListInput) => Array.from({ length: sizeOf(list) }, (_, i) => { const v = valueAt(list, i); return v === EMPTY ? null : realValue(task, v); });
-/** How many things the code has to deal with: the nodes of a tree, or the numbers of a list. */
-export const amountOf = (task: Task, list: ListInput) => (task.tree && Array.isArray(list) ? list.filter((v) => v !== EMPTY).length : sizeOf(list));
+/** The nodes that can be reached from the first one, in order, and the node where a loop closes. */
+export function walkOf(next: number[]): { path: number[]; back: number | null } {
+  const path: number[] = [], seen = new Set<number>();
+  let i = next.length ? 0 : -1;
+  while (i !== -1 && !seen.has(i)) { path.push(i); seen.add(i); i = next[i]; }
+  return { path, back: i === -1 ? null : i };
+}
+/** A linked list as text. Every runner writes returned lists in the same way. */
+export const chainText = ({ path, back }: { path: number[]; back?: number | null }) => [...path, ...(back === null || back === undefined ? [] : [back, "..."])].join(" -> ");
+export const listText = (next: number[]) => chainText(walkOf(next)) || "an empty list";
+/** Where to draw each node, in percent: the path goes round a ring, so a loop is easy to see. */
+export function ringSpots(next: number[]): Record<string, [number, number]> {
+  const { path } = walkOf(next), all = [...path, ...next.map((_, i) => i).filter((i) => !path.includes(i))];
+  return Object.fromEntries(all.map((i, k) => { const a = (k / all.length) * Math.PI * 2 - Math.PI * 0.75; return [String(i), [50 + Math.cos(a) * 42, 50 + Math.sin(a) * 38]]; }));
+}
+/** The function gives back a node, not a number or a text. */
+export const givesNode = (task: Task) => task.gives === "node" || task.gives === "list";
+/** An answer in the words of the task. */
+export const answerText = (v: number | string, gives?: Task["gives"]) => (gives === "list" ? String(v) || "an empty list" : gives === "node" ? (Number(v) < 0 ? "no node" : `the node ${v}`) : typeof v === "string" ? shown(v) : String(v));
+/** What every result says about its test. */
+export const factsOf = (task: Task, i: number): Pick<TestResult, "name" | "size" | "limit" | "tree" | "chain" | "gives" | "expected"> => {
+  const { name, list, expected } = task.tests[i], size = amountOf(task, list);
+  return { name, size, limit: task.limit(size), tree: task.tree, chain: task.chain, gives: task.gives, expected };
+};
+
+/** How many things the code has to deal with: the nodes of a tree or a chain, or the numbers of a list. */
+export const amountOf = (task: Task, list: ListInput) => (task.chain && Array.isArray(list) ? walkOf(list).path.length : task.tree && Array.isArray(list) ? list.filter((v) => v !== EMPTY).length : sizeOf(list));
 export const givesWords = (task: Task) => typeof task.tests[0].expected === "string";
 /** Text as it stands in a program, so that an empty answer can be seen too. */
 export const shown = (v: number | string) => (typeof v === "string" ? `"${v.length > 90 ? `${v.slice(0, 90)}…` : v}"` : v.toLocaleString("en-US"));
 
 export type PlainNode = { value: number | string; left: PlainNode | null; right: PlainNode | null };
+export type PlainStone = { value: number; next: PlainStone | null };
 /** The arguments of one test without any counting, for checking answers elsewhere. */
 export function argumentsOf(task: Task, list: ListInput, target?: number): unknown[] {
   const rest = target === undefined ? [] : [realValue(task, target)];
+  if (task.chain) {
+    const nodes = (list as number[]).map((_, value): PlainStone => ({ value, next: null }));
+    nodes.forEach((x, i) => { x.next = nodes[(list as number[])[i]] ?? null; });
+    return [nodes[0] ?? null, ...rest];
+  }
   if (!task.tree) return [Array.from({ length: sizeOf(list) }, (_, i) => valueAt(list, i)), ...rest];
   const all = placesOf(task, list), at = (i: number): PlainNode | null => (i >= all.length || all[i] === null ? null : { value: all[i], left: at(2 * i + 1), right: at(2 * i + 2) });
   return [at(0), ...rest];
+}
+/** What such a function gave back, in the form that the tests expect. */
+export function resultOf(task: Task, got: unknown): unknown {
+  if (!givesNode(task)) return got;
+  let node = got as PlainStone | null;
+  if (task.gives === "node") return node ? node.value : -1;
+  const path: number[] = [], seen = new Set<PlainStone>();
+  for (; node && !seen.has(node); node = node.next) { seen.add(node); path.push(node.value); }
+  return chainText({ path, back: node?.value });
 }

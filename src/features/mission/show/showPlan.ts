@@ -10,7 +10,7 @@ export const BOXES = 10;
  */
 export function prizeAt(task: Task, test: Test, r: TestResult): number | null {
   const { list, expected } = test;
-  if (task.tree || typeof expected === "string") return null;
+  if (task.tree || task.chain || typeof expected === "string") return null;
   if (task.gives === "count" || task.gives === "amount" || expected < 0 && task.gives !== "value") return null;
   if (task.gives === "value") { const at = Array.isArray(list) ? list.indexOf(expected) : -1; return at < 0 ? null : at; }
   return expected < r.size ? expected : null;
@@ -31,6 +31,8 @@ export const lengthOf = (r: TestResult) => (r.verdict === "endless" ? 3200 : Mat
 export function cheerFor(task: Task, test: Test, r: TestResult) {
   const at = prizeAt(task, test, r);
   if (at !== null) return `Found at index ${at.toLocaleString("en-US")}!`;
+  if (task.gives === "list") return "The path is right!";
+  if (task.gives === "node") return Number(test.expected) < 0 ? "Right, there is no such stone!" : `Stone ${test.expected}. Correct!`;
   if (typeof test.expected === "string") return test.expected ? "Every name is right!" : "Right, there is nobody!";
   if (task.tree && test.expected < 0) return "Right, it isn't here!";
   if (task.gives === "amount") return `${test.expected.toLocaleString("en-US")} is right!`;

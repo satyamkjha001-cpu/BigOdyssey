@@ -160,6 +160,8 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
 /* A tree on the big screen. The names and boxes shrink with the screen, so four floors always fit. */
 .show-grove { --node: clamp(38px, min(11vw, calc(46dvh / var(--floors))), 92px); position: absolute; left: 50%; bottom: 17%; width: min(94vw, 860px); height: 56%; transform: translateX(-50%); }
 .show-grove svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* A linked list keeps its shape, so that the arrows aren't bent. */
+.show-chain { --node: clamp(34px, min(10vw, 9dvh), 80px); width: min(92vw, 104dvh, 900px); height: auto; aspect-ratio: 2; bottom: 20%; }
 .show-node { position: absolute; width: var(--node); aspect-ratio: 30 / 34; transform: translate(-50%, -50%); background-size: 100% 100%; }
 .show-node span { position: absolute; inset: 12% 0 18%; display: grid; place-items: center; font: 400 calc(var(--node) * .32)/1 var(--font-title-face), monospace; text-shadow: 0 2px #0b1220; }
 .show-climber { position: absolute; transform: translate(-50%, calc(-100% - var(--node) * .42)); transition: left .16s, top .16s; }

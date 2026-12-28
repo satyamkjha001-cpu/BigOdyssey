@@ -6,7 +6,7 @@ import vm from "node:vm";
 import { describe, expect, it } from "vitest";
 import { ALL_MISSIONS } from "@/content/curriculum";
 import { findContent } from "@/content/missions";
-import { argumentsOf, codeOf } from "@/game/judge/nodes";
+import { argumentsOf, codeOf, resultOf } from "@/game/judge/nodes";
 import { sizeOf, valueAt, type Task } from "@/game/judge/types";
 import { filmOf, movesIn, placesOf, sceneOf } from "@/game/labs/film";
 import { cursed, holeOf } from "@/game/labs/gaps";
@@ -19,7 +19,7 @@ const taskOf = (slug: string) => { const c = findContent(slug)!; return (c.lesso
 const written = (t: Task) => t.tests.map((x) => ({ list: Array.from({ length: sizeOf(x.list) }, (_, i) => valueAt(x.list, i)), target: x.target, expected: x.expected }));
 /** Runs JavaScript with a time limit, so a broken program can't hang the tests. */
 function solve(code: string, task: Task, [list, target]: Input): unknown {
-  try { return vm.runInNewContext(`${code};${task.fn}(${argumentsOf(task, list, target).map((x) => JSON.stringify(x)).join(",")})`, {}, { timeout: 1500 }); } catch (e) { return String(e); }
+  try { return resultOf(task, vm.runInNewContext(`${code};${task.fn}(...args)`, { args: argumentsOf(task, list, target) }, { timeout: 1500 })); } catch (e) { return String(e); }
 }
 const NAMES = ["ada", "bo", "cy", "eva", "finn", "gus", "hana", "ivo", "jo", "maja"];
 let seed = 7;
@@ -86,19 +86,29 @@ describe.each(LABS.map((x) => [x.slug, x] as const))("%s", (slug, lab: Lab) => {
 });
 
 it("spoils the Python answers too", () => {
-  const jobs = LABS.filter((x) => findContent(x.slug)!.quest).flatMap((x) => { const t = taskOf(x.slug); return [{ slug: x.slug, fn: t.fn, code: cursed(t, x.guard, "python"), tests: t.tests.filter((w) => sizeOf(w.list) < 3000).map((w) => ({ args: argumentsOf(t, w.list, w.target), expected: w.expected })) }]; });
+  const jobs = LABS.filter((x) => findContent(x.slug)!.quest).flatMap((x) => { const t = taskOf(x.slug); return [{ slug: x.slug, fn: t.fn, code: cursed(t, x.guard, "python"), tests: t.tests.filter((w) => sizeOf(w.list) < 3000).map((w) => ({ args: t.chain ? [{ chain: w.list }, ...(w.target === undefined ? [] : [w.target])] : argumentsOf(t, w.list, w.target), gives: t.gives, expected: w.expected })) }]; });
   const run = `import sys,json,signal
 def late(*a): raise TimeoutError()
 signal.signal(signal.SIGALRM, late); sys.setrecursionlimit(3000); good=[]
 class Node: pass
 def real(v):
     if not isinstance(v, dict): return v
+    if "chain" in v:
+        all = [Node() for _ in v["chain"]]
+        for i, n in enumerate(all): n.value, n.next = i, all[v["chain"][i]] if v["chain"][i] >= 0 else None
+        return all[0] if all else None
     n = Node(); n.value, n.left, n.right = v["value"], real(v["left"]), real(v["right"]); return n
+def told(got, gives):
+    if gives == "node": return -1 if got is None else got.value
+    if gives != "list": return got
+    out = []
+    while got is not None and len(out) < 1000: out.append(str(got.value)); got = got.next
+    return " -> ".join(out)
 for j in json.load(sys.stdin):
     ok=True
     try:
         signal.setitimer(signal.ITIMER_REAL, 2); g={}; exec(j["code"], g)
-        for t in j["tests"]: ok = ok and g[j["fn"]](*map(real, t["args"])) == t["expected"]
+        for t in j["tests"]: ok = ok and told(g[j["fn"]](*map(real, t["args"])), t.get("gives")) == t["expected"]
     except Exception: ok=False
     finally: signal.setitimer(signal.ITIMER_REAL, 0)
     if ok: good.append(j["slug"])
