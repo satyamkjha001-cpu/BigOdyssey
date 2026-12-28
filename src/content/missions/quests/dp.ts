@@ -152,18 +152,16 @@ export const DP_QUESTS: Mission[] = [
   }
   return best;
 }`,
-      py: `from bisect import bisect_left
-
-def longestClimb(pillars):
-    # ends[k] is the lowest pillar on which a climb of length k + 1 can end.
-    ends = []
-    for height in pillars:
-        k = bisect_left(ends, height)
-        if k == len(ends):
-            ends.append(height)
-        else:
-            ends[k] = height
-    return len(ends)`,
+      py: `def longestClimb(pillars):
+    h, long = list(pillars), []
+    best = 0
+    for i in range(len(h)):
+        long.append(1)
+        for k in range(i):
+            if h[k] < h[i]:
+                long[i] = max(long[i], long[k] + 1)
+        best = max(best, long[i])
+    return best`,
     }),
   }),
   quest("split-the-vault", "meadow", {

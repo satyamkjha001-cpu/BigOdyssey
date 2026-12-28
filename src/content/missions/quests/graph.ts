@@ -24,6 +24,28 @@ export const GRAPH_QUESTS: Mission[] = [
       pick("choice", "What makes a graph a tree?", ["It's connected and has no loops", "It has a single road", "All roads are one-way"], "Trees are simple graphs: there's exactly one way between any two nodes."),
       pick("predict", "What does this print?", ["['A', 'C']", "['C']", "['A']"], "Every road is added in both directions.", "near = {}\nfor a, b in [(\"A\", \"B\"), (\"B\", \"C\")]:\n    near.setdefault(a, []).append(b)\n    near.setdefault(b, []).append(a)\nprint(near[\"B\"])"),
     ],
+    task: code({
+      fn: "countNeighbours", params: ["roads", "target"], title: "Write the road record", brief: "roads holds pairs of towns: a, b, a, b and so on. Every road goes both ways, and careless clerks wrote some of them down twice. Return how many different neighbours town target has.",
+      hints: ["Keep a set of neighbours for each town.", "Each road belongs in the sets of both its ends."],
+      tests: [["Town 1", [0, 1, 0, 2, 1, 3, 1, 2], 3, 1], ["Written twice", [0, 1, 1, 0, 0, 1], 1, 0], ["The end of the road", [0, 1, 1, 2], 1, 2], ["No road at all", [0, 1], 0, 5], ["An empty record", [], 0, 0], ["Hub of six roads", [3, 0, 3, 1, 2, 3, 4, 3, 3, 5, 6, 3], 6, 3]],
+      js: `function countNeighbours(roads, target) {
+  const near = new Map();
+  const add = (a, b) => near.set(a, (near.get(a) ?? new Set()).add(b));
+  for (let i = 0; i < roads.length; i += 2) {
+    const a = roads[i], b = roads[i + 1];
+    add(a, b);
+    add(b, a);
+  }
+  return near.has(target) ? near.get(target).size : 0;
+}`,
+      py: `def countNeighbours(roads, target):
+    near = {}
+    ends = list(roads)
+    for a, b in zip(ends[0::2], ends[1::2]):
+        near.setdefault(a, set()).add(b)
+        near.setdefault(b, set()).add(a)
+    return len(near.get(target, ()))`,
+    }),
   }),
   quest("ripple-map", "meadow", {
     tale: ["A courier with an urgent letter must change horses in every town, and each change costs an hour.", "Several routes lead to the capital. The one that looks straight on the map passes far too many towns.", "Find the route with the fewest roads.", "The letter holds a pardon, and the execution is at sunrise."],

@@ -1,4 +1,5 @@
 // Short ways to write a lab, so that each world's file is mostly content.
+import { grid, net, type Panel, type Tone } from "@/game/lessons/frames";
 import type { Field, Gap, Guard, Hunt, Lab } from "@/game/labs/types";
 
 type NumbersOptions = Partial<{ min: number; max: number; low: number; high: number; sorted: boolean; unique: boolean; help: string }>;
@@ -21,3 +22,38 @@ export const gap = (js: string, py: string, hint: string, why: string): Gap => (
 export const hunt = (ask: string, want: string | string[], why: string): Hunt => ({ ask, want: [want].flat(), why });
 /** What is right and what the boss wrote, in JavaScript and in Python. */
 export const swap = (js: string, jsBad: string, py: string, pyBad: string, clue: string): Guard["curse"] => ({ js: [js, jsBad], py: [py, pyBad], clue });
+
+type NetMarks = Partial<Record<Tone, string[]>> & { tags?: Record<string, string | number>; used?: [string, string][] };
+/** Draws a trie. Each node's id is the beginning it stands for, and the root is "root". */
+export function trie(words: string[], m: NetMarks = {}): Panel {
+  const below = new Map<string, Set<string>>();
+  for (const w of words) [...w].forEach((_, k) => { const from = w.slice(0, k); below.set(from, (below.get(from) ?? new Set()).add(w.slice(0, k + 1))); });
+  const deep = Math.max(1, ...words.map((w) => w.length)), place: Record<string, [number, number]> = {}, edges: [string, string][] = [];
+  let leaf = 0; const x = new Map<string, number>();
+  const put = (id: string): void => { const kids = [...(below.get(id) ?? [])]; kids.forEach(put); x.set(id, kids.length ? (x.get(kids[0])! + x.get(kids.at(-1)!)!) / 2 : leaf++); };
+  put("");
+  const walk = (id: string) => { place[id || "root"] = [((x.get(id)! + 0.5) / leaf) * 100, 6 + (id.length * 46) / deep]; for (const k of below.get(id) ?? []) { edges.push([id || "root", k]); walk(k); } };
+  walk("");
+  const p = net(place, edges, m);
+  return p.kind === "net" ? { ...p, shape: "tree", nodes: p.nodes.map((n) => ({ ...n, label: n.id === "root" ? "·" : n.id.slice(-1) })) } : p;
+}
+export const names = (list: number[], a = 0, b = list.length) => list.slice(a, b).map(String);
+/** Every beginning of a word, without the root. */
+export const starts = (w: string) => [...w].map((_, k) => w.slice(0, k + 1));
+/** A map of numbered towns with two-way roads. */
+export function map(roads: number[], size: number, m: NetMarks & { way?: boolean; count?: number } = {}): Panel {
+  return net(ring(size), groups(roads, m.count ?? 2).map(([a, b, p]): [string, string, number?] => (p === undefined ? [String(a), String(b)] : [String(a), String(b), p])), m);
+}
+export const townsIn = (roads: number[], size = 2) => 1 + Math.max(0, ...groups(roads, size).flatMap((g) => g.slice(0, 2)));
+/** The neighbours of each town, in the order in which the roads were written. */
+export function nearOf(roads: number[], size: number, count = 2) {
+  const near: [number, number][][] = span(0, size).map(() => []);
+  for (const [a, b, p] of groups(roads, count)) { near[a].push([b, p ?? 1]); near[b].push([a, p ?? 1]); }
+  return near;
+}
+/** Numbers as rows of lamps, the biggest place on the left. */
+export function lamps(label: string, values: number[], width: number, m: Partial<Record<Tone, [number, number][]>> = {}): Panel {
+  return grid(label, values.map((v) => span(0, width).map((x) => (v >> (width - 1 - x)) & 1)), m, span(0, width).map((x) => String(2 ** (width - 1 - x))), values.map(String));
+}
+export const widthOf = (values: number[]) => Math.max(3, ...values.map((v) => v.toString(2).length));
+export const whole = (y: number, width: number) => span(0, width).map((x): [number, number] => [y, x]);

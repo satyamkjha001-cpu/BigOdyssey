@@ -48,11 +48,12 @@ describe("challenges", () => {
 
 describe("playing a quest", () => {
   const info = findMission("mirror-lake")!;
-  it("goes story, idea, example, challenge, code", () => {
-    expect(stagesOf(info)).toEqual(["story", "learn", "example", "challenge", "code"]);
+  it("goes through the same seven stages as every other level", () => {
+    expect(stagesOf(info)).toEqual(["story", "explore", "learn", "interact", "fill", "code", "boss"]);
+    for (const x of ALL_MISSIONS) if (!x.finale) expect(stagesOf(x), x.slug).toEqual(stagesOf(info));
     expect(isStageOpen(NO_PROGRESS, info, "story")).toBe(true);
-    expect(isStageOpen(NO_PROGRESS, info, "learn")).toBe(false);
-    expect(nextStage(clearStage(NO_PROGRESS, info.slug, "story"), info)).toBe("learn");
+    expect(isStageOpen(NO_PROGRESS, info, "explore")).toBe(false);
+    expect(nextStage(clearStage(NO_PROGRESS, info.slug, "story"), info)).toBe("explore");
   });
   it("adds bonuses on top, and keeps them in a save", () => {
     expect(totalXp(everything)).toBe(ALL_MISSIONS.reduce((n, x) => n + missionXp(x) + bonusesOf(x).reduce((m, b) => m + BONUS_XP[b], 0), 0));

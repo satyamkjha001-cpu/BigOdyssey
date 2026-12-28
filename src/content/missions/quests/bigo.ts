@@ -23,6 +23,32 @@ export const BIGO_QUESTS: Mission[] = [
       order("Put these in order, from the slowest growth to the fastest.", ["O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n²)"], "For a million items that's 1, 20, a million, 20 million and a million million steps."),
       pick("choice", "Reading list[5] from a list of a million items takes how long?", ["O(1)", "O(n)", "O(log n)"], "The place is worked out directly from the index."),
     ],
+    task: code({
+      fn: "overtakenAt", params: ["bricks"], gives: "count", title: "When does the small tower win?", brief: "Each number in bricks is a tower that grows by that many bricks per traveller: after n travellers it has bricks[i] * n. One more tower doubles each time and has 2 to the power of n. Return the smallest n, starting from 1, at which the doubling tower is higher than all the others.",
+      hints: ["Only the fastest of the steady towers matters. Find it first.", "Then count n up from 1, and double as you go, until 2 to the power of n is bigger than fastest * n."],
+      tests: [["Three towers", [2, 5, 3], 5], ["A slow one", [1], 1], ["Ten bricks each", [10], 6], ["A hundred bricks", [100, 7], 10], ["A million bricks", [1000000], 25], ["No other tower", [], 1]],
+      js: `function overtakenAt(bricks) {
+  let fastest = 0;
+  for (let i = 0; i < bricks.length; i++) {
+    fastest = Math.max(fastest, bricks[i]);
+  }
+  let n = 1, doubling = 2;
+  while (doubling <= fastest * n) {
+    n++;
+    doubling *= 2;
+  }
+  return n;
+}`,
+      py: `def overtakenAt(bricks):
+    fastest = 0
+    for brick in bricks:
+        fastest = max(fastest, brick)
+    n, doubling = 1, 2
+    while doubling <= fastest * n:
+        n += 1
+        doubling *= 2
+    return n`,
+    }),
   }),
   quest("nested-halls", "meadow", {
     tale: ["Behind each door in the Nested Halls is another hall with just as many doors.", "Guards checked ten doors in a minute, and promised to check a thousand in an hour. That was a week ago.", "Work out how much work loops inside loops really do.", "The thief leaves at dawn. If the search takes too long, nobody will be standing at the right door."],
@@ -39,6 +65,29 @@ export const BIGO_QUESTS: Mission[] = [
       pick("faster", "How do you bring that last code down to O(n)?", ["Put the items in a set first", "Sort the items", "Use a while loop"], "Looking in a set is O(1) on average."),
       pick("cost", "One loop runs over n customers, the loop inside it over m products. What is the complexity?", ["O(n × m)", "O(n + m)", "O(n²)"], "They're two different sizes, so both stay in the formula."),
     ],
+    task: code({
+      fn: "twinDoors", params: ["doors"], gives: "count", title: "Compare every pair of doors", brief: "Each door has a number on it. Return how many pairs of doors carry the same number. Compare each pair only once: door 0 with 1 is the same pair as 1 with 0.",
+      hints: ["Use two loops. The inner one starts right after the outer one.", "Add one whenever both doors carry the same number."],
+      tests: [["Four doors", [3, 5, 3, 3], 3], ["All different", [1, 2, 3], 0], ["All the same", [4, 4, 4, 4], 6], ["One door", [9], 0], ["No doors", [], 0], ["200 equal doors", { n: 200, start: 7, step: 0 }, 19900]],
+      js: `function twinDoors(doors) {
+  const d = [...doors];
+  let twins = 0;
+  for (let i = 0; i < d.length; i++) {
+    for (let j = i + 1; j < d.length; j++) {
+      if (d[i] === d[j]) twins++;
+    }
+  }
+  return twins;
+}`,
+      py: `def twinDoors(doors):
+    d = list(doors)
+    twins = 0
+    for i in range(len(d)):
+        for j in range(i + 1, len(d)):
+            if d[i] == d[j]:
+                twins += 1
+    return twins`,
+    }),
   }),
   quest("halving-stairs", "meadow", {
     tale: ["The Halving Stairs lead down into the vault, and each flight skips half of the steps that are left.", "Nobody believes that a stairway with a billion steps can be walked in half a minute.", "Learn why halving makes huge problems small.", "The vault closes in thirty seconds, and it's a billion steps down."],
@@ -55,6 +104,30 @@ export const BIGO_QUESTS: Mission[] = [
       pick("choice", "Binary search needs 20 looks for a million items. How many for two million?", ["21", "40", "20 million"], "One more halving gets you back to a million."),
       pick("choice", "Which loop is NOT logarithmic?", ["One that subtracts 2 each time", "One that divides by 3 each time", "One that doubles each time"], "Subtracting a fixed amount takes n / 2 steps, which is O(n)."),
     ],
+    task: code({
+      fn: "halvings", params: ["stairs"], gives: "count", title: "Count the halvings", brief: "Each number is the height of a stairway, always 1 or more. Halve it, rounded down, until only 1 step is left. Return how many halvings all the stairways need together.",
+      hints: ["Use a loop inside the loop: while more than 1 step is left, halve and count.", "Round down after each halving."],
+      tests: [["Sixteen steps", [16], 4], ["Two stairways", [8, 5], 5], ["Already at the bottom", [1, 1], 0], ["Rounding down", [7], 2], ["A billion steps", [1000000000], 29], ["No stairs", [], 0]],
+      js: `function halvings(stairs) {
+  let count = 0;
+  for (let i = 0; i < stairs.length; i++) {
+    let left = stairs[i];
+    while (left > 1) {
+      left = Math.floor(left / 2);
+      count++;
+    }
+  }
+  return count;
+}`,
+      py: `def halvings(stairs):
+    count = 0
+    for height in stairs:
+        left = height
+        while left > 1:
+            left = left // 2
+            count += 1
+    return count`,
+    }),
   }),
   quest("cellar-space", "meadow", {
     tale: ["The Citadel's cellar is full to the ceiling with copies of copies of old lists.", "Every clerk who wanted to be faster kept another copy, and now the floor is giving way.", "Judge how much extra memory an algorithm needs, and when it is worth it.", "The last seal lies beneath the cellar. If the ceiling comes down, it's buried for good."],
@@ -71,5 +144,28 @@ export const BIGO_QUESTS: Mission[] = [
       pick("world", "A sensor with tiny memory has to report the highest of a billion readings. What do you do?", ["Keep only the highest so far", "Store all and sort them", "Store all in a set"], "One variable is enough: O(1) space, and one pass."),
       pick("faster", "A table keeps n rows, but each row uses only the one before. What do you change?", ["Keep only two rows", "Keep twice as many rows", "Use recursion"], "Old rows are never read again, so they can go."),
     ],
+    task: code({
+      fn: "differentLists", params: ["cellar"], gives: "count", title: "Clear the cellar", brief: "The numbers in the cellar are sorted, so equal ones stand side by side. Return how many different numbers there are. Don't use a set or a second list: a few variables are enough, however full the cellar is.",
+      hints: ["You only have to remember the last number you saw.", "A number that differs from the last one is new."],
+      tests: [["Seven copies", [2, 2, 4, 7, 7, 7, 9], 4], ["All the same", [5, 5, 5], 1], ["All different", [1, 2, 3], 3], ["Zeros first", [0, 0, 1], 2], ["Empty cellar", [], 0], ["800 different", { n: 800, start: 1, step: 1 }, 800]],
+      js: `function differentLists(cellar) {
+  let last = null, kinds = 0;
+  for (let i = 0; i < cellar.length; i++) {
+    const list = cellar[i];
+    if (list !== last) {
+      kinds++;
+      last = list;
+    }
+  }
+  return kinds;
+}`,
+      py: `def differentLists(cellar):
+    last, kinds = None, 0
+    for number in cellar:
+        if number != last:
+            kinds += 1
+            last = number
+    return kinds`,
+    }),
   }),
 ];

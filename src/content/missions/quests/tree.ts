@@ -24,6 +24,32 @@ export const TREE_QUESTS: Mission[] = [
       pick("world", "Which of these is naturally a tree?", ["Folders inside folders", "Friends on a social network", "People in a queue"], "Every folder sits in exactly one other. Friendships can form circles, so they make a graph."),
       pick("cost", "A tree with 1,000 nodes has only one child per node. How long can a path be?", ["1,000 nodes", "10 nodes", "500 nodes"], "Without branching, a tree is just a list. Height is what counts, not the number of nodes."),
     ],
+    task: code({
+      fn: "generations", params: ["tree"], title: "Count the generations", brief: "The tree is stored floor by floor: the children of index i are at 2i + 1 and 2i + 2, and -1 marks an empty place. Return the number of generations, which is the count of people on the longest way down from the root. An empty tree has 0.",
+      hints: ["Ask each child how many generations hang below it.", "A person adds one generation to the taller of the two sides."],
+      tests: [["Three generations", [5, 3, 8, 1, 4, -1, 9], 3], ["Only the root", [7], 1], ["A single line", [1, 2, -1, 3], 3], ["One side is taller", [1, 2, 3, -1, -1, 4], 3], ["No family", [], 0], ["511 people", { n: 511, start: 1, step: 1 }, 9]],
+      js: `function generations(tree) {
+  const t = [...tree];
+  const height = (i) => {
+    if (i >= t.length || t[i] === -1) return 0;
+    const left = height(2 * i + 1);
+    const right = height(2 * i + 2);
+    return 1 + Math.max(left, right);
+  };
+  return height(0);
+}`,
+      py: `def generations(tree):
+    t = list(tree)
+
+    def height(i):
+        if i >= len(t) or t[i] == -1:
+            return 0
+        left = height(2 * i + 1)
+        right = height(2 * i + 2)
+        return 1 + max(left, right)
+
+    return height(0)`,
+    }),
   }),
   quest("branch-walk", "meadow", {
     tale: ["The queen wants a count of the villages at the ends of the branches.", "Her messengers visit some villages twice and miss others, because they have no plan at the forks.", "Visit every branch exactly once and count the leaves.", "Each leaf village gets a sack of seed for spring. Miss one, and its people go hungry."],
@@ -174,7 +200,7 @@ def widestFloor(tree):
     task: code({
       fn: "isBalanced", params: ["tree"], gives: "count", title: "Will it stand?", brief: `${FLOORS} Return 1 if, at every node, the heights of the two sides differ by at most 1. Otherwise return 0. An empty tree is balanced.`,
       hints: ["Write height(i), which returns 0 for a missing node.", "Let it return -1 for out of balance, and pass that -1 upwards."],
-      tests: [["The old tree", [1, 2, 3, 4], 1], ["Leaning left", [1, 2, -1, 4], 0], ["Only a root", [7], 1], ["Empty tree", [], 1], ["Leaning lower down", [1, 2, 3, 4, -1, -1, 5, 6, -1, -1, -1, -1, -1, -1, 7], 0], ["400 nodes", { n: 400, start: 1, step: 1 }, 1]],
+      tests: [["Leaning to the right", [1, -1, 2, -1, -1, -1, 3], 0], ["The old tree", [1, 2, 3, 4], 1], ["Leaning left", [1, 2, -1, 4], 0], ["Only a root", [7], 1], ["Empty tree", [], 1], ["Leaning lower down", [1, 2, 3, 4, -1, -1, 5, 6, -1, -1, -1, -1, -1, -1, 7], 0], ["400 nodes", { n: 400, start: 1, step: 1 }, 1]],
       js: `function isBalanced(tree) {
   const t = [...tree];
   const height = (i) => {

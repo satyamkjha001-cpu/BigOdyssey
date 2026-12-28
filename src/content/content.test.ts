@@ -33,7 +33,7 @@ describe("curriculum", () => {
     expect(MISSIONS.map((x) => x.slug).sort()).toEqual(ALL_MISSIONS.filter((x) => x.built).map((x) => x.slug).sort());
     for (const x of ALL_MISSIONS) {
       const c = findContent(x.slug)!;
-      expect([x.slug, !!c.lesson, !!c.quest, !!c.quest?.task, !!c.tale && !!c.idea, !!c.boss]).toEqual([x.slug, !x.finale && !x.quest, !!x.quest, !!x.coded, !x.finale, !x.quest]);
+      expect([x.slug, !!c.lesson, !!c.quest, !!c.quest?.task, !!c.tale && !!c.idea, !!c.boss]).toEqual([x.slug, !x.finale && !x.quest, !!x.quest, !!x.quest, !x.finale, !x.quest]);
     }
   });
   it("never needs a mission that needs it back", () => {
@@ -71,11 +71,18 @@ describe("progress", () => {
     expect(nextStage(p, info)).toBeNull();
     expect(totalXp(p)).toBe(missionXp(info));
   });
-  it("keeps older saves complete now that there is a fill-in stage", () => {
+  it("keeps older saves complete, and never locks what they had opened", () => {
     const old = { cleared: { "lost-treasure": ["explore", "learn", "interact", "visualise", "code", "boss"], "tallest-tower": ["explore", "visualise"] } };
     const p = parseProgress(JSON.stringify(old));
     expect(isMissionCleared(p, findMission("lost-treasure")!)).toBe(true);
-    expect(p.cleared["tallest-tower"]).toEqual(["story", "explore", "visualise"]);
+    expect(p.cleared["tallest-tower"]).toEqual(["story", "explore"]);
+    const quests = parseProgress(JSON.stringify({ cleared: { "mirror-lake": ["story", "learn", "example", "challenge", "code"], "new-bridge": ["story", "learn", "example", "challenge"], "moving-window": ["story", "learn"] } }));
+    expect(isMissionCleared(quests, findMission("mirror-lake")!)).toBe(false);
+    expect(quests.cleared["mirror-lake"]).toEqual(["story", "learn", "fill", "code", "veteran"]);
+    expect(quests.cleared["new-bridge"]).toContain("veteran");
+    expect(quests.cleared["moving-window"]).not.toContain("veteran");
+    expect(missionLock(parseProgress(JSON.stringify({ cleared: { "lost-treasure": ["explore", "learn", "interact", "visualise", "code", "boss"] } })), findMission("tallest-tower")!).open).toBe(true);
+    expect(parseProgress(JSON.stringify(quests))).toEqual(quests);
   });
   it("survives damaged or outdated saves", () => {
     for (const bad of [null, "", "{", "null", "[]", '{"cleared":{"lost-treasure":5}}']) expect(parseProgress(bad)).toEqual(NO_PROGRESS);

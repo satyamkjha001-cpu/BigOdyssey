@@ -54,6 +54,27 @@ export const RECURSION_QUESTS: Mission[] = [
       order("f(2) calls f(1), which calls f(0). Put the events in order.", ["f(2) starts", "f(1) starts", "f(0) starts", "f(0) returns", "f(1) returns", "f(2) returns"], "Last in, first out, just like the shields in the Stack Fortress."),
       pick("world", "Your program says \"maximum recursion depth exceeded\". What is the likeliest cause?", ["The base case is never reached", "The computer is too slow", "A variable has a bad name"], "Calls pile up until the stack is full."),
     ],
+    task: code({
+      fn: "chainCall", params: ["climbers"], title: "The call on the way back", brief: "Each climber has a digit from 0 to 9, and calls it out only after everyone below has finished. So the last climber calls first. Return the number that the calls spell. An empty chain gives 0.",
+      hints: ["Let a function ask the next climber first, and do its own work afterwards.", "If the rest has spelled below, this climber makes it below * 10 + digit."],
+      tests: [["Three climbers", [3, 2, 1], 123], ["One climber", [7], 7], ["Same digits", [4, 4, 4], 444], ["Zero at the end", [5, 1, 0], 15], ["Nobody", [], 0], ["Nine climbers", [9, 8, 7, 6, 5, 4, 3, 2, 1], 123456789]],
+      js: `function chainCall(climbers) {
+  const climb = (i) => {
+    if (i === climbers.length) return 0;
+    const below = climb(i + 1);
+    return below * 10 + climbers[i];
+  };
+  return climb(0);
+}`,
+      py: `def chainCall(climbers):
+    def climb(i):
+        if i == len(climbers):
+            return 0
+        below = climb(i + 1)
+        return below * 10 + climbers[i]
+
+    return climb(0)`,
+    }),
   }),
   quest("two-paths", "meadow", {
     tale: ["At the Forked Pass you can always take one ledge or skip one and take two at once. Some ledges are broken.", "The guides argue about how many safe ways there are to the top.", "Count every way up that avoids the broken ledges.", "The more ways up, the more climbers can escape an avalanche together. The guides must know the real number."],

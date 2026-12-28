@@ -46,7 +46,9 @@ describe.each(LABS.map((x) => [x.slug, x] as const))("%s", (slug, lab: Lab) => {
     for (const input of [...lab.tries, lab.guard.dare.answer, ...small, ...wild]) {
       const r = checkInput(lab, textsOf(lab, input));
       if (!("run" in r)) continue;
-      expect(r.input[0], "reads back what it wrote").toEqual(input[0]);
+      const asked = [...input[0]];
+      while (lab.fields[0].kind === "tree" && asked.at(-1) === -1) asked.pop();
+      expect(r.input[0], "reads back what it wrote").toEqual(asked);
       checked++;
       expect([JSON.stringify(input), r.run.answer]).toEqual([JSON.stringify(input), solve(task.answer, task.fn, input)]);
       for (const s of r.run.shots) { expect(lab.plan[s.line], `line ${s.line}`).toBeDefined(); expect(s.text).not.toMatch(/undefined|NaN|null/); expect(JSON.stringify(s.panels)).not.toMatch(/undefined|NaN|"null"/); }

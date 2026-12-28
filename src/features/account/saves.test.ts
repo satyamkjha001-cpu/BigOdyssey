@@ -20,7 +20,7 @@ function device() {
 beforeEach(() => { rows = {}; online = true; during = null; });
 const M = "lost-treasure";
 /** XP after exploring, and after learning too. Exploring counts as having heard the story. */
-const EXPLORED = 15, LEARNT = 30;
+const EXPLORED = 15, LEARNT = 45;
 
 describe("saved progress", () => {
   it("keeps a guest's progress on the device and off the server", async () => {

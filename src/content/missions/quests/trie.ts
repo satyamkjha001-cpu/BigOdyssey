@@ -154,6 +154,46 @@ export const TRIE_QUESTS: Mission[] = [
       pick("cost", "Which pattern takes the most work?", ["????", "c?t?", "cat?"], "A blank at the start opens all branches at once. Early known letters cut off most of the tree."),
       pick("world", "Where else does this search help?", ["Crossword puzzles", "Adding up a bill", "Sorting photos by date"], "You know some letters and the length, and want every word that fits."),
     ],
+    task: code({
+      fn: "countFits", params: ["words", "target"], title: "Read the faded carving", brief: "Words are written with the digits 1 to 9 as letters, so 123 is the word 1, 2, 3. In target, the digit 0 is a faded letter that could be anything. The first letter never fades. Return how many words fit target. A word has to have the same length.",
+      hints: ["Build a trie, and count at the last letter how many words end there.", "At a 0, search every branch and add up the results. Otherwise search one branch."],
+      tests: [["Two fit", [123, 143, 124], 2, 103], ["No blank", [12, 13, 12], 2, 12], ["Too short and too long", [12, 1234, 123], 1, 120], ["Only the first letter is left", [111, 222, 199], 2, 100], ["Nothing fits", [45, 46], 0, 57], ["No words", [], 0, 10]],
+      js: `function countFits(words, target) {
+  const root = { ends: 0, next: {} }, pattern = String(target);
+  for (let i = 0; i < words.length; i++) {
+    let node = root;
+    for (const letter of String(words[i])) node = node.next[letter] ??= { ends: 0, next: {} };
+    node.ends++;
+  }
+  const fits = (node, k) => {
+    if (!node) return 0;
+    if (k === pattern.length) return node.ends;
+    if (pattern[k] !== "0") return fits(node.next[pattern[k]], k + 1);
+    let sum = 0;
+    for (const child of Object.values(node.next)) sum += fits(child, k + 1);
+    return sum;
+  };
+  return fits(root, 0);
+}`,
+      py: `def countFits(words, target):
+    root, pattern = {"ends": 0, "next": {}}, str(target)
+    for word in words:
+        node = root
+        for letter in str(word):
+            node = node["next"].setdefault(letter, {"ends": 0, "next": {}})
+        node["ends"] += 1
+
+    def fits(node, k):
+        if node is None:
+            return 0
+        if k == len(pattern):
+            return node["ends"]
+        if pattern[k] != "0":
+            return fits(node["next"].get(pattern[k]), k + 1)
+        return sum(fits(child, k + 1) for child in node["next"].values())
+
+    return fits(root, 0)`,
+    }),
   }),
   quest("opposite-twins", "meadow", {
     tale: ["In the deep grove, there are only two kinds of leaves, light and dark. Every trunk is a row of them.", "The Letter Seal opens for the two trunks that differ the most, and there are thousands of trunks.", "Find the pair whose difference, by XOR, is the largest.", "The hollow accepts a single pair. Any other, and the grove closes until the next eclipse."],
