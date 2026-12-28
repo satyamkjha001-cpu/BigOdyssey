@@ -205,6 +205,8 @@ Rules never depend on drawing, so a 3D view can replace the 2D one later.
 | A land's name, topic or order | `src/content/curriculum.ts` |
 | The celebration | `src/features/mission/show/Celebration.tsx` |
 | A boss's words, questions or tests | `src/content/bosses/` |
+| Which files a land loads in the browser | `src/content/lessons.ts` |
+| How long browsers keep the pictures | `next.config.ts` |
 | What a level lets you explore, run, fill in or fight | `src/content/labs/` |
 | Where the editor opens in a land or level, and what holds it | `src/content/presentation.ts` |
 | How hard a mini-game is | `src/game/play/` |
@@ -241,14 +243,14 @@ A coding task gets a list of whole numbers by default. Set `tree: true` to pass 
 
 ### Add a final boss
 
-1. Copy a file in `src/content/bosses/` and list it in `index.ts`. `run` films the algorithm, and the arena does the rest.
+1. Copy a file in `src/content/bosses/` and list it in `index.ts` and in `src/content/lessons.ts`. `run` films the algorithm, and the arena does the rest.
 2. Draw the boss in `scripts/art/draw_bosses.py`.
 3. Run `npm test`. It checks that the film gives the right answer and that every question can be solved.
 
 ### Add a long mission
 
 1. Set `built: true` on it in `src/content/curriculum.ts`.
-2. Copy a file in `src/content/missions/`, change its story, lesson, tasks and boss, and list it in `index.ts`.
+2. Copy a file in `src/content/missions/`, change its story, lesson, tasks and boss, and list it in `index.ts` and in `src/content/lessons.ts`.
 3. Run `npm test`. It checks the locks, the quiz, the walkthrough and that the model answers pass.
 
 ## Built with

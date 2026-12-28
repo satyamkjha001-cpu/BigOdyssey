@@ -4,17 +4,17 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { findMission, type Kingdom } from "@/content/curriculum";
 import { itemsOf, wardsOf, type Item } from "@/content/items";
-import { findLab } from "@/content/labs";
 import Board from "@/features/mission/parts/Board";
 import ItemIcon from "@/features/shared/ItemIcon";
 import { useCalm } from "@/features/shared/useEffects";
 import { filmOf } from "@/game/labs/film";
+import type { Lab } from "@/game/labs/types";
 
 /** A long film is cut to this many pictures. */
 const PICTURES = 12;
-type Props = { land: Kingdom; boss: string; /** How many wards were broken on an earlier visit. */ from: number; /** Whether the player may use the item of a level. */ holds: (level: string) => boolean; onAnswer: (item: Item, right: boolean) => void; onBroken: (count: number) => void; onDone: () => void };
+type Props = { land: Kingdom; labs: Lab[]; boss: string; /** How many wards were broken on an earlier visit. */ from: number; /** Whether the player may use the item of a level. */ holds: (level: string) => boolean; onAnswer: (item: Item, right: boolean) => void; onBroken: (count: number) => void; onDone: () => void };
 
-export default function Wards({ land, boss, from, holds, onAnswer, onBroken, onDone }: Props) {
+export default function Wards({ land, labs, boss, from, holds, onAnswer, onBroken, onDone }: Props) {
   const calm = useCalm(), wards = useMemo(() => wardsOf(land), [land]), bag = useMemo(() => itemsOf(land), [land]);
   const [at, setAt] = useState(Math.min(from, wards.length - 1));
   const [wrong, setWrong] = useState<Item[]>([]);
@@ -39,7 +39,7 @@ export default function Wards({ land, boss, from, holds, onAnswer, onBroken, onD
         <p className="font-bold">Ward {at + 1} of {wards.length}</p>
         <ol className="flex flex-wrap gap-1.5" aria-label={`${at + (broken ? 1 : 0)} of ${wards.length} wards broken`}>{wards.map((w, i) => { const gone = i < at || (i === at && broken); return <li key={w.level} className={`grid h-9 w-9 place-items-center border-2 border-[#0b1220] ${gone ? "bg-[#c3d48a]" : i === at ? "bg-ember text-white" : "bg-nile text-white"}`} aria-hidden="true">{gone ? <ItemIcon level={w.level} className="h-7 w-7" /> : <span className="font-title text-xl leading-none">{i + 1}</span>}</li>; })}</ol>
       </div>
-      {broken ? <Work item={ward} last={last} boss={boss} onNext={next} /> : (
+      {broken ? <Work lab={labs.find((x) => x.slug === ward.level)!} item={ward} last={last} boss={boss} onNext={next} /> : (
         <>
           <h2 id="ward" className="mt-2 max-w-[62ch] text-xl font-bold leading-snug sm:text-2xl">“{ward.ward}”</h2>
           {mine ? <p className="mt-1.5">Which item breaks this ward?</p>
@@ -57,12 +57,12 @@ export default function Wards({ land, boss, from, holds, onAnswer, onBroken, onD
 }
 
 /** The item at work: the level's real algorithm on the boss's data, cut to its main moments. */
-function Work({ item, last, boss, onNext }: { item: Item; last: boolean; boss: string; onNext: () => void }) {
+function Work({ lab, item, last, boss, onNext }: { lab: Lab; item: Item; last: boolean; boss: string; onNext: () => void }) {
   const calm = useCalm(), button = useRef<HTMLButtonElement>(null);
   const { shots, tell } = useMemo(() => {
-    const lab = findLab(item.level)!, input = lab.tries[1], run = filmOf(lab, input), n = run.shots.length, k = Math.min(n, PICTURES);
+    const input = lab.tries[1], run = filmOf(lab, input), n = run.shots.length, k = Math.min(n, PICTURES);
     return { shots: Array.from({ length: k }, (_, i) => run.shots[k < 2 ? n - 1 : Math.round((i * (n - 1)) / (k - 1))]), tell: lab.tell(run.answer, input[0], input[1] ?? 0) };
-  }, [item]);
+  }, [lab]);
   const [k, setK] = useState(calm ? shots.length - 1 : 0), end = k === shots.length - 1;
   useEffect(() => {
     if (end) return button.current?.focus({ preventScroll: true });

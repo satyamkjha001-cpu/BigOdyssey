@@ -2,7 +2,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { SKILLS, type Battle, type Skill } from "@/content/bosses";
+import { SKILLS, type Battle, type Skill } from "@/content/bosses/types";
 import { findMission } from "@/content/curriculum";
 import { accuracy, advice, levelOf, type BattleRecord } from "@/game/battle/record";
 import type { Onward } from "@/features/mission/show/Celebration";

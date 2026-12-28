@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { loadMap, type AdventureMap as MapData } from "@/content/adventure";
 import { ATMOSPHERES } from "@/content/atmosphere";
-import { findBattle } from "@/content/bosses";
-import { missionsOf, type Kingdom } from "@/content/curriculum";
+import type { Kingdom } from "@/content/curriculum";
+import { loadLessons } from "@/content/lessons";
 import { useHero } from "@/features/hero/useHero";
 import { useCalm } from "@/features/shared/useEffects";
 import type { Progress } from "@/game/progress/progress";
@@ -42,7 +42,7 @@ export default function AdventureMap({ land, progress }: { land: Kingdom; progre
   useEffect(() => {
     let live = true;
     const font = `${getComputedStyle(document.documentElement).getPropertyValue("--font-title-face")}, Rockwell, serif`;
-    Promise.all([import("@/scenes/mount"), loadMap(land.slug), document.fonts.load(`400 26px ${font}`).catch(() => [])]).then(([{ mountWorld }, data]) => {
+    Promise.all([import("@/scenes/mount"), loadMap(land.slug), document.fonts.load(`400 26px ${font}`).catch(() => []), loadLessons(land.slug)]).then(([{ mountWorld }, data, , { battle }]) => {
       if (!live) return;
       const done = latest.current.state.levels.filter((l) => l.cleared).map((l) => l.slug), seen = readSeen(land.slug);
       // The first visit has nothing to celebrate.
@@ -50,7 +50,7 @@ export default function AdventureMap({ land, progress }: { land: Kingdom; progre
       try { localStorage.setItem(seenKey(land.slug), JSON.stringify(done)); } catch { /* Private windows may refuse. */ }
       setMap(data);
       view.current = mountWorld(box.current!, {
-        land: land.slug, boss: findBattle(missionsOf(land).at(-1)!.slug)?.art, map: data, atmosphere: ATMOSPHERES[land.slug], hero, font, calm, fresh,
+        land: land.slug, boss: battle.art, map: data, atmosphere: ATMOSPHERES[land.slug], hero, font, calm, fresh,
         onPick: (s) => latest.current.pick(s), onHover: (s) => setFocus(s),
         onMove: (spots) => { where.current = spots; pin(latest.current.focus); },
       }, latest.current.state);

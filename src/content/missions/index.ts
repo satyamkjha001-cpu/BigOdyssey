@@ -1,11 +1,13 @@
-// Every playable mission. To add one, write its file in this folder (or add a quest to quests/) and list it here.
+// Every playable mission, for the server and the tests. Pages load one land at a time from ../lessons.ts.
+// To add one, write its file in this folder and list it here and in ../lessons.ts, or add a quest to quests/.
 import { lostTreasure } from "./lost-treasure";
 import { tallestTower } from "./tallest-tower";
 import { scrollOfHalves } from "./scroll-of-halves";
 import { firstAndLast } from "./first-and-last";
 import { shiftedDunes } from "./shifted-dunes";
 import { waterRation } from "./water-ration";
-import { BATTLES, battleMission } from "../bosses";
+import { BATTLES } from "../bosses";
+import { battleMission } from "../bosses/mission";
 import { ARRAY_QUESTS } from "./quests/array";
 import { SEARCH_QUESTS } from "./quests/search";
 import { SORT_QUESTS } from "./quests/sort";

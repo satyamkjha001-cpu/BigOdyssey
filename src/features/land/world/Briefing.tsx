@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { DIFFICULTIES, type Kingdom } from "@/content/curriculum";
-import { findContent } from "@/content/missions";
 import { itemOf } from "@/content/items";
+import { lessonsNow } from "@/content/lessons";
 import ItemBag from "../ItemBag";
 import ItemIcon from "@/features/shared/ItemIcon";
 import { ACTS } from "@/game/battle/record";
@@ -17,7 +17,7 @@ export const Hardness = ({ level }: { level: number }) => <span className="inlin
 export default function Briefing({ land, progress, level, onClose }: { land: Kingdom; progress: Progress; level: Level; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = box.current!; if (!d.open) d.showModal(); }, []);
-  const { info, open, cleared } = level, item = itemOf(info.slug), { tale, idea, story, boss } = findContent(info.slug)!;
+  const { info, open, cleared } = level, item = itemOf(info.slug), { tale, idea, story, boss } = lessonsNow(land.slug)?.missions.find((x) => x.slug === info.slug) ?? {};
   return (
     <dialog ref={box} id="briefing" className="briefing" aria-labelledby="briefing-name" onClose={onClose} onClick={(e) => { if (e.target === box.current) box.current!.close(); }}>
       <div className="briefing-page">

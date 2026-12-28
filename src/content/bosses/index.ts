@@ -1,5 +1,4 @@
 // Every land's final boss. To add one, write its file in this folder and list it here.
-import type { Mission } from "../missions/types";
 import { cindermaw } from "./cindermaw";
 import { clockworkConductor } from "./clockwork-conductor";
 import { crateKraken } from "./crate-kraken";
@@ -25,6 +24,3 @@ export const BATTLES: Battle[] = [stoneKing, darkGuardian, cindermaw, mirrorMoth
 const BY_SLUG = new Map(BATTLES.map((b) => [b.slug, b]));
 /** The battle of a land's last level. */
 export const findBattle = (slug: string) => BY_SLUG.get(slug);
-
-/** The battles as missions, so that the map, the locks and the code runner treat them like every other level. */
-export const battleMission = (b: Battle): Mission => ({ slug: b.slug, theme: "meadow", story: b.story.join(" "), boss: { name: b.name, art: b.art, taunt: b.taunt, task: b.task } });

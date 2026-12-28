@@ -2,7 +2,8 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { findBattle, type Skill } from "@/content/bosses";
+import type { Battle, Skill } from "@/content/bosses";
+import type { Lab } from "@/game/labs/types";
 import type { Kingdom } from "@/content/curriculum";
 import { locksOff } from "@/content/testing";
 import { ACT_NAMES, ACTS, answered, isOpen, newRecord, parseRecord, ran, reach, usedItem, type Act, type BattleRecord } from "@/game/battle/record";
@@ -22,11 +23,11 @@ import { Optimise, Victory } from "./stages/Ending";
 import { Discover, Practice, Understand } from "./stages/Lessons";
 import Wards from "./stages/Wards";
 
-type Props = { slug: string; land: Kingdom; progress: Progress; xp: number; cleared: boolean; onward: Onward; onClear: () => void };
+type Props = { battle: Battle; /** The labs of the land, whose items break the wards. */ labs: Lab[]; slug: string; land: Kingdom; progress: Progress; xp: number; cleared: boolean; onward: Onward; onClear: () => void };
 const keyOf = (slug: string) => `big-odyssey-boss:${slug}`;
 
-export default function BossBattle({ slug, land, progress, xp, cleared, onward, onClear }: Props) {
-  const battle = findBattle(slug)!, hero = useHero(), calm = useCalm(), sound = useSound();
+export default function BossBattle({ battle, labs, slug, land, progress, xp, cleared, onward, onClear }: Props) {
+  const hero = useHero(), calm = useCalm(), sound = useSound();
   // The page is drawn only after the browser's progress is known, so storage is there.
   const [record, setRecord] = useState<BattleRecord>(() => { try { return parseRecord(localStorage.getItem(keyOf(slug))); } catch { return newRecord(); } });
   // A cleared boss without a record was beaten in another browser: everything is open.
@@ -91,7 +92,7 @@ export default function BossBattle({ slug, land, progress, xp, cleared, onward, 
         {!telling && act !== "victory" && <p key={beat.n} className="boss-says" aria-live="polite"><strong>{battle.name}</strong>{said}</p>}
         <div key={`${act}-${round}`} className="stage-work">
           {act === "story" && <Story battle={battle} onTalk={() => setBeat((b) => ({ n: b.n + 1, kind: "talk" }))} onDone={done} />}
-          {act === "wards" && <Wards land={land} boss={battle.name} from={record.wards} holds={(level) => locksOff || holdsItem(progress, level)} onDone={() => { setRecord((r) => ({ ...r, wards: 0 })); done(); }}
+          {act === "wards" && <Wards land={land} labs={labs} boss={battle.name} from={record.wards} holds={(level) => locksOff || holdsItem(progress, level)} onDone={() => { setRecord((r) => ({ ...r, wards: 0 })); done(); }}
             onAnswer={(item, right) => { setRecord((r) => usedItem(r, item.level, right)); react(right ? "strike" : "attack"); }} onBroken={(n) => setRecord((r) => ({ ...r, wards: Math.max(r.wards, n) }))} />}
           {act === "understand" && <Understand {...props} />}
           {act === "discover" && <Discover {...props} />}
@@ -107,7 +108,7 @@ export default function BossBattle({ slug, land, progress, xp, cleared, onward, 
 }
 
 /** What happened here, then the boss's threat, then what there is to do. */
-function Story({ battle, onTalk, onDone }: { battle: ReturnType<typeof findBattle> & object; onTalk: () => void; onDone: () => void }) {
+function Story({ battle, onTalk, onDone }: { battle: Battle; onTalk: () => void; onDone: () => void }) {
   const lines = [...battle.story.map((text) => ({ who: "", text })), { who: battle.name, text: battle.taunt }, { who: "Your task", text: battle.goal }];
   const [at, setAt] = useState(0);
   const button = useRef<HTMLButtonElement>(null);

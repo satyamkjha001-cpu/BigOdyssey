@@ -13,7 +13,6 @@ import GuideDialog from "@/features/guide/GuideDialog";
 import PipArt from "@/features/guide/PipArt";
 import { markHeard, useHeard } from "@/features/guide/useHeard";
 import { useHero } from "@/features/hero/useHero";
-import { findContent } from "@/content/missions";
 import { hasStage, isKingdomComplete, isMissionCleared, isStageOpen, missionLock, missionXp, nextStage, stageXp } from "@/game/progress/progress";
 import SearchDesert from "@/features/mission/stages/SearchDesert";
 import Closer from "@/features/lab/Closer";
@@ -23,7 +22,7 @@ import LevelBoss from "@/features/lab/LevelBoss";
 import Parts from "@/features/lab/Parts";
 import Scout from "@/features/lab/Scout";
 import Visualizer from "@/features/lab/Visualizer";
-import { findLab } from "@/content/labs";
+import { LessonsFailed, useLessons } from "@/features/shared/useLessons";
 import { cursed } from "@/game/labs/gaps";
 import { note } from "@/game/progress/journal";
 import { Lock } from "@/features/shared/Lock";
@@ -47,8 +46,8 @@ const NAMES: Record<Stage, string> = { story: "Story", explore: "Explore", learn
 export default function MissionPage({ slug }: { slug: string }) {
   const progress = useProgress();
   const info = findMission(slug)!;
-  const content = findContent(slug)!;
   const kingdom = kingdomOf(slug);
+  const { lessons, failed } = useLessons(kingdom.slug);
   const [chosen, setChosen] = useState<Stage | null>(null);
   /** The player asked Pip to explain again. */
   const [asked, setAsked] = useState(false);
@@ -66,7 +65,7 @@ export default function MissionPage({ slug }: { slug: string }) {
   const unaided = useCallback(() => recordClear(slug, "unaided"), [slug]);
 
   // On a phone the tabs scroll sideways, so keep the current one in sight.
-  useEffect(() => { document.getElementById(`stage-${stage}`)?.scrollIntoView({ block: "nearest", inline: "center" }); }, [stage, !progress]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.getElementById(`stage-${stage}`)?.scrollIntoView({ block: "nearest", inline: "center" }); }, [stage, !progress, !lessons]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const home = `/kingdoms/${kingdom.slug}`;
   if (!progress || !stage) return <main className="h-dvh bg-pale" aria-busy="true" />;
@@ -91,6 +90,9 @@ export default function MissionPage({ slug }: { slug: string }) {
     );
   }
 
+  if (!lessons) return failed ? <LessonsFailed /> : <main className="h-dvh bg-pale" aria-busy="true" />;
+  const content = lessons.missions.find((x) => x.slug === slug)!;
+
   const index = stages.indexOf(stage);
   const cleared = hasStage(progress, slug, stage);
   const following = stages[index + 1];
@@ -100,13 +102,13 @@ export default function MissionPage({ slug }: { slug: string }) {
   const kingdomDone = isKingdomComplete(progress, kingdom);
   if (info.finale) {
     const world = KINGDOMS[KINGDOMS.indexOf(kingdom) + 1];
-    return <BossBattle slug={slug} land={kingdom} progress={progress} xp={stageXp(info, "boss")} cleared={cleared} onClear={clear} onward={world ? { label: `Travel to ${world.name}`, href: `/kingdoms/${world.slug}` } : { label: "Back to the treasure map", href: "/" }} />;
+    return <BossBattle battle={lessons.battle} labs={lessons.labs} slug={slug} land={kingdom} progress={progress} xp={stageXp(info, "boss")} cleared={cleared} onClear={clear} onward={world ? { label: `Travel to ${world.name}`, href: `/kingdoms/${world.slug}` } : { label: "Back to the treasure map", href: "/" }} />;
   }
   const { quest, tale, idea } = content;
   // After a win in the full-screen show, one button leads to whatever comes next.
   const onward = following ? { label: `Next: ${NAMES[following]}`, onClick: () => setChosen(following) } : nextMission ? { label: `Next: ${nextMission.name}`, href: `/missions/${nextMission.slug}` } : { label: "Back to the treasure map", href: "/" };
   const coding = { mission: slug, land: kingdom.slug, idea, xp: stageXp(info, stage), onward, onClear: clear };
-  const lab = findLab(slug)!, task = (content.lesson ?? quest)!.task!;
+  const lab = lessons.labs.find((x) => x.slug === slug)!, task = (content.lesson ?? quest)!.task!;
   const boss = content.boss ?? { name: lab.guard.name, art: `levels/${slug}`, taunt: lab.guard.says[0], task };
   const parts = { slug, stage, cleared, onClear: clear };
   const props = { mission: content, lesson: content.lesson!, cleared, onward, onClear: clear };

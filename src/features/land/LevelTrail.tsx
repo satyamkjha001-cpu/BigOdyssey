@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DIFFICULTIES, bonusesOf, missionsOf, stagesOf, type Kingdom } from "@/content/curriculum";
 import { itemOf } from "@/content/items";
 import ItemIcon from "@/features/shared/ItemIcon";
-import { findContent } from "@/content/missions";
+import { useLessons } from "@/features/shared/useLessons";
 import { BONUS_XP, hasStage, isMissionCleared, missionLock, missionXp, nextStage, type Progress } from "@/game/progress/progress";
 import { Lock } from "@/features/shared/Lock";
 
@@ -11,7 +11,7 @@ import { Lock } from "@/features/shared/Lock";
 const SWING = [0, 0.55, 1, 0.55];
 
 export default function LevelTrail({ land, progress }: { land: Kingdom; progress: Progress }) {
-  const levels = missionsOf(land);
+  const levels = missionsOf(land), { lessons } = useLessons(land.slug);
   // The hero stands at the first level that is open and not finished.
   const here = levels.findIndex((x) => missionLock(progress, x).open && !isMissionCleared(progress, x));
   return (
@@ -23,7 +23,7 @@ export default function LevelTrail({ land, progress }: { land: Kingdom; progress
         const done = stages.filter((s) => hasStage(progress, x.slug, s)).length;
         const extra = bonusesOf(x);
         const won = extra.filter((b) => hasStage(progress, x.slug, b)).length;
-        const content = findContent(x.slug);
+        const content = lessons?.missions.find((m) => m.slug === x.slug);
         const place = land.locations.find((l) => l.missions.includes(x))!;
         const hidden = !!x.finale && !lock.open, item = itemOf(x.slug);
         const needs = lock.open ? "" : hidden && lock.missions.length ? `${lock.missions.length} more ${lock.missions.length === 1 ? "item" : "items"}` : lock.missions.length ? lock.missions.map((y) => y.name).join(", ") : `all of ${lock.kingdom!.name}`;
