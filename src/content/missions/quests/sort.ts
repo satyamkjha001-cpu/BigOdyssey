@@ -53,6 +53,33 @@ export const SORT_QUESTS: Mission[] = [
       pick("predict", "What does this print?", ["2", "1", "3"], "8 to 3 falls, and 6 to 1 falls.", "a = [8, 3, 6, 1]\nbreaks = 0\nfor i in range(len(a) - 1):\n    if a[i] > a[i + 1]:\n        breaks += 1\nprint(breaks)"),
       pick("world", "Why do shops keep their price list sorted?", ["So that one price can be found quickly", "So that it takes less memory", "So that prices never repeat"], "Order lets you halve the list with each look. It doesn't change how many prices there are."),
     ],
+    twist: {
+      story: "The smiths can't wait for the whole row to be sorted. They'll start on the longest stretch of neighbours that is in order already.",
+      why: "Before, every break was simply counted. Now a break ends one stretch and starts the next, so you need two numbers: the length of this stretch and the best length so far.",
+      task: code({
+        fn: "longestCalm", params: ["stones"], gives: "count", title: "Find the longest calm stretch", brief: "Return the length of the longest stretch of neighbours in which no stone is bigger than the one after it. An empty row gives 0.",
+        hints: ["Count how long the current stretch is.", "When a stone is smaller than the one before it, a new stretch begins, and its length is 1.", "Compare with the best length after every stone, or you'll miss a stretch that runs to the end."],
+        tests: [["After the earthquake", [2, 5, 3, 7, 6], 2], ["Already sorted", [1, 2, 2, 3], 4], ["Upside down", [9, 5, 1], 1], ["The best is at the end", [8, 1, 6, 2, 3, 3, 9], 4], ["No stones", [], 0], ["400 rising stones", { n: 400, start: 1, step: 2 }, 400]],
+        js: `function longestCalm(stones) {
+  let best = 0, length = 0, before = -Infinity;
+  for (let i = 0; i < stones.length; i++) {
+    const stone = stones[i];
+    length = stone >= before ? length + 1 : 1;
+    best = Math.max(best, length);
+    before = stone;
+  }
+  return best;
+}`,
+        py: `def longestCalm(stones):
+    best, length = 0, 0
+    before = float("-inf")
+    for stone in stones:
+        length = length + 1 if stone >= before else 1
+        best = max(best, length)
+        before = stone
+    return best`,
+      }),
+    },
     task: code({
       fn: "countBreaks", params: ["stones"], gives: "count", title: "Measure the damage", brief: "Return how many stones are bigger than the stone right after them. A sorted row gives 0.",
       hints: ["Stop at the second to last index, because the last stone has no right neighbour."],
@@ -81,6 +108,43 @@ export const SORT_QUESTS: Mission[] = [
       pick("faster", "The row is often sorted already. How can bubble sort notice?", ["Stop when a pass makes no swaps", "Run fewer passes", "Start from the right"], "A pass without a swap means that every neighbour is in order, so you're done after O(n)."),
       bug("This should be bubble sort. Which line is wrong?", "for end in range(len(a) - 1, 0, -1):\n    for i in range(end):\n        if a[i] > a[i + 1]:\n            a[i] = a[i + 1]", 4, "This overwrites one stone with the other, so a value is lost. The two must be swapped."),
     ],
+    twist: {
+      story: "Brakka has learned to stop: as soon as a pass changes nothing, he goes home. The bridge cools once for every pass that he does need.",
+      why: "Swaps no longer count one by one. A pass counts once, whether it makes one swap or a hundred, so each pass has to remember if anything moved.",
+      time: "O(n × passes): O(n) for a sorted row, O(n²) at worst", space: "O(n) for the copy",
+      task: code({
+        fn: "countPasses", params: ["stones"], gives: "count", title: "Count Brakka's passes", brief: "Bubble sort goes over the row again and again, from left to right, until nothing moves. Return how many passes make at least one swap. Copy the stones first: the original row can't be changed.",
+        hints: ["Use a loop that repeats while the last pass has moved something.", "Before each pass, note that nothing has moved yet. Every swap changes that note.", "Count the pass when it is over, and only if something moved."],
+        tests: [["Brakka's row", [5, 2, 4, 1], 3], ["Already sorted", [1, 2, 3], 0], ["A big stone in front", [9, 1, 2, 3], 1], ["A small stone at the back", [2, 3, 4, 1], 3], ["Equal stones", [2, 2, 1], 2], ["60 falling stones", { n: 60, start: 100, step: -1 }, 59]],
+        js: `function countPasses(stones) {
+  const a = [...stones];
+  let passes = 0, moved = true;
+  while (moved) {
+    moved = false;
+    for (let i = 0; i + 1 < a.length; i++) {
+      if (a[i] > a[i + 1]) {
+        [a[i], a[i + 1]] = [a[i + 1], a[i]];
+        moved = true;
+      }
+    }
+    if (moved) passes++;
+  }
+  return passes;
+}`,
+        py: `def countPasses(stones):
+    a = list(stones)
+    passes, moved = 0, True
+    while moved:
+        moved = False
+        for i in range(len(a) - 1):
+            if a[i] > a[i + 1]:
+                a[i], a[i + 1] = a[i + 1], a[i]
+                moved = True
+        if moved:
+            passes += 1
+    return passes`,
+      }),
+    },
     task: code({
       fn: "countSwaps", params: ["stones"], gives: "count", title: "Count Brakka's swaps", brief: "Return how many swaps of neighbours bubble sort needs. Copy the stones first: the original row can't be changed.",
       hints: ["Copy stones into a new list, then run bubble sort on the copy.", "Add 1 each time you swap."],
@@ -118,6 +182,40 @@ export const SORT_QUESTS: Mission[] = [
       pick("cost", "How many swaps does selection sort make for 1,000 embers, at most?", ["999", "1,000,000", "10"], "One per place, and the last place fills itself."),
       pick("predict", "What does this print?", ["[1, 8, 6, 4]", "[1, 4, 6, 8]", "[4, 8, 6, 1]"], "One round only: 1 swaps with the 4 at the front.", "a = [4, 8, 6, 1]\nm = 0\nfor j in range(1, 4):\n    if a[j] < a[m]:\n        m = j\na[0], a[m] = a[m], a[0]\nprint(a)"),
     ],
+    twist: {
+      story: "The priest needs only the coolest few embers today. The others may lie as they are, and your gloves should last until tomorrow.",
+      why: "Selection sort finishes one place per round. After target rounds the first target places are final, so you can stop there and leave the rest unsorted.",
+      time: "O(n × target): one search for each ember you need", space: "O(n) for the copy",
+      task: code({
+        fn: "heatOfCoolest", params: ["embers", "target"], gives: "amount", title: "Take only the coolest", brief: "Return the total heat of the target coolest embers. target is never more than the number of embers, and 0 embers have no heat.",
+        hints: ["What is certain about the front of the row after two rounds of selection sort?", "Run only target rounds, and add up the ember that each round puts in place."],
+        tests: [["The altar", [7, 3, 9, 1, 5], 4, 2], ["None at all", [4, 2], 0, 0], ["Equal embers", [2, 2, 1], 3, 2], ["All of them", [5, 4, 3], 12, 3], ["One ember", [6], 6, 1], ["600 falling embers", { n: 600, start: 700, step: -1 }, 1055, 10]],
+        js: `function heatOfCoolest(embers, target) {
+  const a = [...embers];
+  let heat = 0;
+  for (let i = 0; i < target; i++) {
+    let m = i;
+    for (let j = i + 1; j < a.length; j++) {
+      if (a[j] < a[m]) m = j;
+    }
+    [a[i], a[m]] = [a[m], a[i]];
+    heat += a[i];
+  }
+  return heat;
+}`,
+        py: `def heatOfCoolest(embers, target):
+    a = list(embers)
+    heat = 0
+    for i in range(target):
+        m = i
+        for j in range(i + 1, len(a)):
+            if a[j] < a[m]:
+                m = j
+        a[i], a[m] = a[m], a[i]
+        heat += a[i]
+    return heat`,
+      }),
+    },
     task: code({
       fn: "countLifts", params: ["embers"], gives: "count", title: "Save your gloves", brief: "Return how many swaps selection sort makes, going from smallest to largest. Don't count a round where the smallest is already in place. If the smallest value repeats, take the first one.",
       hints: ["Work on a copy of the row.", "In round i, find the index m of the smallest value from i onwards. Swap and count only if m isn't i."],
@@ -160,6 +258,42 @@ export const SORT_QUESTS: Mission[] = [
       pick("fill", "Which condition keeps moving bigger coals to the right?", ["while j > 0 and a[j - 1] > v:", "while j > 0 and a[j - 1] < v:", "while a[j - 1] > v:"], "Move on while the left neighbour is bigger, and check j > 0 so you don't fall off the front.", "v = a[i]\nj = i\n________\n    a[j] = a[j - 1]\n    j -= 1\na[j] = v"),
       pick("cost", "Which row makes insertion sort slowest?", ["One in falling order", "One in rising order", "One where all values are equal"], "Every new value has to pass everything before it."),
     ],
+    twist: {
+      story: "Each time a coal lands, the forge draws heat from the middle of your hand. The smith wants to know how much it drew in all.",
+      why: "Sorting once at the end can't answer this, because the middle is needed after every coal. Insertion sort keeps the hand in order all the time, so the middle can be read at any moment.",
+      task: code({
+        fn: "sumOfMiddles", params: ["coals"], gives: "amount", title: "Feed the forge as they land", brief: "The coals land one by one. After each one, look at your sorted hand and note the coal at index n / 2, rounded down, where n is how many you hold now. Return the sum of all notes.",
+        hints: ["Keep a sorted list and put each new coal in its place.", "After each insertion, read the middle before the next coal lands.", "With one coal the middle is index 0. With two or three it is index 1."],
+        tests: [["The chute", [6, 2, 8, 4], 24], ["Three coals", [3, 1, 2], 8], ["Already sorted", [1, 2, 3, 4], 8], ["Equal coals", [5, 5], 10], ["No coals", [], 0], ["60 falling coals", { n: 60, start: 60, step: -1 }, 2730]],
+        js: `function sumOfMiddles(coals) {
+  const hand = [];
+  let sum = 0;
+  for (let i = 0; i < coals.length; i++) {
+    const coal = coals[i];
+    let j = hand.length;
+    while (j > 0 && hand[j - 1] > coal) {
+      hand[j] = hand[j - 1];
+      j--;
+    }
+    hand[j] = coal;
+    sum += hand[Math.floor(hand.length / 2)];
+  }
+  return sum;
+}`,
+        py: `def sumOfMiddles(coals):
+    hand = []
+    total = 0
+    for coal in coals:
+        hand.append(coal)
+        j = len(hand) - 1
+        while j > 0 and hand[j - 1] > coal:
+            hand[j] = hand[j - 1]
+            j -= 1
+        hand[j] = coal
+        total += hand[len(hand) // 2]
+    return total`,
+      }),
+    },
     task: code({
       fn: "countShifts", params: ["coals"], gives: "count", title: "Sort as they land", brief: "Return how many times insertion sort moves a coal one place to the right to make room.",
       hints: ["Copy the row. For each i from 1, save v = a[i] and walk left.", "Count 1 for every bigger coal you move right."],
@@ -209,6 +343,37 @@ export const SORT_QUESTS: Mission[] = [
       pick("choice", "How many levels of splitting do 1,024 stones need?", ["10", "512", "1,024"], "Halving 1,024 ten times leaves single stones."),
       bug("This merges two sorted lists. Which line is wrong?", "out = []\nwhile left and right:\n    if left[0] <= right[0]: out.append(left.pop(0))\n    else: out.append(right.pop(0))\nreturn out", 5, "When one side runs out, the other may still hold stones. They have to be added: out + left + right."),
     ],
+    twist: {
+      story: "This time the rivers aren't joined. The smiths want to know which stone sizes both rivers carry, because those can be forged in pairs.",
+      why: "It is still the walk of a merge, with a finger on the front of each river. But now a stone counts only when both fronts are equal, and then both fingers move.",
+      time: "O(n): each step passes at least one stone", space: "O(1): two positions",
+      task: code({
+        fn: "sharedStones", params: ["stones", "target"], gives: "count", title: "Compare the two rivers", brief: "The first target numbers are the left river, and the rest are the right river. Each river rises from stone to stone and never repeats a number. Return how many numbers are in both rivers.",
+        hints: ["Start one position at index 0 and the other at index target.", "If one front is smaller, it can't be in the other river any more. Move past it.", "Stop as soon as one river is used up."],
+        tests: [["Two short rivers", [1, 3, 6, 3, 6, 8], 2, 3], ["Nothing in common", [1, 2, 3, 4], 0, 2], ["The same river twice", [2, 5, 9, 2, 5, 9], 3, 3], ["The left river is dry", [4, 7], 0, 0], ["Very different lengths", [5, 1, 2, 3, 4, 5], 1, 1], ["Two rivers of 400", Array.from({ length: 800 }, (_, i) => (i < 400 ? i * 2 : (i - 400) * 3)), 134, 400]],
+        js: `function sharedStones(stones, target) {
+  let i = 0, j = target, shared = 0;
+  while (i < target && j < stones.length) {
+    const left = stones[i], right = stones[j];
+    if (left === right) shared++;
+    if (left <= right) i++;
+    if (right <= left) j++;
+  }
+  return shared;
+}`,
+        py: `def sharedStones(stones, target):
+    i, j, shared = 0, target, 0
+    while i < target and j < len(stones):
+        left, right = stones[i], stones[j]
+        if left == right:
+            shared += 1
+        if left <= right:
+            i += 1
+        if right <= left:
+            j += 1
+    return shared`,
+      }),
+    },
     task: code({
       fn: "countCrossings", params: ["stones"], gives: "count", title: "Count the crossings", brief: "A crossing is a pair where a bigger stone comes anywhere before a smaller one. Return how many there are. Merge sort can count them as it works.",
       hints: ["Copy the row, then write a helper that sorts a list and returns its count.", "When you take a stone from the right half, it crosses every stone still waiting in the left half."],
@@ -267,6 +432,45 @@ export const SORT_QUESTS: Mission[] = [
       pick("cost", "When is quick sort slow if the last stone is always the pivot?", ["When the row is already sorted", "When the row is well mixed", "When the row is short"], "Each split then removes only the pivot, which gives n rounds and O(n²)."),
       pick("faster", "How do you make that bad case very unlikely?", ["Pick a random pivot", "Always pick the first stone", "Sort twice"], "No fixed arrangement of the stones can be bad for every random choice."),
     ],
+    twist: {
+      story: "The next lock counts from the top, and it doesn't care how many stones have the same size. It wants the third biggest size, not the third biggest stone.",
+      why: "Two things turn round. You follow the bigger side first, and equal stones use up a single rank, so the repeats have to go before you count.",
+      space: "O(n) for the different sizes",
+      task: code({
+        fn: "sizeOfRank", params: ["stones", "target"], gives: "amount", title: "The size of the right rank", brief: "Return the target-th biggest size, where 1 means the biggest. Stones of equal size share one rank. Return -1 if there are fewer than target different sizes. All sizes are above 0.",
+        hints: ["What happens to the ranks if you first throw out every repeat?", "Split around a pivot as before, but look among the bigger ones first.", "If exactly target - 1 sizes are bigger than the pivot, the pivot is the answer."],
+        tests: [["The smith's pile", [8, 2, 6, 3, 5], 5, 3], ["The biggest repeats", [9, 9, 4, 9, 7], 7, 2], ["Only one size", [3, 3, 3], -1, 2], ["The smallest", [4, 9, 1], 1, 3], ["No stones", [], -1, 1], ["900 sorted stones", { n: 900, start: 5, step: 2 }, 1785, 10]],
+        js: `function sizeOfRank(stones, target) {
+  let a = [...new Set([...stones])], k = target;
+  while (a.length) {
+    const pivot = a[Math.floor(Math.random() * a.length)];
+    const bigger = a.filter((v) => v > pivot);
+    if (k <= bigger.length) a = bigger;
+    else if (k === bigger.length + 1) return pivot;
+    else {
+      a = a.filter((v) => v < pivot);
+      k -= bigger.length + 1;
+    }
+  }
+  return -1;
+}`,
+        py: `import random
+
+def sizeOfRank(stones, target):
+    a, k = list(set(stones)), target
+    while a:
+        pivot = random.choice(a)
+        bigger = [v for v in a if v > pivot]
+        if k <= len(bigger):
+            a = bigger
+        elif k == len(bigger) + 1:
+            return pivot
+        else:
+            a = [v for v in a if v < pivot]
+            k -= len(bigger) + 1
+    return -1`,
+      }),
+    },
     task: code({
       fn: "stoneOfRank", params: ["stones", "target"], gives: "value", title: "The stone of the right rank", brief: "Return the target-th smallest stone. 1 means the smallest. target is always valid, and equal stones each count.",
       hints: ["Split a copy into smaller, equal and bigger around a pivot.", "If target fits inside smaller, search there. If it fits within smaller plus equal, the pivot is the answer. Otherwise search bigger with a reduced target."],
@@ -316,6 +520,35 @@ def stoneOfRank(stones, target):
       pick("predict", "What does this print?", ["[1, 0, 2, 1]", "[0, 2, 2, 3]", "[1, 2, 1]"], "There is one 0, no 1, two 2s and one 3.", "counts = [0] * 4\nfor v in [2, 3, 0, 2]:\n    counts[v] += 1\nprint(counts)"),
       pick("cost", "There are n values from 0 to k. What is the time?", ["O(n + k)", "O(n log n)", "O(n × k)"], "One pass over the values, and one over the counters."),
     ],
+    twist: {
+      story: "Night falls, and frost creeps over the landslide. Some embers are now colder than zero.",
+      why: "A counter can't have a negative index. So every level is shifted by 20 on the way in, and shifted back on the way out.",
+      task: code({
+        fn: "middleChill", params: ["embers"], gives: "value", title: "The middle ember in the frost", brief: "Every ember is from -20 to 20. Return the value that would be at index n / 2, rounded down, if the row were sorted. There is always at least one ember.",
+        hints: ["How many different levels are there from -20 to 20?", "Which index would you give to level -20? And to level 0?", "Counter 0 belongs to -20, so the ember v is counted at v + 20."],
+        tests: [["Frost on the landslide", [-2, 0, 3, -5, 1], 0], ["Two embers", [4, -9], 4], ["One cold ember", [-7], -7], ["The coldest and the hottest", [20, -20, -20], -20], ["All frozen", [-3, -1, -2, -4], -2], ["5,000 equal embers", { n: 5000, start: -8, step: 0 }, -8]],
+        js: `function middleChill(embers) {
+  const counts = Array(41).fill(0);
+  for (let i = 0; i < embers.length; i++) counts[embers[i] + 20]++;
+  const middle = Math.floor(embers.length / 2);
+  let seen = 0;
+  for (let k = 0; k < counts.length; k++) {
+    seen += counts[k];
+    if (seen > middle) return k - 20;
+  }
+}`,
+        py: `def middleChill(embers):
+    counts = [0] * 41
+    for heat in embers:
+        counts[heat + 20] += 1
+    middle = len(embers) // 2
+    seen = 0
+    for k in range(41):
+        seen += counts[k]
+        if seen > middle:
+            return k - 20`,
+      }),
+    },
     task: code({
       fn: "middleHeat", params: ["embers"], gives: "value", title: "The middle ember", brief: "Every ember is from 0 to 9. Return the value that would be at index n / 2, rounded down, if the row were sorted. There is always at least one ember.",
       hints: ["Make ten counters and count each value.", "Walk the counters from 0, adding them up, until the total is more than n / 2 rounded down."],
@@ -356,6 +589,37 @@ def stoneOfRank(stones, target):
       order("Put the plan in order.", ["Collect the starts and the ends", "Sort both lists", "Take the earlier of the next start and the next end", "Add an anvil for a start, or free one for an end", "Remember the most in use at once"], "Without sorting, there would be no next event to take."),
       pick("world", "Which question is the same problem?", ["How many meeting rooms does an office need?", "Which meeting is the longest?", "How many meetings are there?"], "Meetings are shifts, and rooms are anvils."),
     ],
+    twist: {
+      story: "The anvils are ready, but coal is short. The Great Forge burns only while at least one smith is at work, and you have to order the fuel.",
+      why: "Starts and ends can't be sorted apart any more, because you need to know which stretch of time each shift covers. So the pairs stay together, sorted by start, and overlapping ones are joined.",
+      task: code({
+        fn: "hoursLit", params: ["shifts"], gives: "amount", title: "Order the coal", brief: "shifts holds pairs: start, end, start, end and so on. Return for how many hours at least one smith is at work. Hours in which several shifts overlap count only once.",
+        hints: ["Make a list of pairs and sort it by start.", "Remember until when the forge is lit already.", "A shift adds only the hours after that moment, and nothing if it ends before it."],
+        tests: [["The first day", [1, 5, 3, 8, 6, 9], 8], ["A break at noon", [1, 4, 6, 7], 4], ["One inside another", [1, 9, 2, 3, 4, 5], 8], ["Out of order", [8, 9, 1, 3, 2, 4], 4], ["No shifts", [], 0], ["300 short shifts", { n: 600, start: 0, step: 1 }, 300]],
+        js: `function hoursLit(shifts) {
+  const pairs = [];
+  for (let i = 0; i < shifts.length; i += 2) pairs.push([shifts[i], shifts[i + 1]]);
+  pairs.sort((a, b) => a[0] - b[0]);
+  let hours = 0, litUntil = -Infinity;
+  for (const [start, end] of pairs) {
+    if (end <= litUntil) continue;
+    hours += end - Math.max(start, litUntil);
+    litUntil = end;
+  }
+  return hours;
+}`,
+        py: `def hoursLit(shifts):
+    times = list(shifts)
+    pairs = sorted(zip(times[0::2], times[1::2]))
+    hours, lit_until = 0, float("-inf")
+    for start, end in pairs:
+        if end <= lit_until:
+            continue
+        hours += end - max(start, lit_until)
+        lit_until = end
+    return hours`,
+      }),
+    },
     task: code({
       fn: "anvilsNeeded", params: ["shifts"], gives: "count", title: "Equip the Great Forge", brief: "shifts holds pairs: start, end, start, end and so on. Return the most shifts running at the same moment. A shift that ends at 5 doesn't overlap one that starts at 5.",
       hints: ["Even positions are starts, odd positions are ends. Put them in two lists and sort both.", "If the next start is before the next end, one more anvil is in use. Otherwise one is freed."],
