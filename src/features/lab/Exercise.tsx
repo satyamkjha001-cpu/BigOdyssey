@@ -95,5 +95,5 @@ export function Practise({ lab, task, script, skill, onNext }: { lab: Lab; task:
   const [drill, setDrill] = useState<Drill | null>(null), [right, setRight] = useState(false);
   useEffect(() => { setDrill(drillFor(skill, readMarks(lab.slug), lab, task, script)); }, [lab, task, script, skill]);
   if (!drill) return null;
-  return <Exercise drill={drill} lab={lab} then="Go on" onFirst={(r) => { setRight(r); mark(lab.slug, skill, r); }} onNext={() => onNext(right)} />;
+  return <Exercise drill={drill} lab={lab} then="Go on" onFirst={(r) => { setRight(r); mark(lab.slug, skill, r, true); }} onNext={() => onNext(right)} />;
 }

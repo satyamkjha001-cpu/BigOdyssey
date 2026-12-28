@@ -34,7 +34,7 @@ Each level is won with an **item** that stands for its technique. A land's final
 
 ![Choosing the right technique against the Dark Guardian](docs/final-boss.jpg)
 
-Lands open in order, and some levels need ideas from elsewhere: backtracking stays locked until recursion is cleared. A **practice room** brings back the skills you slipped on, with new questions each time.
+Lands open in order, and some levels need ideas from elsewhere: backtracking stays locked until recursion is cleared. A **practice room** brings back what you slipped on, with new questions each time. It also looks at your code: a failed test or a hint decides what it asks, and it tells you why.
 
 | Pip the owl guides you through every land | Each level has its own boss |
 |---|---|

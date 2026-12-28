@@ -28,6 +28,7 @@ import type { Onward } from "../show/Celebration";
 import Show from "../show/Show";
 import { sizeOf, valueAt, type Test } from "@/game/judge/types";
 import { note } from "@/game/progress/journal";
+import { trouble, troubleIn } from "@/game/progress/mastery";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const FAIL = { wrong: "Trap triggered: wrong answer", slow: "Game over: buried by sand", endless: "Game over: the loop never ended", error: "The map can't be read" };
@@ -120,7 +121,7 @@ function Workbench({ language, mission, land, task, boss, xp, onward, idea, trac
   const [sample, setSample] = useState<RunResult | null>(null);
   // Remembered, so that leaving and coming back doesn't hide that a hint was used.
   const [hints, setHints] = useState(() => { try { return Math.min(task.hints.length, Number(localStorage.getItem(`${key}:hints`)) || 0); } catch { return 0; } });
-  const hint = () => { setHints(hints + 1); note(mission, (j) => ({ hints: j.hints + 1 })); try { localStorage.setItem(`${key}:hints`, String(hints + 1)); } catch { /* Not saved in private windows. */ } };
+  const hint = () => { setHints(hints + 1); note(mission, (j) => ({ hints: j.hints + 1 })); trouble(mission, "hint"); try { localStorage.setItem(`${key}:hints`, String(hints + 1)); } catch { /* Not saved in private windows. */ } };
   useEffect(() => { try { localStorage.setItem(key, code); } catch { /* Not saved in private windows. */ } }, [key, code]);
 
   const total = task.tests.length;
@@ -154,6 +155,9 @@ function Workbench({ language, mission, land, task, boss, xp, onward, idea, trac
     setEnded(false);
     const result = await runCode(language, code, task, mission, stage);
     setRun(result);
+    // What went wrong comes back in the practice room. With `start`, the code came with a planted mistake.
+    const went = won ? null : troubleIn(result.tests, samples.length);
+    if (went) trouble(mission, start ? "repair" : went);
     // Code that never ran has nothing to act out.
     if (result.tests.length) { setOpen(true); send("run"); }
     else { setEnded(true); send("fail"); }
