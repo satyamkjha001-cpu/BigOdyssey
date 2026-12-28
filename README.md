@@ -23,12 +23,14 @@ Every level follows the same road, with its own story, data, visualizer, code ta
 1. **Story**: who needs help, why, and what stands in the way.
 2. **Explore**: look around in the level's structure and find three things before any theory.
 3. **Learn**: the idea, when to use it, a worked example, the plan line by line, edge cases and common mistakes.
-4. **Interact**: type **your own data** and watch the real algorithm run on it. Play, pause, step forward or back, change the speed.
+4. **Interact**: take the structure in your hands first. Change, add, move or remove its pieces, and see at once what the algorithm makes of it. Then run it on **your own data**: play, pause, step forward or back, and predict where it looks next.
 5. **Fill in**: put the missing pieces back into a working program. Anything that makes it run is right.
 6. **Code**: write the solution, try the examples, then submit it against every test.
 7. **Boss battle**: play the algorithm by hand, repair the code the boss has spoiled, then build the input that beats it.
 
-At the end you see what you learned, how your code did, and what to practise.
+Before you get the level's item, you prove that you understand. The questions are made on the spot by running the real algorithm on new data: what comes next, what comes out, what happens in edge cases, which input means more work. The game remembers how you did in each skill. After a slip you get an easier question of the same kind, and you are never sent back.
+
+At the end you see what you learned, how your code did, and what to practise. The **practice room** on the treasure map brings back the skills you slipped on, mixed from all the levels you played.
 
 ### The screen follows the story
 
@@ -165,10 +167,11 @@ src/
     map/            the world map and its cards
     land/           a land's story, its adventure map (world/) and the list of levels
     battle/         the final bosses: stages/ and parts/, shared by all sixteen
-    lab/            the visualizer, the search, the gaps, the level boss and the ending, shared by all 88 levels
+    lab/            the visualizer, the search, the hands-on workshop, the gaps, the exercises, the level boss and the ending, shared by all 88 levels
     stage/          the controller of the screen, the camera, the editor window and the things that hold it
     mission/        stages/ (one file per stage), show/ (the full-screen code run), parts/ (shared pieces)
     play/           the screens of the mini-games
+    practice/       the practice room
     guide/          Pip the owl: speech, voice and what was already told
     hero/           choosing and drawing the hero
     account/        sign-in and saved progress
@@ -176,11 +179,11 @@ src/
   game/         The rules. No drawing here
     judge/          languages, step counting, explaining mistakes
     lessons/        step-by-step walkthroughs, fill-in lines and questions
-    labs/           filming an algorithm, checking the player's input, cutting gaps
+    labs/           filming an algorithm, checking the player's input, changing it by hand, cutting gaps, making exercises
     battle/         pictures of data, and what a battle says about your skills
     presentation/   what the screen shows at each moment, and what fits on it
     play/           the rules of the mini-games
-    progress/       locks, levels and XP
+    progress/       locks, levels, XP and what each player has proven
     search-desert/  the 1,000-tomb game
   scenes/       The moving worlds, drawn with Phaser
     motion.ts       gravity, speed, jump height and solid sizes
@@ -208,6 +211,9 @@ Rules never depend on drawing, so a 3D view can replace the 2D one later.
 | Which files a land loads in the browser | `src/content/lessons.ts` |
 | How long browsers keep the pictures | `next.config.ts` |
 | What a level lets you explore, run, fill in or fight | `src/content/labs/` |
+| Which exercises are made, and how hard they are | `src/game/labs/drill.ts` |
+| What counts as proven, and what the practice room picks | `src/game/progress/mastery.ts` |
+| What can be changed by hand | `src/game/labs/shape.ts` |
 | Where the editor opens in a land or level, and what holds it | `src/content/presentation.ts` |
 | How hard a mini-game is | `src/game/play/` |
 | Colours, buttons and sizes | `src/app/globals.css` |

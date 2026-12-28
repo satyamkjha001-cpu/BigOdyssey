@@ -22,6 +22,7 @@ import LevelBoss from "@/features/lab/LevelBoss";
 import Parts from "@/features/lab/Parts";
 import Scout from "@/features/lab/Scout";
 import Visualizer from "@/features/lab/Visualizer";
+import Workshop from "@/features/lab/Workshop";
 import { LessonsFailed, useLessons } from "@/features/shared/useLessons";
 import { cursed } from "@/game/labs/gaps";
 import { note } from "@/game/progress/journal";
@@ -151,17 +152,21 @@ export default function MissionPage({ slug }: { slug: string }) {
           ...(quest ? [{ id: "example", name: "Watch it", body: (done: () => void) => <Example name={idea!.name} frames={quest.example} onClear={done} /> }] : []),
           { id: "plan", name: "Line by line", body: (done) => <Closer lab={lab} onDone={done} onward={onward.onClick} /> },
         ]} />}
-        {stage === "interact" && (quest ? <Visualizer lab={lab} onDone={clear} /> : <Parts {...parts} parts={[
+        {stage === "interact" && (quest ? <Parts {...parts} parts={[
+          { id: "shape", name: "Change it", body: (done) => <Workshop lab={lab} onDone={done} /> },
+          { id: "own", name: "Predict and run", body: (done) => <Visualizer lab={lab} onDone={done} /> },
+        ]} /> : <Parts {...parts} parts={[
           { id: "hand", name: "By hand", body: (done, go) => (content.lesson!.interact === "desert" ? <SearchDesert onWin={done} /> : <Interact {...props} onward={{ label: "Next: beside the code", onClick: go }} onClear={done} />) },
           { id: "watch", name: "Beside the code", body: (done) => <Visualise {...props} onClear={done} /> },
-          { id: "own", name: "Your own data", body: (done) => <Visualizer lab={lab} onDone={done} /> },
+          { id: "shape", name: "Change it", body: (done) => <Workshop lab={lab} onDone={done} /> },
+          { id: "own", name: "Predict and run", body: (done) => <Visualizer lab={lab} onDone={done} /> },
         ]} />)}
         {stage === "fill" && (quest ? <Parts {...parts} parts={[
           { id: "gaps", name: "Mend the code", body: (done) => <Gaps lab={lab} task={task} onDone={done} /> },
           { id: "asks", name: "Questions", body: (done) => <Challenge asks={quest.asks} idea={idea!} flawless={hasStage(progress, slug, "flawless")} onSlip={() => note(slug, (j) => ({ askSlips: j.askSlips + 1 }))} onClear={done} onFlawless={flawless} /> },
         ]} /> : <FillIn {...props} />)}
         {stage === "code" && <CodeStage {...coding} story={tale!.goal} task={task} trace={content.lesson?.trace} onUnaided={unaided} />}
-        {stage === "boss" && <LevelBoss lab={lab} land={kingdom.slug} boss={boss} onWin={() => { clear(); setFinished(true); }}
+        {stage === "boss" && <LevelBoss lab={lab} task={task} item={itemOf(slug)!.name} cleared={cleared} land={kingdom.slug} boss={boss} onWin={() => { clear(); setFinished(true); }}
           code={(won) => <CodeStage {...coding} onward={{ label: "The last blow", onClick: won }} onClear={() => {}} task={boss.task} boss={boss} start={lab.guard.curse && ((l) => cursed(task, lab.guard, l))} clue={lab.guard.curse?.clue} />} />}
         </div>
       </div>

@@ -1,4 +1,4 @@
-// How a level went: tries, slips and hints. It is told at the end of the level, and never changes XP or locks.
+// How a level went: tries, slips and hints. It is told at the end of the level, and never changes XP or locks. What the player understands is kept in mastery.ts.
 export type Journal = { parts: string[]; gapSlips: number; gapsShown: number; askSlips: number; runs: number; submits: number; steps?: number; limit?: number; language?: string; hints: number; duelSlips: number; repairs: number; dares: number };
 export const NEW_JOURNAL: Journal = { parts: [], gapSlips: 0, gapsShown: 0, askSlips: 0, runs: 0, submits: 0, hints: 0, duelSlips: 0, repairs: 0, dares: 0 };
 const key = (slug: string) => `big-odyssey-journal:${slug}`;

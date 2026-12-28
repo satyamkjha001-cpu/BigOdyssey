@@ -30,7 +30,7 @@ export function stageLines(stage: Stage, hero: string, place: string, { story, l
     case "learn": return lesson
       ? [`Good work out there, ${hero}. Now let me show you the idea behind it.`, `Read the cards, then answer ${lesson.quiz.length} short questions. There is no clock here, so take your time.`]
       : [`This is the idea I would use, ${hero}. See when it helps and what it costs.`, "Then watch it at work. Now and then I'll stop and ask what happens next.", "Last, go through the plan line by line, with the traps to watch for."];
-    case "interact": return !lesson ? ["This machine runs the real algorithm on anything you type.", "Try the examples, then change the input. Can you guess the next step before it happens?"] : lesson.interact === "desert"
+    case "interact": return !lesson ? ["First take it in your hands: change, add and remove pieces, and see what the algorithm makes of it.", "Then run it on your own data. It stops now and then, and you tell it where it will look next."] : lesson.interact === "desert"
       ? ["Now it's real. A thousand tombs, and the sand is rising.", "Each tomb you open tells you whether to look left or right. Find the right one before the sand buries you."]
       : [`Your turn to be the computer, ${hero}. ${lesson!.interactGoal}`, "At each stop I'll ask you what to do next. If a move wastes time, you'll be told why."];
     case "fill": return !lesson ? [`Pieces have fallen out of the code, ${hero}. Type what belongs there, and I'll run it to see if it works.`, "Then answer the questions. Get every one right first time for bonus XP."] : [`Some lines have fallen out of the code, ${hero}. Put each one back where it belongs.`];

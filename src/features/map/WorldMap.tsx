@@ -2,6 +2,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useState } from "react";
+import { forgetLevels } from "@/game/progress/mastery";
 import { resetProgress, useAccount, useProgress } from "@/features/account/store";
 import { DEFAULT_HERO, HEROES } from "@/content/heroes";
 import { welcomeLines } from "@/content/guide";
@@ -76,8 +77,9 @@ export default function WorldMap() {
           <p className="mt-0.5 text-[15px] leading-tight max-sm:hidden short:hidden">Win fifteen seals to open Isolde Marr&apos;s vault.</p>
         </div>
         <p className="text-[15px] font-bold leading-tight sm:text-base"><span id="seals">{won}/{KINGDOMS.length - 1} seals</span><span className="mx-1.5 text-[#8296b8]">·</span>Level {levelOf(xp)}<span className="max-sm:hidden"><span className="mx-1.5 text-[#8296b8]">·</span><span id="xp">{xp} XP</span></span></p>
+        {started && <Link id="practice" href="/practice" className="inline-flex min-h-11 items-center px-2 font-bold text-white underline">Practice</Link>}
         <AccountLink />
-        {goal.playable && <Link id="go" href={`/kingdoms/${goal.land.slug}`} className="pixel-btn max-sm:w-full">{started ? `Continue: ${goal.land.name}` : "Begin here"}</Link>}
+        {goal.playable && <Link id="go" href={`/kingdoms/${goal.land.slug}`} className="pixel-btn max-sm:min-w-0 max-sm:flex-1">{started ? `Continue: ${goal.land.name}` : "Begin here"}</Link>}
       </header>
 
       <div className="world-view">
@@ -105,11 +107,11 @@ export default function WorldMap() {
 function StartAgain() {
   const account = useAccount();
   const [failed, setFailed] = useState(false);
-  const erase = () => { setFailed(false); resetProgress().catch(() => setFailed(true)); };
+  const erase = () => { setFailed(false); resetProgress().then(forgetLevels, () => setFailed(true)); };
   return (
     <details className="mt-3 text-center">
       <summary className="min-h-11 cursor-pointer content-center font-bold underline">Start the journey again</summary>
-      <p>This erases your XP and unlocked missions {account?.player ? "from your account, on every device" : "in this browser"}. It can&apos;t be undone.</p>
+      <p>This erases your XP and unlocked missions {account?.player ? "from your account, on every device" : "in this browser"}, and the practice notes in this browser. It can&apos;t be undone.</p>
       <button id="erase" className="pixel-btn mt-3" onClick={erase}>Erase my progress</button>
       <p aria-live="polite" className="mt-2 font-bold">{failed && "Your progress wasn't erased. Check your connection and try again."}</p>
     </details>

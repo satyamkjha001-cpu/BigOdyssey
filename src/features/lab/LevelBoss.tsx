@@ -7,18 +7,26 @@ import { useHero } from "@/features/hero/useHero";
 import Board from "@/features/mission/parts/Board";
 import { filmOf, movesIn } from "@/game/labs/film";
 import type { Guard, Lab } from "@/game/labs/types";
-import { note } from "@/game/progress/journal";
+import { scriptFor } from "@/game/labs/gaps";
+import type { Task } from "@/game/judge/types";
+import { note, readJournal } from "@/game/progress/journal";
+import { mark as record } from "@/game/progress/mastery";
+import { useLanguage } from "@/features/mission/parts/useLanguage";
+import Trial from "./Exercise";
 import InputBench from "./InputBench";
 
 const SHIELDS = 3;
 const ROUNDS = ["Match its moves", "Break its code", "The last blow"];
 type Blow = { by: "hero" | "boss"; id: number } | null;
 
-type Props = { lab: Lab; land: string; boss: Boss; /** The code round, which needs the code runner. */ code: (won: () => void) => ReactNode; onWin: () => void };
-export default function LevelBoss({ lab, land, boss, code, onWin }: Props) {
+/** Saved when the boss has fallen but its item is not won yet, so that nobody has to fight it twice. */
+const DOWN = "boss/down";
+type Props = { lab: Lab; task: Task; /** What the player wins. */ item: string; /** Won on an earlier visit, so nothing has to be proven again. */ cleared: boolean; land: string; boss: Boss; /** The code round, which needs the code runner. */ code: (won: () => void) => ReactNode; onWin: () => void };
+export default function LevelBoss({ lab, task, item, cleared, land, boss, code, onWin }: Props) {
   const { guard } = lab;
-  const [round, setRound] = useState(-1);
-  const [health, setHealth] = useState(100);
+  const [round, setRound] = useState(() => (!cleared && readJournal(lab.slug).parts.includes(DOWN) ? 4 : -1));
+  const language = useLanguage();
+  const [health, setHealth] = useState(round === 4 ? 0 : 100);
   const [shields, setShields] = useState(SHIELDS);
   const [blow, setBlow] = useState<Blow>(null);
   const [says, setSays] = useState(guard.says[0]);
@@ -26,7 +34,8 @@ export default function LevelBoss({ lab, land, boss, code, onWin }: Props) {
   /** Returns true when the last shield is gone. */
   const struck = () => { setBlow((b) => ({ by: "boss", id: (b?.id ?? 0) + 1 })); setSays(guard.says[1]); if (shields > 1) { setShields(shields - 1); return false; } setShields(SHIELDS); return true; };
   const next = (left: number) => { hit(left); setShields(SHIELDS); setRound(round + 1); };
-  if (round === 1) return code(() => next(33));
+  if (round === 1) return code(() => { if (guard.curse) record(lab.slug, "bug", true); next(33); });
+  if (round === 4) return <div className="sheet h-full overflow-y-auto"><div className="mx-auto max-w-[1000px] px-4 py-5 sm:px-6"><Trial lab={lab} task={task} script={scriptFor(language)} prize={`the ${item}`} onDone={() => { setRound(3); onWin(); }} /></div></div>;
   return (
     <div className={`guard-fight ${round === -1 || round === 3 ? "guard-face" : ""}`}>
       <Stand guard={guard} art={boss.art} land={land} health={health} shields={shields} blow={blow} says={round === 3 ? guard.says[2] : says} fallen={round === 3} tall={round === -1} />
@@ -34,12 +43,12 @@ export default function LevelBoss({ lab, land, boss, code, onWin }: Props) {
         {round === -1 && <section>
           <h2 className="font-title text-4xl leading-tight">{guard.name}, {guard.title}</h2>
           <ol className="mt-3 grid gap-3 sm:grid-cols-3">{["Play the algorithm by hand. Every right move lands a hit.", guard.curse ? "It has spoiled your code with one mistake. Find it, and pass every test." : boss.task.brief, "Build an input that beats it for good."].map((t, i) => <li key={t} className="bg-nile p-3 text-white"><p className="font-bold text-[#ffd76a]">{i + 1}. {ROUNDS[i]}</p><p>{t}</p></li>)}</ol>
-          <p className="mt-3">You have {SHIELDS} shields. A wrong move costs one, and when all are gone the round begins again.</p>
+          <p className="mt-3">You have {SHIELDS} shields. A wrong move costs one, and when all are gone the round begins again.{cleared ? "" : ` When it falls, a few questions on new data stand between you and the ${item}.`}</p>
           <button id="fight" className="btn btn-go mt-4" onClick={() => setRound(0)}>Fight</button>
         </section>}
         {round === 0 && <Duel lab={lab} onHit={(part) => { hit(100 - part * 33); setSays("Lucky. Again!"); }} onMiss={() => { note(lab.slug, (j) => ({ duelSlips: j.duelSlips + 1 })); return struck(); }} onWin={() => next(67)} />}
-        {round === 2 && <LastBlow lab={lab} onMiss={() => { note(lab.slug, (j) => ({ dares: j.dares + 1 })); struck(); }} onWin={() => { hit(0); setRound(3); onWin(); }} />}
-        {round === 3 && <section id="boss-down"><h2 className="font-title text-4xl leading-tight">{guard.name} is beaten</h2><p className="mt-1 max-w-[70ch] text-lg">{guard.dare.why}</p></section>}
+        {round === 2 && <LastBlow lab={lab} onMiss={() => { note(lab.slug, (j) => ({ dares: j.dares + 1 })); struck(); }} onWin={() => { hit(0); setRound(3); if (cleared) return onWin(); note(lab.slug, (j) => ({ parts: [...new Set([...j.parts, DOWN])] })); }} />}
+        {round === 3 && <section id="boss-down"><h2 className="font-title text-4xl leading-tight">{guard.name} is beaten</h2><p className="mt-1 max-w-[70ch] text-lg">{guard.dare.why}</p>{!cleared && <button id="to-trial" className="btn btn-go mt-3" onClick={() => setRound(4)}>Claim the {item}</button>}</section>}
       </div>
     </div>
   );
@@ -78,7 +87,8 @@ function Duel({ lab, onHit, onMiss, onWin }: { lab: Lab; onHit: (part: number) =
   const tap = (id: string) => {
     if (over) return;
     const { right, shot: at } = moves[m];
-    if (right.includes(id)) { onHit((m + 1) / moves.length); setSaid(`Hit! ${run.shots[at + 1].text}`); setMark({}); setMisses(0); setM(m + 1); return; }
+    if (right.includes(id)) { if (!misses) record(lab.slug, "next", true); onHit((m + 1) / moves.length); setSaid(`Hit! ${run.shots[at + 1].text}`); setMark({}); setMisses(0); setM(m + 1); return; }
+    if (!misses) record(lab.slug, "next", false);
     const lost = onMiss();
     if (lost) { setM(0); setMark({}); setMisses(0); setSaid(`Your shields are gone, so the round starts again. The right move was: ${run.shots[at + 1].text}`); return; }
     setMisses(misses + 1);
