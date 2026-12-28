@@ -33,19 +33,18 @@ function Net({ nodes, edges, k }: Extract<Panel, { kind: "net" }> & { k: number 
     return spot;
   });
   return (
-    <svg viewBox="-6 -3 112 66" className="w-full max-w-[640px]" role={tap ? "group" : "img"} aria-label={`${nodes.map((n) => `${n.label}${n.tone ? ` ${SAID[n.tone]}` : ""}${n.tag ? ` ${n.tag}` : ""}`).join(", ")}`}>
+    <svg viewBox="-6 -3 112 66" className="mx-auto w-full max-w-[640px]" role={tap ? "group" : "img"} aria-label={`${nodes.map((n) => `${n.label}${n.tone ? ` ${SAID[n.tone]}` : ""}${n.tag ? ` ${n.tag}` : ""}`).join(", ")}`}>
       <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#26344f" /></marker></defs>
-      {edges.map((e, i) => {
-        const [px, py] = prices[i];
+      {edges.map((e) => {
         const a = at[e.a], b = at[e.b], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = 6 / d;
         const x2 = b.x - (b.x - a.x) * k, y2 = b.y - (b.y - a.y) * k;
         return (
           <g key={`${e.a}-${e.b}`}>
             <line x1={a.x} y1={a.y} x2={e.way ? x2 : b.x} y2={e.way ? y2 : b.y} stroke={e.tone ? PAINT[e.tone] : "#26344f"} strokeWidth={e.tone ? 1.8 : 0.8} markerEnd={e.way ? "url(#tip)" : undefined} />
-            {e.label && <><rect x={px - 3.2} y={py - 3} width="6.4" height="6" fill="#f5e6c0" /><text x={px} y={py + 1.7} textAnchor="middle" fontSize="4.6" fontWeight="700" fill="#241c2c">{e.label}</text></>}
           </g>
         );
       })}
+      {edges.map((e, i) => e.label && <g key={`${e.a}-${e.b}`}><rect x={prices[i][0] - 3.2} y={prices[i][1] - 3} width="6.4" height="6" fill="#f5e6c0" /><text x={prices[i][0]} y={prices[i][1] + 1.7} textAnchor="middle" fontSize="4.6" fontWeight="700" fill="#241c2c">{e.label}</text></g>)}
       {nodes.map((n) => (
         <g key={n.id} opacity={n.tone === "off" ? 0.5 : 1} {...(tap ? { role: "button", tabIndex: 0, "aria-label": n.label, "data-place": `${k}:${n.id}`, className: "net-tap", onClick: () => tap.onTap(`${k}:${n.id}`), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap.onTap(`${k}:${n.id}`); } } } : {})}>
           <rect className="board-node" x={n.x - 5} y={n.y - 5} width="10" height="10" fill={PAINT[n.tone ?? "plain"]} stroke={{ yes: "#3f8a3a", no: "#a62c1a", on: "#e3b04b", none: "#0b1220" }[tap?.mark?.[`${k}:${n.id}`] ?? "none"]} strokeWidth={tap?.mark?.[`${k}:${n.id}`] ? 2 : 0.8} />
