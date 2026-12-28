@@ -25,7 +25,7 @@ Every level follows the same road, with its own story, data, visualizer, code ta
 3. **Learn**: the idea, when to use it, a worked example, the plan line by line, edge cases and common mistakes.
 4. **Interact**: take the structure in your hands first. Change, add, move or remove its pieces, and see at once what the algorithm makes of it. Then run it on **your own data**: play, pause, step forward or back, and predict where it looks next.
 5. **Fill in**: put the missing pieces back into a working program. Anything that makes it run is right.
-6. **Code**: write the solution, try the examples, then submit it against every test.
+6. **Code**: write the solution, try the examples, then submit it against every test. In Array Kingdom the rules then change, and the program has to change with them.
 7. **Boss battle**: play the algorithm by hand, repair the code the boss has spoiled, then build the input that beats it.
 
 Before you get the level's item, you prove that you understand. The questions are made on the spot by running the real algorithm on new data: what comes next, what comes out, what happens in edge cases, which input means more work. The game remembers how you did in each skill. After a slip you get an easier question of the same kind, and you are never sent back.
@@ -203,6 +203,7 @@ Rules never depend on drawing, so a 3D view can replace the 2D one later.
 |---|---|
 | How the hero moves or jumps | `src/scenes/motion.ts` |
 | The words, numbers or tests of a mission | `src/content/missions/` |
+| The task with changed rules in a level | `twist` in its file in `src/content/missions/` |
 | Whether locks are on while testing | `src/content/testing.ts` |
 | What Pip says | `src/content/guide.ts` |
 | A land's name, topic or order | `src/content/curriculum.ts` |

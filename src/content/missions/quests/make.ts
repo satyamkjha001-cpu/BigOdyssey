@@ -3,7 +3,7 @@ import type { ListInput, Task } from "@/game/judge/types";
 import type { Ask } from "@/game/lessons/asks";
 import type { Frame } from "@/game/lessons/frames";
 import { onePass } from "../numbers";
-import type { Mission, Theme } from "../types";
+import type { Mission, Theme, Twist } from "../types";
 
 type Parts = {
   tale: [scene: string, problem: string, goal: string, stakes: string];
@@ -11,9 +11,10 @@ type Parts = {
   example: Frame[];
   asks: Ask[];
   task?: Task;
+  twist?: Twist;
 };
-export const quest = (slug: string, theme: Theme, { tale: [scene, problem, goal, stakes], idea: [name, what, when, time, space, versus], ...rest }: Parts): Mission => ({
-  slug, theme, story: scene, tale: { scene, problem, goal, stakes }, idea: { name, what, when, time, space, versus }, quest: rest,
+export const quest = (slug: string, theme: Theme, { tale: [scene, problem, goal, stakes], idea: [name, what, when, time, space, versus], twist, ...rest }: Parts): Mission => ({
+  slug, theme, story: scene, tale: { scene, problem, goal, stakes }, idea: { name, what, when, time, space, versus }, twist, quest: rest,
 });
 
 type Code = {

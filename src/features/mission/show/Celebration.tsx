@@ -45,7 +45,7 @@ export function Victory({ hero, boss, xp, summary, onward, onClose }: Win) {
         </div>
         <h2 className="pop mt-3 font-title text-[clamp(38px,8vw,84px)] leading-[.9] text-[#ffd76a] [text-shadow:0_4px_0_#0b1220]">{boss ? `${boss.name} is defeated!` : "Treasure found!"}</h2>
         <p className="mt-2 text-lg font-bold short:text-base">{summary}</p>
-        <p className="mt-2 border-2 border-[#ffd76a] bg-night px-4 py-1 font-title text-[28px] leading-none short:hidden">+{xp} XP</p>
+        {xp > 0 && <p className="mt-2 border-2 border-[#ffd76a] bg-night px-4 py-1 font-title text-[28px] leading-none short:hidden">+{xp} XP</p>}
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           {onward && (onward.href ? <Link ref={hold} id="show-next" href={onward.href} className="btn btn-go flex items-center">{onward.label}</Link> : <button ref={hold} id="show-next" className="btn btn-go" onClick={onward.onClick}>{onward.label}</button>)}
           <button ref={onward ? undefined : hold} id="show-close" className="btn" onClick={onClose}>See my results</button>

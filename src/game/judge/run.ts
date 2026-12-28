@@ -1,5 +1,5 @@
 // Sends the player's code to the right place to run, and collects the results.
-import type { Language } from "./languages";
+import type { CodeRound, Language } from "./languages";
 import { workerSource } from "./worker-source";
 import { factsOf, inOneGo } from "./nodes";
 import type { RunResult, Task, TestResult } from "./types";
@@ -49,7 +49,7 @@ function runJavaScript(code: string, task: Task, patience = 2500): Promise<RunRe
 }
 
 /** JavaScript runs in the browser. The others are compiled and run by the server. */
-export async function runCode(language: Language, code: string, task: Task, mission: string, stage: "code" | "boss"): Promise<RunResult> {
+export async function runCode(language: Language, code: string, task: Task, mission: string, stage: CodeRound): Promise<RunResult> {
   if (language === "javascript") return runJavaScript(code, task);
   try {
     const response = await fetch("/api/run", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ language, code, mission, stage }) });

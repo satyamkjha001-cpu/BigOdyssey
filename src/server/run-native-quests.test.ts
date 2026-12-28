@@ -100,7 +100,7 @@ const inCpp = (java: string) => java
   .replaceAll(".add(", ".push_back(").replace("now.isEmpty()", "now.empty()").replace("now.size()", "(int)now.size()").replaceAll("Math.", "").replaceAll("static ", "").replaceAll("boolean", "bool")
   .replace(/TreeNode (?=\w)/g, "TreeNode* ").replace(/\b(n|root)\.(left|right|value)\(\)/g, "$1->$2").replaceAll("null", "nullptr").replaceAll("String ", "string ").replace("target.compareTo(root->value)", "target.compare(root->value)");
 
-const own = MISSIONS.flatMap((x) => [x.quest?.task, x.boss?.task]).filter((t): t is Task => !!t?.python);
+const own = MISSIONS.flatMap((x) => [x.quest?.task, x.twist?.task, x.boss?.task]).filter((t): t is Task => !!t?.python);
 
 describe.skipIf(process.platform !== "darwin").concurrent("quests as real programs", { timeout: 40_000 }, () => {
   it.each(own.map((t) => [t.fn, t] as const))("python accepts the model answer to %s", async (_, t) => {

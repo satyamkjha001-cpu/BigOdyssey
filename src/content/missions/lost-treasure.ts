@@ -1,5 +1,6 @@
 // The mission "The Lost Treasure".
 import { findTrace } from "@/game/lessons/trace";
+import { code } from "./quests/make";
 import { TREASURE, onePass, scattered } from "./numbers";
 import type { Mission } from "./types";
 
@@ -42,6 +43,28 @@ export const lostTreasure: Mission = {
       ],
       answer: "function findTreasure(stones, target) { for (let i = 0; i < stones.length; i++) { if (stones[i] === target) return i; } return -1; }",
     },
+  },
+  twist: {
+    story: "Under the first treasure lies a note: the thieves hid more than one, and every hiding place carries the same number.",
+    why: "Finding a match no longer ends the search. Returning early would miss the others, so the loop has to run to the end and count.",
+    task: code({
+      fn: "countTreasures", params: ["stones", "target"], gives: "count", title: "Count the hiding places", brief: "The same number can appear many times. Return how many stones are equal to target, or 0 if there are none.",
+      hints: ["What would be lost if you returned at the first match?", "Start a count at 0 before the loop, and add 1 for each match."],
+      tests: [["Three hiding places", [14, 27, 31, 27, 22, 27], 3, 27], ["Only the last stone", [3, 8, 5], 1, 5], ["All the same", [2, 2, 2, 2], 4, 2], ["No match", [1, 2, 3], 0, 9], ["No stones", [], 0, 4], ["300 stones", Array.from({ length: 300 }, (_, i) => i % 50), 6, 7]],
+      js: `function countTreasures(stones, target) {
+  let count = 0;
+  for (let i = 0; i < stones.length; i++) {
+    if (stones[i] === target) count++;
+  }
+  return count;
+}`,
+      py: `def countTreasures(stones, target):
+    count = 0
+    for stone in stones:
+        if stone == target:
+            count += 1
+    return count`,
+    }),
   },
   boss: {
     name: "Pebble Golem", art: "golem", taunt: "You found the first one. Now find the last!",

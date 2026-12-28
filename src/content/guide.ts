@@ -19,7 +19,7 @@ export function arrivalLines(hero: string, land: Kingdom, open: boolean) {
 }
 
 /** What to do in one stage of a mission. `place` is where it happens. */
-export function stageLines(stage: Stage, hero: string, place: string, { story, lesson, quest }: Mission): string[] {
+export function stageLines(stage: Stage, hero: string, place: string, { story, lesson, quest, twist }: Mission): string[] {
   switch (stage) {
     case "story": return [`We are in ${place}, ${hero}, and somebody needs help.`, "Read what happened, then take the mission. The story tells you what the code has to do."];
     case "explore": return !lesson ? [`Look around first, ${hero}. Tap anything to see what it is and what it's joined to.`, "There are three things to find. Nobody is counting your tries."] : [
@@ -34,7 +34,7 @@ export function stageLines(stage: Stage, hero: string, place: string, { story, l
       ? ["Now it's real. A thousand tombs, and the sand is rising.", "Each tomb you open tells you whether to look left or right. Find the right one before the sand buries you."]
       : [`Your turn to be the computer, ${hero}. ${lesson!.interactGoal}`, "At each stop I'll ask you what to do next. If a move wastes time, you'll be told why."];
     case "fill": return !lesson ? [`Pieces have fallen out of the code, ${hero}. Type what belongs there, and I'll run it to see if it works.`, "Then answer the questions. Get every one right first time for bonus XP."] : [`Some lines have fallen out of the code, ${hero}. Put each one back where it belongs.`];
-    case "code": return [`This time you write it all. ${(lesson ?? quest)!.task!.brief}`, "Run the examples first. When they work, submit, and we'll watch your code on the big screen. Every element it reads costs one step, so don't waste any."];
+    case "code": return [`This time you write it all. ${(lesson ?? quest)!.task!.brief}`, "Run the examples first. When they work, submit, and we'll watch your code on the big screen. Every element it reads costs one step, so don't waste any.", ...(twist ? ["Then the rules change, and your program has to change with them. That is how you find out whether you understood it."] : [])];
     case "boss": return [`Careful, ${hero}. The guard of this level is waiting.`, "First you make each move of the algorithm before it does. Then you break its code.", "Last, you build the one input it can't stand. You know this algorithm. Trust it."];
   }
 }

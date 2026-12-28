@@ -102,7 +102,9 @@ const SPECIAL: Record<string, Partial<Record<Language, string>>> = {
 };
 
 /** Where a player's draft is kept. Tasks that moved from numbers to nodes, strings, words or roads start afresh, because the old drafts can't work any more. */
-export const draftKey = (task: Task, level: string, stage: "code" | "boss", language: Language) => `big-odyssey-code:${level}:${stage}${onNodes(task) ? ":nodes" : task.text ? ":text" : task.words ? ":words" : task.graph ? ":roads" : ""}:${language}`;
+/** The rounds of a level in which the player writes code. */
+export type CodeRound = "code" | "twist" | "boss";
+export const draftKey = (task: Task, level: string, stage: CodeRound, language: Language) => `big-odyssey-code:${level}:${stage}${onNodes(task) ? ":nodes" : task.text ? ":text" : task.words ? ":words" : task.graph ? ":roads" : ""}:${language}`;
 
 /** The code a player starts from: a special starter if there is one, otherwise an empty function. */
 export function starterFor(task: Task, language: Language): string {

@@ -14,7 +14,7 @@ function judge(code: string, task: Task): TestResult[] {
   new Function("self", workerSource(code, task))(self);
   return out;
 }
-const tasks = MISSIONS.flatMap((x) => [x.lesson?.task, x.quest?.task, x.boss?.task]).filter((t): t is Task => !!t);
+const tasks = MISSIONS.flatMap((x) => [x.lesson?.task, x.quest?.task, x.twist?.task, x.boss?.task]).filter((t): t is Task => !!t);
 const task = (fn: string) => tasks.find((t) => t.fn === fn)!;
 const firstFail = (code: string, t: Task) => judge(code, t).find((r) => r.verdict !== "pass");
 
@@ -113,4 +113,37 @@ describe("judge", () => {
     expect(say("function tallest(t) { let best = 0; for (let i = 0; i < t.length; i++) if (t[i] > best) best = t[i]; return best; }", task("tallest"))).toContain("the answer is -2");
     expect(say("function countRecords(t) { let c = 0; for (let i = 0; i < t.length; i++) { let ok = true; for (let j = 0; j < i; j++) if (t[j] >= t[i]) ok = false; if (ok) c++; } return c; }", task("countRecords"))).toContain("again and again");
   });
+});
+
+describe("tasks with changed rules", () => {
+  const twists = MISSIONS.flatMap((x) => (x.twist ? [[x.slug, x.twist, (x.lesson ?? x.quest)!.task!] as const] : []));
+  it("exist in every level of Array Kingdom", () => {
+    expect(twists.map(([slug]) => slug)).toEqual(expect.arrayContaining(["lost-treasure", "tallest-tower", "mirror-lake", "moving-window", "toll-road"]));
+  });
+  it.each(twists)("%s: the program learned before no longer fits", (_, { task: t, why, story }, old) => {
+    expect(firstFail(`${old.answer}\nfunction ${t.fn}(...x) { return ${old.fn}(...x); }`, t)).toBeDefined();
+    expect(t.hints.length).toBeGreaterThan(1); expect(why.length).toBeGreaterThan(40); expect(story.length).toBeGreaterThan(40);
+    expect(t.brief).not.toBe(old.brief);
+  });
+  /** Slow answers that try everything. They must agree with the model on random input. */
+  type Slow = (a: number[], t: number) => number;
+  const runs = (a: number[]) => a.flatMap((_, i) => a.slice(i).map((_, k) => a.slice(i, i + k + 1))), sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
+  const SLOW: Record<string, [Slow, make: (r: (n: number) => number) => [number[], number?]]> = {
+    countTreasures: [(a, t) => a.filter((x) => x === t).length, (r) => [Array.from({ length: r(8) }, () => r(4)), r(4)]],
+    secondTallest: [(a) => [...new Set(a)].sort((x, y) => y - x)[1], (r) => [[r(5) - 9, ...Array.from({ length: 1 + r(7) }, () => r(6))]]],
+    deepestPair: [(a, t) => Math.max(-1, ...a.flatMap((x, i) => a.slice(i + 1).map((y) => x + y)).filter((x) => x <= t)), (r) => [Array.from({ length: r(8) }, () => 1 + r(20)).sort((x, y) => x - y), r(40)]],
+    fewestCarts: [(a, t) => { const fits = runs(a).filter((x) => sum(x) >= t).map((x) => x.length); return fits.length ? Math.min(...fits) : 0; }, (r) => [Array.from({ length: 1 + r(8) }, () => 1 + r(9)), 1 + r(30)]],
+    longestStretch: [(a, t) => Math.max(0, ...runs(a).filter((x) => sum(x) === t).map((x) => x.length)), (r) => [Array.from({ length: r(9) }, () => r(7) - 3), r(7) - 2]],
+  };
+  it.each(twists)("%s: the model agrees with trying everything", (_, { task: t }) => {
+    let seed = 7; const r = (n: number) => { seed = (seed * 1664525 + 1013904223) % 4294967296; return Math.floor((seed / 4294967296) * n); };
+    const [slow, make] = SLOW[t.fn], model = new Function(`${t.answer}\nreturn ${t.fn};`)() as Slow;
+    for (let i = 0; i < 400; i++) { const [a, x] = make(r); expect([a, x, model(a, x!)]).toEqual([a, x, slow(a, x!)]); }
+    for (const x of t.tests) if (Array.isArray(x.list)) expect(slow(x.list, x.target!), x.name).toBe(x.expected);
+  });
+  it.each([
+    ["deepestPair", "let b = -1; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const s = a[i] + a[j]; if (s <= t && s > b) b = s; } return b;"],
+    ["fewestCarts", "let b = 0; for (let i = 0; i < a.length; i++) { let s = 0; for (let j = i; j < a.length; j++) { s += a[j]; if (s >= t && (!b || j - i + 1 < b)) b = j - i + 1; } } return b;"],
+    ["longestStretch", "let b = 0; for (let i = 0; i < a.length; i++) { let s = 0; for (let j = i; j < a.length; j++) { s += a[j]; if (s === t) b = Math.max(b, j - i + 1); } } return b;"],
+  ])("%s: trying everything is right, but too slow", (fn, body) => { expect(firstFail(`function ${fn}(a, t) { ${body} }`, task(fn))?.verdict).toBe("slow"); });
 });

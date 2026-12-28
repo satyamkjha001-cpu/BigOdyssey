@@ -165,7 +165,11 @@ export default function MissionPage({ slug }: { slug: string }) {
           { id: "gaps", name: "Mend the code", body: (done) => <Gaps lab={lab} task={task} onDone={done} /> },
           { id: "asks", name: "Questions", body: (done) => <Challenge asks={quest.asks} idea={idea!} flawless={hasStage(progress, slug, "flawless")} onSlip={() => note(slug, (j) => ({ askSlips: j.askSlips + 1 }))} onClear={done} onFlawless={flawless} /> },
         ]} /> : <FillIn {...props} />)}
-        {stage === "code" && <CodeStage {...coding} story={tale!.goal} task={task} trace={content.lesson?.trace} onUnaided={unaided} />}
+        {stage === "code" && (content.twist ? <Parts {...parts} parts={[
+          // The XP comes with the second win, because only both clear the stage.
+          { id: "solve", name: "Write it", body: (done, go) => <CodeStage {...coding} xp={0} onward={{ label: "Next: the rules change", onClick: go }} onClear={done} story={tale!.goal} task={task} trace={content.lesson?.trace} onUnaided={unaided} /> },
+          { id: "twist", name: "New rules", body: (done) => <CodeStage {...coding} onClear={done} story={content.twist!.story} task={content.twist!.task} twist={content.twist} /> },
+        ]} /> : <CodeStage {...coding} story={tale!.goal} task={task} trace={content.lesson?.trace} onUnaided={unaided} />)}
         {stage === "boss" && <LevelBoss lab={lab} task={task} item={itemOf(slug)!.name} cleared={cleared} land={kingdom.slug} boss={boss} onWin={() => { clear(); setFinished(true); }}
           code={(won) => <CodeStage {...coding} onward={{ label: "The last blow", onClick: won }} onClear={() => {}} task={boss.task} boss={boss} start={lab.guard.curse && ((l) => cursed(task, lab.guard, l))} clue={lab.guard.curse?.clue} />} />}
         </div>

@@ -13,6 +13,8 @@ export type Boss = { name: string; /** A picture in public/art/bosses. */ art: s
 export type Tale = { scene: string; problem: string; goal: string; stakes: string };
 /** The algorithm that helps, without giving the solution away. */
 export type Idea = { name: string; what: string; when: string; time: string; space: string; /** Compared with the other ways to do it. */ versus: string };
+/** The same story with changed rules, so that the learned program no longer fits and has to be thought through again. */
+export type Twist = { /** What is different now, in the words of the story. */ story: string; task: Task; /** What had to change in the program, told after the win. */ why: string };
 export type Mission = {
   slug: string;
   theme: Theme;
@@ -22,6 +24,8 @@ export type Mission = {
   tale?: Tale;
   idea?: Idea;
   boss?: Boss;
+  /** A second task in the Code stage. */
+  twist?: Twist;
   /** A short level: a worked example, a set of challenges and, usually, code to write. */
   quest?: { example: Frame[]; asks: Ask[]; task?: Task };
   /** A full mission with a world to walk through. */

@@ -17,7 +17,7 @@ describe("worlds", () => {
     expect([steps[0], steps.at(-1)]).toEqual([1, 5]);
   });
   it("uses each function name once", () => {
-    const names = MISSIONS.flatMap((x) => [x.lesson?.task.fn, x.quest?.task?.fn, x.boss?.task.fn]).filter(Boolean);
+    const names = MISSIONS.flatMap((x) => [x.lesson?.task.fn, x.quest?.task?.fn, x.twist?.task.fn, x.boss?.task.fn]).filter(Boolean);
     expect(new Set(names).size).toBe(names.length);
   });
 });

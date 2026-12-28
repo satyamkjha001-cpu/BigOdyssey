@@ -1,4 +1,5 @@
 // The mission "The Tallest Tower".
+import { code } from "./quests/make";
 import { maxTrace } from "@/game/lessons/trace";
 import { TOWERS, onePass, scattered } from "./numbers";
 import type { Mission } from "./types";
@@ -39,6 +40,35 @@ export const tallestTower: Mission = {
       ],
       answer: "function tallest(towers) { let best = towers[0]; for (let i = 1; i < towers.length; i++) { const t = towers[i]; if (t > best) best = t; } return best; }",
     },
+  },
+  twist: {
+    story: "The tallest tower is under repair. The lookout has to stand on the next best one, and it must be truly lower, not just another of the same height.",
+    why: "One memory isn't enough. When a new tallest appears, the old one becomes second, so you keep two values and pass one down.",
+    task: code({
+      fn: "secondTallest", params: ["towers"], gives: "value", title: "The next best view", brief: "Return the second largest height in towers. Towers as tall as the tallest don't count. There are always at least two different heights.",
+      hints: ["Keep two values: the tallest so far, and the tallest of the rest.", "When a tower beats the tallest, the old tallest moves down to second place.", "A tower between the two only replaces the second. One that equals the tallest changes nothing."],
+      tests: [["Tower Hill", TOWERS, 28], ["Tallest comes first", [90, 4, 60], 60], ["Two tallest towers", [9, 5, 9], 5], ["Always rising", [1, 2, 3], 2], ["Below sea level", [-5, -2, -9], -5], ["300 towers", scattered(300), [...new Set(scattered(300))].sort((a, b) => b - a)[1]]],
+      js: `function secondTallest(towers) {
+  let best = -Infinity, second = -Infinity;
+  for (let i = 0; i < towers.length; i++) {
+    const t = towers[i];
+    if (t > best) {
+      second = best;
+      best = t;
+    } else if (t > second && t < best) second = t;
+  }
+  return second;
+}`,
+      py: `def secondTallest(towers):
+    best = second = float("-inf")
+    for t in towers:
+        if t > best:
+            second = best
+            best = t
+        elif second < t < best:
+            second = t
+    return second`,
+    }),
   },
   boss: {
     name: "Tower Golem", art: "levels/tallest-tower", taunt: "Anyone can find one champion. Count them all!",

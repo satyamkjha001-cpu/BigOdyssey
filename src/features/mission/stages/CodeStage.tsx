@@ -94,7 +94,7 @@ function Facts({ task, language }: { task: Task; language: Language }) {
   );
 }
 
-type Props = { mission: string; land: string; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string };
+type Props = { mission: string; land: string; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string; /** The task with changed rules. It says what had to change after the win. */ twist?: { why: string } };
 
 /** Write code, run it, and watch it play out. With a boss, every test passed is a hit. */
 export default function CodeStage(props: Props) {
@@ -103,9 +103,9 @@ export default function CodeStage(props: Props) {
   return <Workbench key={language} language={language} {...props} />;
 }
 
-function Workbench({ language, mission, land, task, boss, xp, onward, idea, trace, onClear, onUnaided, start, clue, story }: Props & { language: Language }) {
+function Workbench({ language, mission, land, task, boss, xp, onward, idea, trace, onClear, onUnaided, start, clue, story, twist }: Props & { language: Language }) {
   const hero = useHero();
-  const stage = boss ? "boss" : "code";
+  const stage = boss ? "boss" : twist ? "twist" : "code";
   const starter = start?.(language) ?? starterFor(task, language);
   const key = draftKey(task, mission, stage, language);
   const [code, setCode] = useState(() => { try { return localStorage.getItem(key) ?? starter; } catch { return starter; } });
@@ -131,7 +131,7 @@ function Workbench({ language, mission, land, task, boss, xp, onward, idea, trac
   const bad = shown.find((t) => t.verdict !== "pass");
   const alone = won && !hints;
   const last = run?.tests.at(-1);
-  useEffect(() => { if (won && !boss && last) note(mission, () => ({ steps: last.steps, limit: last.limit, language })); }, [won, boss, last, mission, language]);
+  useEffect(() => { if (won && !boss && !twist && last) note(mission, () => ({ steps: last.steps, limit: last.limit, language })); }, [won, boss, twist, last, mission, language]);
   useEffect(() => { if (won) onClear(); if (alone) onUnaided?.(); }, [won, alone, onClear, onUnaided]);
   const model = boss ? null : trace ? { code: codeIn(trace, language).code.join("\n"), language } : task.python && language !== "javascript" ? { code: task.python, language: "python" as const } : { code: task.answer, language: "javascript" as const };
 
@@ -148,7 +148,7 @@ function Workbench({ language, mission, land, task, boss, xp, onward, idea, trac
   const go = async () => {
     if (busy || playing) return;
     setSample(null);
-    if (boss) note(mission, (j) => ({ repairs: j.repairs + 1 })); else if (!won) note(mission, (j) => ({ submits: j.submits + 1 }));
+    if (boss) note(mission, (j) => ({ repairs: j.repairs + 1 })); else if (!won && !twist) note(mission, (j) => ({ submits: j.submits + 1 }));
     setBusy(true);
     setRun(null);
     setEnded(false);
@@ -181,7 +181,7 @@ function Workbench({ language, mission, land, task, boss, xp, onward, idea, trac
       {phase === "world" && (
         <section className="tale tale-over" aria-label="Before you write">
           <p className="font-title text-2xl leading-none text-ember">{boss ? `${boss.name} drops its guard` : task.title}</p>
-          <p className="mt-1 max-w-[70ch] text-lg">{boss ? (clue ?? task.brief) : `${play.scene.device.line}`}</p>
+          <p className="mt-1 max-w-[70ch] text-lg">{boss ? (clue ?? task.brief) : twist ? "The rules have changed, so your last program won't do." : `${play.scene.device.line}`}</p>
           {!boss && story && <p className="mt-1 max-w-[70ch] font-bold">{story}</p>}
           <button id="open-editor" className="btn btn-go mt-3" onClick={() => send("open")}>{code !== starter ? "Back to my code" : boss ? "Strike at its code" : play.scene.device.open}</button>
         </section>
@@ -233,7 +233,7 @@ function Workbench({ language, mission, land, task, boss, xp, onward, idea, trac
           {!playing && (bad || run?.syntax) && (
             <details open id="verdict" className="pop bg-ember p-4 text-white"><summary className="cursor-pointer font-title text-[26px] leading-tight">{bad ? FAIL[bad.verdict as keyof typeof FAIL] : FAIL.error}</summary><p className="mt-1 break-words">{bad ? explain(bad) : run!.syntax}</p></details>
           )}
-          {won && <div id="verdict" className="mt-3 rounded-xl bg-[#c3d48a] p-4"><p className="font-title text-[26px]">{boss ? `${boss.name} is defeated` : "Every test cleared"}</p><p className="mt-1">The last test had {n(run!.tests.at(-1)!.size)} {task.tree || task.chain ? "nodes" : task.text ? (task.signs ? "signs" : "letters") : "elements"} and took {n(run!.tests.at(-1)!.steps)} of {n(run!.tests.at(-1)!.limit)} steps.{alone && onUnaided ? ` Solved without a hint: +${BONUS_XP.unaided} bonus XP.` : ""}</p>{boss && onward?.onClick && <button id="go-on" className="btn btn-go mt-3" onClick={onward.onClick}>{onward.label}</button>}</div>}
+          {won && <div id="verdict" className="mt-3 rounded-xl bg-[#c3d48a] p-4"><p className="font-title text-[26px]">{boss ? `${boss.name} is defeated` : "Every test cleared"}</p><p className="mt-1">The last test had {n(run!.tests.at(-1)!.size)} {task.tree || task.chain ? "nodes" : task.text ? (task.signs ? "signs" : "letters") : "elements"} and took {n(run!.tests.at(-1)!.steps)} of {n(run!.tests.at(-1)!.limit)} steps.{alone && onUnaided ? ` Solved without a hint: +${BONUS_XP.unaided} bonus XP.` : ""}</p>{twist && <p id="what-changed" className="mt-2"><strong>What had to change:</strong> {twist.why}</p>}{boss && onward?.onClick && <button id="go-on" className="btn btn-go mt-3" onClick={onward.onClick}>{onward.label}</button>}</div>}
           {won && model && (
             <details id="model" className="mt-3 bg-nile p-4 text-white">
               <summary className="cursor-pointer font-bold">Compare with a model answer in {LANGUAGE_NAMES[model.language]}</summary>

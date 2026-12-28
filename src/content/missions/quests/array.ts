@@ -40,6 +40,37 @@ export const ARRAY_QUESTS: Mission[] = [
       bug("This should say whether a pair adds up to target. Which line is wrong?", "left, right = 0, len(d) - 1\nwhile left < right:\n    s = d[left] + d[right]\n    if s == target: return 1\n    if s < target: right -= 1\n    else: left += 1\nreturn 0", 5, "When the sum is too small it has to grow, so left must move up. The two moves are swapped."),
       pick("world", "A shop lists its prices in no order. You want two that add up to a gift card, using two pointers. What comes first?", ["Sort the prices", "Start in the middle", "Remove the repeated prices"], "Without order, a sum that is too big doesn't tell you which end to move."),
     ],
+    twist: {
+      story: "The tank has been mended, and it no longer needs an exact number. Now it must only never be overdrawn, and the divers want to go as deep as they can.",
+      why: "A sum that fits no longer ends the search. You write it down and keep walking inwards, because a deeper pair may still fit.",
+      task: code({
+        fn: "deepestPair", params: ["depths", "target"], gives: "amount", title: "As deep as the air allows", brief: "depths is sorted from smallest to largest, and every depth is at least 1. Return the biggest sum of two different spots that is not more than target, or -1 if every pair is too deep.",
+        hints: ["Which sums may you forget about, and which one do you have to remember?", "Start with best = -1. When a sum fits, compare it with best.", "After a sum that fits, only moving left up can give a bigger one."],
+        tests: [["The practice lake", lake, 23, 24], ["An exact match", [1, 4, 6], 10, 10], ["Every pair is too deep", [5, 6], -1, 3], ["One spot", [7], -1, 9], ["The deepest spot never fits", [1, 2, 3, 30], 5, 29], ["Two equal spots", [1, 5, 5, 12], 10, 11], ["600 spots", { n: 600, start: 1, step: 2 }, 1200, 1201]],
+        js: `function deepestPair(depths, target) {
+  let left = 0, right = depths.length - 1, best = -1;
+  while (left < right) {
+    const sum = depths[left] + depths[right];
+    if (sum > target) right--;
+    else {
+      best = Math.max(best, sum);
+      left++;
+    }
+  }
+  return best;
+}`,
+        py: `def deepestPair(depths, target):
+    left, right, best = 0, len(depths) - 1, -1
+    while left < right:
+        total = depths[left] + depths[right]
+        if total > target:
+            right -= 1
+        else:
+            best = max(best, total)
+            left += 1
+    return best`,
+      }),
+    },
     task: code({
       fn: "canPair", params: ["depths", "target"], gives: "count", title: "Pair the divers", brief: "depths is sorted from smallest to largest. Return 1 if two different spots add up to target, or 0 if none do.",
       hints: ["Keep left at 0 and right at the last index, and loop while left < right.", "If the sum is too small, move left up. If it is too big, move right down."],
@@ -76,6 +107,39 @@ export const ARRAY_QUESTS: Mission[] = [
       pick("fill", "The window holds k carts and cart i enters. Which line belongs in the gap?", ["total += carts[i] - carts[i - k]", "total += carts[i] - carts[i - 1]", "total = carts[i] - carts[i - k]"], "Cart i comes in, and the cart k places behind it drops out.", "for i in range(k, len(carts)):\n    ________\n    best = max(best, total)"),
       pick("cost", "There are 100,000 carts and a window of 1,000. About how much work does sliding save?", ["Roughly 1,000 times less adding", "Half the adding", "None, both read every cart"], "Starting over adds 1,000 carts for each position. Sliding changes only two."),
     ],
+    twist: {
+      story: "The queen changes her order. She names an amount of gold that must arrive, and wants as few guarded carts as possible.",
+      why: "The window has no fixed size any more. It grows until it holds enough, then shrinks from behind while it still does.",
+      task: code({
+        fn: "fewestCarts", params: ["carts", "target"], gives: "count", title: "Guard as few as you can", brief: "Every cart holds at least 1 bar. Return the smallest number of neighbouring carts that hold at least target bars together, or 0 if the whole caravan holds too little.",
+        hints: ["The size of the group isn't given now. Keep the index where the group starts.", "Add cart i to the total. While the total is still enough, note the size and let the first cart go.", "The group from start to i has i - start + 1 carts."],
+        tests: [["The practice road", carts, 2, 13], ["One cart is enough", [1, 9, 1], 1, 9], ["It takes them all", [2, 3, 4], 3, 9], ["Too little gold", [1, 1], 0, 5], ["Best at the end", [1, 1, 1, 5, 6], 2, 11], ["More than needed", [3, 3, 3, 3], 3, 7], ["500 carts", { n: 500, start: 1, step: 1 }, 3, 1497]],
+        js: `function fewestCarts(carts, target) {
+  let start = 0, total = 0, best = 0;
+  for (let i = 0; i < carts.length; i++) {
+    total += carts[i];
+    while (total >= target) {
+      const size = i - start + 1;
+      if (best === 0 || size < best) best = size;
+      total -= carts[start];
+      start++;
+    }
+  }
+  return best;
+}`,
+        py: `def fewestCarts(carts, target):
+    start = total = best = 0
+    for i in range(len(carts)):
+        total += carts[i]
+        while total >= target:
+            size = i - start + 1
+            if best == 0 or size < best:
+                best = size
+            total -= carts[start]
+            start += 1
+    return best`,
+      }),
+    },
     task: code({
       fn: "richestWindow", params: ["carts", "target"], gives: "amount", title: "Guard the richest carts", brief: "target is how many neighbouring carts you can guard. Return the biggest total of any target carts in a row. There are always at least target carts.",
       hints: ["Add up the first target carts before the main loop.", "At cart i, add carts[i] and subtract carts[i - target]."],
@@ -116,6 +180,35 @@ export const ARRAY_QUESTS: Mission[] = [
       bug("This counts stretches that add up to target. Which line is wrong?", "seen = {}\ntotal = count = 0\nfor toll in tolls:\n    total += toll\n    count += seen.get(total - target, 0)\n    seen[total] = seen.get(total, 0) + 1\nreturn count", 1, "The total before the first gate is 0. Without seen = {0: 1}, every stretch that starts at gate 0 is missed."),
       pick("faster", "A report asks for 10,000 sums over the same 10,000 gates. What is the best plan?", ["Build the totals once, then subtract for each question", "Add the gates for each question", "Sort the gates first"], "One pass builds the totals. After that every question is a single subtraction. Sorting would destroy the stretches."),
     ],
+    twist: {
+      story: "The tax collector has counted enough. Now a merchant has a purse with an exact sum, and wants to spend all of it on the longest stretch it can buy.",
+      why: "How often a total was seen no longer matters. You need the place where it was seen first, because the earliest start gives the longest stretch.",
+      task: code({
+        fn: "longestStretch", params: ["tolls", "target"], gives: "count", title: "The longest ride", brief: "Return how many gates the longest run of neighbouring gates has whose tolls add up to exactly target, or 0 if there is none. Tolls can be negative or zero.",
+        hints: ["What do you need to know about an earlier total now, instead of how often it was seen?", "Save the position after which each total was seen first, and never overwrite it.", "Before the first gate the total is 0. If its position is -1, a stretch that ends at gate i has i - position gates."],
+        tests: [["The practice road", tolls, 3, 7], ["The whole road", [1, 2, 3], 3, 6], ["Gates that pay back", [1, -1, 1, -1], 4, 0], ["Free gates first", [0, 0, 7], 3, 7], ["No such stretch", [5, 5], 0, 3], ["The later one is longer", [7, 9, 3, 2, 2], 3, 7], ["400 equal gates", { n: 400, start: 1, step: 0 }, 250, 250]],
+        js: `function longestStretch(tolls, target) {
+  const first = new Map([[0, -1]]);
+  let total = 0, best = 0;
+  for (let i = 0; i < tolls.length; i++) {
+    total += tolls[i];
+    if (first.has(total - target)) best = Math.max(best, i - first.get(total - target));
+    if (!first.has(total)) first.set(total, i);
+  }
+  return best;
+}`,
+        py: `def longestStretch(tolls, target):
+    first = {0: -1}
+    total = best = 0
+    for i in range(len(tolls)):
+        total += tolls[i]
+        if total - target in first:
+            best = max(best, i - first[total - target])
+        if total not in first:
+            first[total] = i
+    return best`,
+      }),
+    },
     task: code({
       fn: "countStretches", params: ["tolls", "target"], gives: "count", title: "Count the stretches", brief: "Return how many runs of neighbouring gates add up to exactly target. Tolls can be negative or zero.",
       hints: ["Keep a running total, and a map of how often each earlier total was seen.", "Start the map with the total 0 seen once.", "At each gate, add how often total - target was seen, then record the total."],
