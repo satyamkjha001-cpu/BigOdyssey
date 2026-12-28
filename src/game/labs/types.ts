@@ -3,7 +3,7 @@ import type { Frame, Panel } from "@/game/lessons/frames";
 
 /** What a player may type into one box. Every kind ends up as the numbers that the coding task takes. */
 export type Field = { label: string; help: string } & (
-  | { kind: "numbers"; min: number; max: number; low: number; high: number; sorted?: boolean; unique?: boolean }
+  | { kind: "numbers"; min: number; max: number; low: number; high: number; sorted?: boolean; unique?: boolean; /** How some of the numbers are typed and shown. */ signs?: Record<number, string>; /** Only signs, one after the other without commas. */ tight?: boolean }
   | { kind: "number"; low: number; high: number }
   /** Letters a to z, kept as 1 to 26. */
   | { kind: "letters"; min: number; max: number }

@@ -31,6 +31,8 @@ const CHAINS: Record<string, string> = {
 };
 /** Java and C++ answers to the string tasks, each with a helper and some of the language's own string functions. */
 const TEXTS: Record<string, [java: string, cpp: string]> = {
+  gatesMatch: [`static int gatesMatch(String plan) { Deque<Character> open = new ArrayDeque<>(); for (char sign : plan.toCharArray()) { int at = ")]}".indexOf(sign); if (at < 0) open.push(sign); else if (open.isEmpty() || open.pop() != "([{".charAt(at)) return 0; } return open.isEmpty() ? 1 : 0; }`,
+    `int gatesMatch(string plan) { map<char, char> partner = {{')', '('}, {']', '['}, {'}', '{'}}; stack<char> open; for (char sign : plan) { if (!partner.count(sign)) open.push(sign); else { if (open.empty() || open.top() != partner[sign]) return 0; open.pop(); } } return open.empty(); }`],
   isMirror: [`static int isMirror(String word) { for (int i = 0, j = word.length() - 1; i < j; i++, j--) if (word.charAt(i) != word.charAt(j)) return 0; return 1; }`,
     `int isMirror(string word) { for (int i = 0, j = (int)word.size() - 1; i < j; i++, j--) if (word[i] != word[j]) return 0; return 1; }`],
   lettersToChange: [`static int lettersToChange(String letters) { int[] counts = new int[26]; int i = 0, half = letters.length() / 2; for (char c : letters.toCharArray()) counts[c - 'a'] += i++ < half ? 1 : -1; int sum = 0; for (int c : counts) sum += Math.max(0, c); return sum; }`,
@@ -67,6 +69,13 @@ int countFits(TrieNode* root, string pattern) { return fits(root, pattern, 0); }
   lettersNeeded: [`static int lettersNeeded(Row words, String name) { ${PLANT_J} TrieNode n = root; for (int k = 0; k < name.length(); k++) { n = n.next.get(name.charAt(k)); if (n.count == 1) return k + 1; } return -1; }`,
     `int lettersNeeded(Row& words, string name) { ${PLANT_C} TrieNode* n = root; for (int k = 0; k < name.size(); k++) { n = n->next[name[k]]; if (n->count == 1) return k + 1; } return -1; }`],
 };
+/** Java and C++ answers to the tasks that read lists of signs and numbers as strings. */
+const NOTES: Record<string, [java: string, cpp: string]> = {
+  topShield: [`static int topShield(Row log) { Deque<Integer> tower = new ArrayDeque<>(); for (int i = 0; i < log.length(); i++) { String line = log.get(i); if (!line.equals("take")) tower.push(Integer.parseInt(line)); else tower.poll(); } return tower.isEmpty() ? -1 : tower.peek(); }`,
+    `int topShield(Row& log) { stack<int> tower; for (int i = 0; i < log.size(); i++) { string line = log[i]; if (line != "take") tower.push(stoi(line)); else if (!tower.empty()) tower.pop(); } return tower.empty() ? -1 : tower.top(); }`],
+  readNote: [`static int readNote(Row note) { Deque<Integer> waiting = new ArrayDeque<>(); for (int i = 0; i < note.length(); i++) { String part = note.get(i); switch (part) { case "+" -> waiting.push(waiting.pop() + waiting.pop()); case "*" -> waiting.push(waiting.pop() * waiting.pop()); default -> waiting.push(Integer.parseInt(part)); } } return waiting.pop(); }`,
+    `int readNote(Row& note) { vector<int> waiting; for (int i = 0; i < note.size(); i++) { string part = note[i]; if (part != "+" && part != "*") { waiting.push_back(stoi(part)); continue; } int b = waiting.back(); waiting.pop_back(); waiting.back() = part == "+" ? waiting.back() + b : waiting.back() * b; } return waiting[0]; }`],
+};
 /** Java and C++ answers to the graph tasks. */
 const GRAPHS: Record<string, [java: string, cpp: string]> = {
   countNeighbours: [`static int countNeighbours(Row roads, int town) { Set<Integer> near = new HashSet<>(); for (int i = 0; i < roads.length(); i++) { int[] road = roads.get(i); if (road[0] == town) near.add(road[1]); if (road[1] == town) near.add(road[0]); } return near.size(); }`,
@@ -100,7 +109,7 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
     expect(r.tests.map((x) => [x.name, x.verdict])).toEqual(t.tests.map((x) => [x.name, "pass"]));
   });
   // Java and C++ get the same starting code from one template, so one task of each shape covers them all.
-  const shapes = [...new Map(own.map((t) => [`${t.params.length} ${t.gives} ${!!t.tree} ${!!t.chain} ${!!t.text} ${t.trie} ${t.graph} ${!!t.priced} ${!!t.words} ${typeof t.tests[0].expected}`, t])).values()];
+  const shapes = [...new Map(own.map((t) => [`${t.params.length} ${t.gives} ${!!t.tree} ${!!t.chain} ${!!t.text} ${t.trie} ${t.graph} ${!!t.priced} ${!!t.words} ${!!t.signs} ${typeof t.tests[0].expected}`, t])).values()];
   it.each((["java", "cpp"] as const).flatMap((l) => shapes.map((t) => [l, t.fn, t] as const)))("%s can be written for %s", async (lang, _, t) => {
     const r = await runNative(lang, t, starterFor(t, lang).replace(/\n\s*\n\}/, `\n    return ${givesNode(t) ? (lang === "java" ? "null" : "nullptr") : typeof t.tests[0].expected === "string" ? '""' : 0};\n}`));
     expect(r.syntax).toBeUndefined();
@@ -128,7 +137,7 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
     expect(r.tests.map((x) => [x.name, x.verdict, x.message])).toEqual(t.tests.map((x) => [x.name, "pass", undefined]));
     expect(r.tests.every((x) => !x.size || x.path.length > 0)).toBe(true);
   });
-  const grove = own.filter((t) => t.words && !t.tree);
+  const grove = own.filter((t) => t.words && !t.signs && !t.tree);
   it("has Java and C++ answers to every task with a list of words", () => { expect(grove.map((t) => t.fn).filter((f) => !TRIES[f])).toEqual([]); });
   it.each((["java", "cpp"] as const).flatMap((l) => grove.map((t) => [l, t.fn, t] as const)))("%s reads real words in %s", async (lang, fn, t) => {
     const r = await runNative(lang, t, TRIES[fn][lang === "java" ? 0 : 1]);
@@ -158,6 +167,13 @@ describe.skipIf(process.platform !== "darwin").concurrent("quests as real progra
       ["cpp", "int countFits(TrieNode* root, string pattern) { return root->next['z']->ends; }", "error"],
       ["cpp", "int countFits(TrieNode* root, string pattern) { for (;;) { root->next['c']->ends; root->ends; } }", "slow"],
     ] as const) { const r = await runNative(l, wild(), code); expect([code, r.syntax, r.tests.at(-1)?.verdict]).toEqual([code, undefined, verdict]); }
+  });
+  const notes = own.filter((t) => t.words && t.signs);
+  it("has Java and C++ answers to every task with signs in a list", () => { expect(notes.map((t) => t.fn).sort()).toEqual(Object.keys(NOTES).sort()); });
+  it.each((["java", "cpp"] as const).flatMap((l) => notes.map((t) => [l, t.fn, t] as const)))("%s reads real strings in %s", async (lang, fn, t) => {
+    const [r, py] = await Promise.all([runNative(lang, t, NOTES[fn][lang === "java" ? 0 : 1]), runNative("python", t, t.python!)]);
+    expect(r.syntax).toBeUndefined();
+    expect(r.tests.map((x) => [x.name, x.verdict, x.steps])).toEqual(t.tests.map((x, i) => [x.name, "pass", py.tests[i].steps]));
   });
   const maps = own.filter((t) => t.graph);
   it("has Java and C++ answers to every graph task", () => { expect(maps.map((t) => t.fn).filter((f) => !GRAPHS[f])).toEqual([]); });

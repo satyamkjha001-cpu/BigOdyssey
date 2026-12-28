@@ -17,6 +17,8 @@ export type Task = {
   chain?: boolean;
   /** The code gets a real string. Tests write its letters as numbers, with a = 1. */
   text?: boolean;
+  /** With `text` or `words`: how the code sees some of the numbers, such as "(" for 1. In a list, all others are written as digits: "12". */
+  signs?: Record<number, string>;
   /** The second input is a string too: the first `target` letters of the text. */
   phrase?: boolean;
   /**

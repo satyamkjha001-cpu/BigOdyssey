@@ -112,7 +112,7 @@ export default function Show({ task, tests, theme, boss, xp, onward, onEnd, onCl
       )}
       <p className="sr-only" aria-live="polite">{over ? "" : done ? (good ? cheerFor(task, test, r) : TITLES[r.verdict as keyof typeof TITLES]) : ""}</p>
       {over && (won
-        ? <Victory hero={hero} boss={boss} xp={xp} onward={onward} onClose={onClose} summary={`All ${tests.length} tests passed. The last had ${n(r.size)} ${task.graph ? (task.graph === "near" ? "lists" : "roads") : onNodes(task) ? "nodes" : task.text ? "letters" : "elements"} and took ${n(r.steps)} of ${n(r.limit)} steps.`} />
+        ? <Victory hero={hero} boss={boss} xp={xp} onward={onward} onClose={onClose} summary={`All ${tests.length} tests passed. The last had ${n(r.size)} ${task.graph ? (task.graph === "near" ? "lists" : "roads") : onNodes(task) ? "nodes" : task.text ? (task.signs ? "signs" : "letters") : "elements"} and took ${n(r.steps)} of ${n(r.limit)} steps.`} />
         : <Defeat hero={hero} buried={lost} title={TITLES[r.verdict as keyof typeof TITLES] ?? "Not finished"} reason={explain(r)} onClose={onClose} />)}
     </dialog>
   );
@@ -215,7 +215,7 @@ function Row({ task, test, r: result, t, theme, hidden, alone }: { task: Task; t
           const known = read.includes(k);
           return (
             <li key={k} className={`show-box ${k === prize ? "show-prize" : now === k && t < 1 ? "show-now" : ""}`} style={{ backgroundImage: `url(/art/show/block-${theme}.webp)` }}>
-              <span className={`${task.words ? "show-word" : ""} ${known ? "text-[#ffe27a]" : "text-white/45"}`}>{known ? (task.text ? textOf(test.list)[k] : task.graph ? roadsOf(task, test.list)[k].join("-") : realValue(task, valueAt(test.list, k))) : "?"}</span>
+              <span className={`${task.words && !task.signs ? "show-word" : ""} ${known ? "text-[#ffe27a]" : "text-white/45"}`}>{known ? (task.text ? textOf(test.list, task.signs)[k] : task.graph ? roadsOf(task, test.list)[k].join("-") : realValue(task, valueAt(test.list, k))) : "?"}</span>
               <b>{k}</b>
             </li>
           );
@@ -229,7 +229,7 @@ function Row({ task, test, r: result, t, theme, hidden, alone }: { task: Task; t
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {prize !== null && <img src="/art/show/chest.webp" alt="" className="show-chest pixels" style={{ left: `${middle(prize)}%` }} />}
       <div className="show-hero" style={{ left: `${x}%`, transform: `translate(-50%, ${-lift * 62}%)` }}>
-        {now !== null && !air && t < 1 && <p className="show-bubble">{task.tree ? "node" : `${task.graph === "near" ? "list" : task.chain || task.trie === "root" ? "node" : "index"} ${n(now)}`}{value !== null && !task.chain && task.trie !== "root" && task.graph !== "near" && <> {task.tree ? "" : "holds "}<strong>{task.words ? realValue(task, value) : task.text ? textOf([value]) : task.graph ? roadsOf(task, test.list)[now].join("-") : n(value)}</strong></>}</p>}
+        {now !== null && !air && t < 1 && <p className="show-bubble">{task.tree ? "node" : `${task.graph === "near" ? "list" : task.chain || task.trie === "root" ? "node" : "index"} ${n(now)}`}{value !== null && !task.chain && task.trie !== "root" && task.graph !== "near" && <> {task.tree ? "" : "holds "}<strong>{task.words ? realValue(task, value) : task.text ? textOf([value], task.signs) : task.graph ? roadsOf(task, test.list)[now].join("-") : n(value)}</strong></>}</p>}
         {prize === null && !alone && <HeroArt id={hero} pose={pose} />}
       </div>
       {prize !== null && <div className="show-hero" style={{ left: `${middle(prize) > 50 ? middle(prize) - (boxes ? 100 / r.size : 12) : middle(prize) + (boxes ? 100 / r.size : 12)}%`, transform: "translate(-50%, 0)" }}><HeroArt id={hero} pose={FRAMES.jump} className="cheer-hero" /></div>}

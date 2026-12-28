@@ -70,6 +70,14 @@ describe("judge", () => {
     expect(first("function sharedLetters(words) { return words[0] === 'tree' && [...words].every((w) => w.startsWith('tr')) ? 2 : 0; }", task("sharedLetters")).verdict).toBe("pass");
     expect(judge("class TrieNode { kids = new Map(); }\nfunction countBranches(words) { const root = new TrieNode(); let c = 0; for (const w of words) { let n = root; for (const l of w) { if (!n.kids.has(l)) { n.kids.set(l, new TrieNode()); c++; } n = n.kids.get(l); } } return c; }", task("countBranches")).every((r) => r.verdict === "pass")).toBe(true);
   });
+  it("spells brackets, signs and commands as real strings", () => {
+    const first = (fn: string, body: string) => judge(`function ${fn}(x) { ${body} }`, task(fn))[0];
+    expect(first("gatesMatch", "return x === '([])' ? 1 : 0;").verdict).toBe("pass");
+    expect(first("readNote", "return [...x].join(' ') === '2 3 4 + *' && typeof x[0] === 'string' ? 14 : 0;").verdict).toBe("pass");
+    expect(first("topShield", "return [...x].join(' ') === '4 7 2 take 9' ? 9 : 0;")).toMatchObject({ verdict: "pass", steps: 5 });
+    expect(judge(task("gatesMatch").answer, task("gatesMatch"))[0]).toMatchObject({ steps: 4, path: [0, 1, 2, 3] });
+    expect(first("topShield", "return '9';").verdict).toBe("wrong");
+  });
   it("hands over real lists of neighbours, and counts each one that is opened", () => {
     const t = task("fewestRoads"), first = (code: string, x = t) => judge(code, x)[0];
     expect(judge(t.answer, t)[0]).toMatchObject({ steps: 5, path: [0, 1, 2, 3, 4], size: 6 });

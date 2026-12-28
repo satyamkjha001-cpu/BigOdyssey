@@ -128,6 +128,13 @@ it("draws a different boss for every level", () => {
   expect(new Set(pictures).size).toBe(LABS.length);
 });
 
+it("reads brackets, signs and commands as a player types them", () => {
+  const read = (slug: string, text: string) => readField(findLab(slug)!.fields[0], text);
+  expect([read("matching-gates", "[ ( ) ]"), read("matching-gates", "[]"), read("war-room-sums", "12, 3 *"), read("plate-tower", "4, Take")]).toEqual([{ value: [2, 1, -1, -2] }, { value: [2, -2] }, { value: [12, 3, -2] }, { value: [4, 0] }]);
+  for (const [slug, text] of [["matching-gates", "(x)"], ["matching-gates", ""], ["matching-gates", "1, -1"], ["war-room-sums", "2, 3, -1"], ["war-room-sums", "2, 3, /"], ["plate-tower", "4, 0"]]) expect(read(slug, text), text).toHaveProperty("error");
+  expect(read("plate-tower", "4, 0")).toEqual({ error: "Write take instead of 0." });
+});
+
 it("explains bad input", () => {
   const find = findLab("scroll-of-halves")!, [list] = find.fields;
   for (const bad of ["", "3, 2", "1, two", "1.5, 2", "5, 99999999"]) expect(readField(list, bad)).toHaveProperty("error");

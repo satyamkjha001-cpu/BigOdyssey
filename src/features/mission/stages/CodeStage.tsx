@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { explain } from "@/game/judge/explain";
 import { draftKey, LANGUAGE_NAMES, nodeClass, readingOf, starterFor, type Language } from "@/game/judge/languages";
-import { amountOf, answerText, givesNode, givesWords, isTold, lowOf, nearIn, onNodes, placesOf, realValue, ringSpots, roadsOf, secondOf, shown as inCode, textOf, wordsIn } from "@/game/judge/nodes";
+import { amountOf, answerText, givesNode, givesWords, isTold, nearIn, onNodes, placesOf, realValue, ringSpots, roadsOf, secondOf, shown as inCode, textOf, wordsIn } from "@/game/judge/nodes";
 import { net, tree } from "@/game/lessons/frames";
 import { map, trie } from "@/content/labs/make";
 import Board from "@/features/mission/parts/Board";
@@ -25,7 +25,7 @@ import { note } from "@/game/progress/journal";
 const n = (x: number) => x.toLocaleString("en-US");
 const FAIL = { wrong: "Trap triggered: wrong answer", slow: "Game over: buried by sand", endless: "Game over: the loop never ended", error: "The map can't be read" };
 
-const shownList = ({ list }: Test, words = false) => { const size = sizeOf(list), some = Array.from({ length: Math.min(size, 12) }, (_, i) => (words ? inCode(lowOf(valueAt(list, i))) : valueAt(list, i))); return `[${some.join(", ")}${size > 12 ? ", ..." : ""}]`; };
+const shownList = (task: Task, { list }: Test) => { const size = sizeOf(list), some = Array.from({ length: Math.min(size, 12) }, (_, i) => (task.words ? inCode(realValue(task, valueAt(list, i))) : valueAt(list, i))); return `[${some.join(", ")}${size > 12 ? ", ..." : ""}]`; };
 
 /** The first input as a picture: a tree, a trie, or a chain of nodes with arrows. */
 function pictureOf(task: Task, { list }: Test) {
@@ -72,17 +72,17 @@ function Facts({ task, language }: { task: Task; language: Language }) {
     <details id="facts" open className="mb-3 max-w-[62ch] bg-sand px-3 py-2">
       <summary className="cursor-pointer font-bold">Input, output and examples</summary>
       <p className="mt-1"><strong>Input:</strong> {second ? `${first} and ${second}, two strings` : `${first}, a string`}. <strong>Output:</strong> one whole number.</p>
-      <p className="mt-1"><strong>Limits:</strong> {n(Math.min(...sizes))} to {n(big)} letters. With {n(big)}, you may read at most {n(task.limit(big))} letters, counting repeats.</p>
-      {task.tests.slice(0, 2).map((t) => <p key={t.name} className="mt-1 break-words font-mono text-[14px]">{task.fn}({inCode(textOf(t.list))}{t.target === undefined ? "" : `, ${inCode(secondOf(task, t.list, t.target))}`}) → {t.expected}</p>)}
+      <p className="mt-1"><strong>Limits:</strong> {n(Math.min(...sizes))} to {n(big)} {task.signs ? "signs" : "letters"}. With {n(big)}, you may read at most {n(task.limit(big))} {task.signs ? "signs" : "letters"}, counting repeats.</p>
+      {task.tests.slice(0, 2).map((t) => <p key={t.name} className="mt-1 break-words font-mono text-[14px]">{task.fn}({inCode(textOf(t.list, task.signs))}{t.target === undefined ? "" : `, ${inCode(secondOf(task, t.list, t.target))}`}) → {t.expected}</p>)}
     </details>
   );
   return (
     <details id="facts" open className="mb-3 max-w-[62ch] bg-sand px-3 py-2">
       <summary className="cursor-pointer font-bold">Input, output and examples</summary>
       <p className="mt-1"><strong>Input:</strong> {first}, a list of {task.words ? "strings" : "whole numbers"}{second ? `, and ${second}, ${task.words ? "a string" : "a whole number"}` : ""}. <strong>Output:</strong> one whole number.</p>
-      <p className="mt-1"><strong>Limits:</strong> {n(Math.min(...sizes))} to {n(big)} {task.words ? "words" : "numbers"} in the list. With {n(big)}, you may read at most {n(task.limit(big))} of them.</p>
+      <p className="mt-1"><strong>Limits:</strong> {n(Math.min(...sizes))} to {n(big)} {task.words ? (task.signs ? "strings" : "words") : "numbers"} in the list. With {n(big)}, you may read at most {n(task.limit(big))} of them.</p>
       {task.trie && <><p className="mt-1"><strong>To build with:</strong> this class is there already.</p><pre id="node-class" className="mt-1 mb-2 overflow-x-auto bg-[#111a2b] px-3 py-2 font-mono text-[14px] leading-6 text-white">{nodeClass(task, language)}</pre></>}
-      {task.tests.slice(0, 2).map((t) => <p key={t.name} className="mt-1 overflow-x-auto whitespace-nowrap font-mono text-[14px]">{task.fn}({shownList(t, task.words)}{t.target === undefined ? "" : `, ${inCode(realValue(task, t.target))}`}) → {t.expected}</p>)}
+      {task.tests.slice(0, 2).map((t) => <p key={t.name} className="mt-1 overflow-x-auto whitespace-nowrap font-mono text-[14px]">{task.fn}({shownList(task, t)}{t.target === undefined ? "" : `, ${inCode(realValue(task, t.target))}`}) → {t.expected}</p>)}
     </details>
   );
 }
@@ -169,7 +169,7 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
             {hints < task.hints.length && <button id="hint" className="btn" onClick={hint}>{hints ? "Another hint" : "Give me a hint"}</button>}
           </div>
           {hints > 0 && <ol className="mt-3 list-decimal space-y-1 pl-6">{task.hints.slice(0, hints).map((h) => <li key={h}>{h}</li>)}</ol>}
-          <p className="mt-3 text-[15px]">{task.graph ? (task.graph === "near" ? "Every list you open costs one step." : "Every road you read costs one step.") : onNodes(task) ? "Every move to another node costs one step." : `Every ${task.text ? "letter" : task.words ? "word" : "element"} you read costs one step.`}{boss ? " Boss battles have no hints." : onUnaided ? ` Solving it without hints earns ${BONUS_XP.unaided} bonus XP.` : ""}</p>
+          <p className="mt-3 text-[15px]">{task.graph ? (task.graph === "near" ? "Every list you open costs one step." : "Every road you read costs one step.") : onNodes(task) ? "Every move to another node costs one step." : `Every ${task.text ? (task.signs ? "sign" : "letter") : task.words ? (task.signs ? "string" : "word") : "element"} you read costs one step.`}{boss ? " Boss battles have no hints." : onUnaided ? ` Solving it without hints earns ${BONUS_XP.unaided} bonus XP.` : ""}</p>
         </section>
         <section aria-live="polite">
           {boss && (
@@ -201,7 +201,7 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
           {!playing && (bad || run?.syntax) && (
             <div id="verdict" className="mt-3 rounded-xl bg-ember p-4 text-white"><p className="font-title text-[26px]">{bad ? FAIL[bad.verdict as keyof typeof FAIL] : FAIL.error}</p><p className="mt-1 break-words">{bad ? explain(bad) : run!.syntax}</p></div>
           )}
-          {won && <div id="verdict" className="mt-3 rounded-xl bg-[#c3d48a] p-4"><p className="font-title text-[26px]">{boss ? `${boss.name} is defeated` : "Every test cleared"}</p><p className="mt-1">The last test had {n(run!.tests.at(-1)!.size)} {task.tree || task.chain ? "nodes" : task.text ? "letters" : "elements"} and took {n(run!.tests.at(-1)!.steps)} of {n(run!.tests.at(-1)!.limit)} steps.{alone && onUnaided ? ` Solved without a hint: +${BONUS_XP.unaided} bonus XP.` : ""}</p>{boss && onward?.onClick && <button id="go-on" className="btn btn-go mt-3" onClick={onward.onClick}>{onward.label}</button>}</div>}
+          {won && <div id="verdict" className="mt-3 rounded-xl bg-[#c3d48a] p-4"><p className="font-title text-[26px]">{boss ? `${boss.name} is defeated` : "Every test cleared"}</p><p className="mt-1">The last test had {n(run!.tests.at(-1)!.size)} {task.tree || task.chain ? "nodes" : task.text ? (task.signs ? "signs" : "letters") : "elements"} and took {n(run!.tests.at(-1)!.steps)} of {n(run!.tests.at(-1)!.limit)} steps.{alone && onUnaided ? ` Solved without a hint: +${BONUS_XP.unaided} bonus XP.` : ""}</p>{boss && onward?.onClick && <button id="go-on" className="btn btn-go mt-3" onClick={onward.onClick}>{onward.label}</button>}</div>}
           {won && model && (
             <details id="model" className="mt-3 bg-nile p-4 text-white">
               <summary className="cursor-pointer font-bold">Compare with a model answer in {LANGUAGE_NAMES[model.language]}</summary>

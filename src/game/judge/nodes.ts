@@ -22,17 +22,19 @@ export const wordList = (text: string) => text.split(" ").filter(Boolean).map(co
 /** "ada bo - cy" becomes a tree floor by floor. A dash is an empty place. */
 export const wordTree = (text: string) => text.split(" ").filter(Boolean).map((w) => (w === "-" ? EMPTY : codeOf(w)));
 
+/** A number in the spelling of a task: a sign, or its digits. */
+export const spelled = (v: number, signs: Record<number, string>) => signs[v] ?? String(v);
 /** A value as the player's code sees it. */
-export const realValue = (task: Task, v: number): number | string => (!task.words ? v : task.tree ? wordOf(v) : lowOf(v));
+export const realValue = (task: Task, v: number): number | string => (!task.words ? v : task.signs ? spelled(v, task.signs) : task.tree ? wordOf(v) : lowOf(v));
 /** The letters of a test as the string that the code gets. */
-export const textOf = (list: ListInput) => Array.from({ length: sizeOf(list) }, (_, i) => String.fromCharCode(96 + valueAt(list, i))).join("");
+export const textOf = (list: ListInput, signs?: Task["signs"]) => Array.from({ length: sizeOf(list) }, (_, i) => (signs ? spelled(valueAt(list, i), signs) : String.fromCharCode(96 + valueAt(list, i)))).join("");
 /** The second input as the player's code sees it. */
 export const secondOf = (task: Task, list: ListInput, target: number): number | string => (task.phrase ? textOf(list).slice(0, target) : realValue(task, target));
 /** All places of a tree, floor by floor, with null where nobody is. */
 export const placesOf = (task: Task, list: ListInput) => Array.from({ length: sizeOf(list) }, (_, i) => { const v = valueAt(list, i); return v === EMPTY ? null : realValue(task, v); });
 /** Every node of a trie as the beginning it stands for, in the order in which the words grow them. The root is "". Every runner numbers its nodes like this. */
 export const trieOf = (words: string[]) => [...new Set(["", ...words.flatMap((w) => [...w].map((_, k) => w.slice(0, k + 1)))])];
-export const wordsIn = (list: ListInput) => Array.from({ length: sizeOf(list) }, (_, i) => lowOf(valueAt(list, i)));
+export const wordsIn = (list: ListInput, signs?: Task["signs"]) => Array.from({ length: sizeOf(list) }, (_, i) => (signs ? spelled(valueAt(list, i), signs) : lowOf(valueAt(list, i))));
 /** The roads of a test as pairs, or as three numbers when they have a price. */
 export function roadsOf(task: Task, list: ListInput): number[][] {
   const flat = Array.from({ length: sizeOf(list) }, (_, i) => valueAt(list, i)), step = task.priced ? 3 : 2;
@@ -100,9 +102,9 @@ export function plant(words: string[]): TrieNode {
 export function argumentsOf(task: Task, list: ListInput, target?: number): unknown[] {
   const rest = isTold(task, target) ? [secondOf(task, list, target)] : [];
   if (task.graph) return [task.graph === "near" ? nearIn(task, list, target) : roadsOf(task, list), ...rest];
-  if (task.text) return [textOf(list), ...rest];
+  if (task.text) return [textOf(list, task.signs), ...rest];
   if (task.trie === "root") return [plant(wordsIn(list)), ...rest];
-  if (task.words && !task.tree) return [wordsIn(list), ...rest];
+  if (task.words && !task.tree) return [wordsIn(list, task.signs), ...rest];
   if (task.chain) {
     const nodes = (list as number[]).map((_, value): PlainStone => ({ value, next: null }));
     nodes.forEach((x, i) => { x.next = nodes[(list as number[])[i]] ?? null; });

@@ -2,8 +2,8 @@
 import { grid, net, type Panel, type Tone } from "@/game/lessons/frames";
 import type { Field, Gap, Guard, Hunt, Lab } from "@/game/labs/types";
 
-type NumbersOptions = Partial<{ min: number; max: number; low: number; high: number; sorted: boolean; unique: boolean; help: string }>;
-export const numbers = (label: string, { min = 1, max = 12, low = 0, high = 99, sorted, unique, help }: NumbersOptions = {}): Field => ({ kind: "numbers", label, min, max, low, high, sorted, unique, help: help ?? `${min} to ${max} numbers from ${low} to ${high}${sorted ? ", rising" : ""}${unique ? ", none twice" : ""}.` });
+type NumbersOptions = Partial<{ min: number; max: number; low: number; high: number; sorted: boolean; unique: boolean; signs: Record<number, string>; tight: boolean; help: string }>;
+export const numbers = (label: string, { min = 1, max = 12, low = 0, high = 99, sorted, unique, signs, tight, help }: NumbersOptions = {}): Field => ({ kind: "numbers", label, min, max, low, high, sorted, unique, signs, tight, help: help ?? `${min} to ${max} numbers from ${low} to ${high}${sorted ? ", rising" : ""}${unique ? ", none twice" : ""}.` });
 export const number = (label: string, low: number, high: number, help = `A number from ${low} to ${high}.`): Field => ({ kind: "number", label, low, high, help });
 export const letters = (label: string, min = 1, max = 14, help = `${min} to ${max} letters.`): Field => ({ kind: "letters", label, min, max, help });
 export const treeField = (label: string, high = 99, help = "Floor by floor, up to 15 places. A dash is an empty place."): Field => ({ kind: "tree", label, max: 15, low: 0, high, help });

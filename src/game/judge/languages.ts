@@ -76,8 +76,10 @@ const GRAPH: Record<"near" | "roads" | "priced", Record<Language, (all: string) 
 };
 const TEXT: Record<Language, string> = { python: "str", java: "String", cpp: "string", javascript: "string" };
 const WHOLE: Record<Language, string> = { python: "int", java: "int", cpp: "int", javascript: "number" };
+/** How to get the number out of a string such as "12". */
+const DIGITS: Record<Language, string> = { python: 'int("12") gives the number 12.', java: 'Integer.parseInt("12") gives the number 12. Compare strings with equals.', cpp: 'stoi("12") gives the number 12.', javascript: 'Number("12") gives the number 12.' };
 /** What stands beside the editor about the first input. */
-export const readingOf = (task: Task, l: Language) => (task.graph ? GRAPH[task.priced ? "priced" : task.graph][l](task.params[0]) : task.trie === "root" ? TRIE.root[l].read(task.params[0]) : task.trie ? `${READING[l](task.params[0])} ${TRIE.build[l].read("")}` : task.text ? LETTERS[l](task.params[0]) : task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : READING[l](task.params[0]));
+export const readingOf = (task: Task, l: Language) => (task.graph ? GRAPH[task.priced ? "priced" : task.graph][l](task.params[0]) : task.trie === "root" ? TRIE.root[l].read(task.params[0]) : task.trie ? `${READING[l](task.params[0])} ${TRIE.build[l].read("")}` : task.text ? LETTERS[l](task.params[0]) : task.chain ? STONE[l].read(task.params[0]) : task.tree ? NODE[l].read(task.params[0]) : `${READING[l](task.params[0])}${task.words && task.signs ? ` ${DIGITS[l]}` : ""}`);
 export const nodeClass = (task: Task, l: Language) => (task.trie ? TRIE[task.trie][l].made : task.chain ? STONE[l].made : NODE[l].made((task.words ? TEXT : WHOLE)[l]));
 
 /** Starters that hold more than an empty function. */

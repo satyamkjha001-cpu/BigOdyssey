@@ -79,7 +79,7 @@ function watchedNear(near, look) {
  * The student's first line stays on line 1, so error line numbers match the editor.
  */
 export function workerSource(code: string, task: Task): string {
-  const tests = task.tests.map((t) => ({ list: task.text ? textOf(t.list) : task.tree ? placesOf(task, t.list) : task.words ? wordsIn(t.list) : task.graph ? (task.graph === "near" ? nearIn(task, t.list, t.target) : roadsOf(task, t.list)) : t.list, target: isTold(task, t.target) ? secondOf(task, t.list, t.target) : null, limit: task.limit(amountOf(task, t.list, t.target)) }));
+  const tests = task.tests.map((t) => ({ list: task.text ? textOf(t.list, task.signs) : task.tree ? placesOf(task, t.list) : task.words ? wordsIn(t.list, task.signs) : task.graph ? (task.graph === "near" ? nearIn(task, t.list, t.target) : roadsOf(task, t.list)) : t.list, target: isTold(task, t.target) ? secondOf(task, t.list, t.target) : null, limit: task.limit(amountOf(task, t.list, t.target)) }));
   return `${task.chain ? CHAIN : task.trie === "build" ? TRIE : ""}const __solve = (() => { "use strict"; ${code}
 ;return typeof ${task.fn} === "function" ? ${task.fn} : null; })();${task.text ? TEXT : task.trie === "root" ? PLANTED : task.graph ? NEAR : ""}
 const __post = self.postMessage.bind(self);

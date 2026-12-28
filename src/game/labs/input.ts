@@ -2,7 +2,7 @@
 import type { Field, Input, Lab } from "./types";
 import { filmOf, TooLong, type Run } from "./film";
 
-import { codeOf, LONGEST_WORD, lowOf, wordOf } from "@/game/judge/nodes";
+import { codeOf, LONGEST_WORD, lowOf, spelled, wordOf } from "@/game/judge/nodes";
 
 type Read = { value: number[] | number } | { error: string };
 const n = (x: number) => x.toLocaleString("en-US");
@@ -26,6 +26,11 @@ export function readField(f: Field, text: string): Read {
     return { value: [...word].map((c) => LETTERS.indexOf(c) + 1) };
   }
   if (f.kind === "word") return named(f.faded ? t.replaceAll("?", "a") : t) ? { value: codeOf(t) } : { error: t ? NOT_A_WORD(t) : "Type a word." };
+  if (f.kind === "numbers" && f.tight && f.signs) {
+    const typed = [...t.replace(/[\s,]/g, "")], known = Object.entries(f.signs), bad = typed.find((c) => !known.some(([, s]) => s === c));
+    if (bad) return { error: `“${bad}” doesn't belong here. Use ${known.map(([, s]) => s).join(" ")} only.` };
+    return typed.length < f.min || typed.length > f.max ? { error: `Use ${f.min} to ${f.max} signs. You have ${typed.length}.` } : { value: typed.map((c) => Number(known.find(([, s]) => s === c)![0])) };
+  }
   const parts = t.replace(/^\[|\]$/g, "").split(/[\s,]+/).filter(Boolean);
   if (f.kind === "words") {
     const bad = parts.find((p) => !named(p));
@@ -67,8 +72,13 @@ export function readField(f: Field, text: string): Read {
     while (out.at(-1) === -1) out.pop();
     return out.length ? { value: out } : { error: "Give the tree at least a root." };
   }
-  if (parts.length < f.min || parts.length > f.max) return { error: `Use ${f.min === f.max ? f.min : `${f.min} to ${f.max}`} numbers. You have ${parts.length}.` };
-  for (const p of parts) { const r = whole(p, f.low, f.high); if ("error" in r) return r; out.push(r.v); }
+  if (parts.length < f.min || parts.length > f.max) return { error: `Use ${f.min === f.max ? f.min : `${f.min} to ${f.max}`} ${f.signs ? "entries" : "numbers"}. You have ${parts.length}.` };
+  for (const p of parts) {
+    const sign = Object.entries(f.signs ?? {}).find(([, s]) => s === p.toLowerCase());
+    if (sign) { out.push(Number(sign[0])); continue; }
+    if (f.signs?.[Number(p)]) return { error: `Write ${f.signs[Number(p)]} instead of ${p}.` };
+    const r = whole(p, f.low, f.high); if ("error" in r) return r; out.push(r.v);
+  }
   if (f.unique && new Set(out).size < out.length) return { error: "No number may appear twice here." };
   if (f.sorted) { const i = out.findIndex((v, k) => k > 0 && v < out[k - 1]); if (i > 0) return { error: `The numbers must rise, but ${out[i]} comes after ${out[i - 1]}.` }; }
   return { value: out };
@@ -81,6 +91,7 @@ export function writeField(f: Field, value: number[] | number): string {
   if (f.kind === "words") return value.map(lowOf).join(", ");
   if (f.kind === "tree") return value.map((v) => (v === -1 ? "-" : f.words ? wordOf(v) : v)).join(", ");
   if (f.kind === "roads") { const step = f.priced ? 3 : 2; return Array.from({ length: value.length / step }, (_, i) => value.slice(i * step, i * step + step)).map(([a, b, p]) => `${a}${f.way ? ">" : "-"}${b}${f.priced ? `:${p}` : ""}`).join(", "); }
+  if (f.kind === "numbers" && f.signs) return value.map((v) => spelled(v, f.signs!)).join(f.tight ? "" : ", ");
   return value.join(", ");
 }
 

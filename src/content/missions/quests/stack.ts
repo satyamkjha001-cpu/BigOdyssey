@@ -1,6 +1,7 @@
 // The quests of Stack Fortress.
 import { bag, chain, frame, grid, net, pile, row, tree, type Frame } from "@/game/lessons/frames";
 import { bug, order, pick } from "@/game/lessons/asks";
+import { GATES, LOG, SUMS } from "@/content/signs";
 import { code, quest } from "./make";
 import type { Mission } from "../types";
 
@@ -20,23 +21,22 @@ export const STACK_QUESTS: Mission[] = [
       pick("choice", "You push A, B and C, then pop everything. In which order do they leave?", ["C, B, A", "A, B, C", "Any order"], "A stack turns the order round."),
     ],
     task: code({
-      fn: "topShield", params: ["log"], gives: "amount", title: "Look at the top", brief: "Read the log in order. A number above 0 is a shield laid on top, and 0 means the top shield is taken. Taking from an empty tower does nothing. Return the shield on top at the end, or -1 if there is none.",
+      fn: "topShield", words: true, signs: LOG, params: ["log"], gives: "amount", title: "Look at the top", brief: "log is a list of strings. A number such as \"7\" means that shield 7 is laid on top, and \"take\" means that the top shield is taken. Taking from an empty tower does nothing. Return the number of the shield on top at the end, or -1 if there is none.",
       hints: ["Use a list as the stack: add to the end, and take from the end.", "Before you pop, check that the stack isn't empty."],
-      tests: [["Today's log", [4, 7, 2, 0, 9], 9], ["Everything taken", [5, 0], -1], ["Taking from an empty tower", [0, 0, 3], 3], ["Deep down", [1, 2, 3, 0, 0], 1], ["Nothing happened", [], -1], ["500 shields", { n: 500, start: 1, step: 1 }, 500]],
+      tests: [["Today's log", [4, 7, 2, 0, 9], 9], ["Everything taken", [5, 0], -1], ["Taking from an empty tower", [0, 0, 3], 3], ["Deep down", [12, 2, 3, 0, 0], 12], ["Nothing happened", [], -1], ["500 shields", { n: 500, start: 1, step: 1 }, 500]],
       js: `function topShield(log) {
   const tower = [];
-  for (let i = 0; i < log.length; i++) {
-    const shield = log[i];
-    if (shield > 0) tower.push(shield);
+  for (const line of log) {
+    if (line !== "take") tower.push(Number(line));
     else tower.pop();
   }
   return tower.length ? tower[tower.length - 1] : -1;
 }`,
       py: `def topShield(log):
     tower = []
-    for shield in log:
-        if shield > 0:
-            tower.append(shield)
+    for line in log:
+        if line != "take":
+            tower.append(int(line))
         elif tower:
             tower.pop()
     return tower[-1] if tower else -1`,
@@ -57,24 +57,24 @@ export const STACK_QUESTS: Mission[] = [
       pick("world", "An editor underlines a missing bracket as you type. How does it know?", ["An opening bracket is still on its stack", "It counts the letters", "It compares the line with a dictionary"], "Whatever remains on the stack was never closed."),
     ],
     task: code({
-      fn: "gatesMatch", params: ["plan"], gives: "count", title: "Check the plan", brief: "1, 2 and 3 open a gate of that kind. -1, -2 and -3 close one. Return 1 if every gate is closed by its own kind in the right order, or 0 if not.",
-      hints: ["Push positive numbers.", "For a negative number, the top must be its positive twin. If the stack is empty, the plan fails.", "At the end the stack must be empty."],
-      tests: [["Nested", [1, 2, -2, -1], 1], ["Crossed", [1, 2, -1, -2], 0], ["Side by side", [1, -1, 3, -3], 1], ["Left open", [1, 1, -1], 0], ["Closed too early", [-1, 1], 0], ["No gates", [], 1], ["400 open gates", { n: 400, start: 1, step: 0 }, 0]],
+      fn: "gatesMatch", text: true, signs: GATES, params: ["plan"], gives: "count", title: "Check the plan", brief: "plan is a string such as \"([])\". The signs ( [ { open a gate, and ) ] } close one of the same kind. Return 1 if every gate is closed by its own kind in the right order, or 0 if not.",
+      hints: ["Push every opening sign.", "For a closing sign, the top must be its partner. If the stack is empty, the plan fails.", "At the end the stack must be empty."],
+      tests: [["Nested", [1, 2, -2, -1], 1], ["Crossed", [1, 2, -1, -2], 0], ["Side by side", [1, -1, 3, -3], 1], ["Left open", [1, 1, -1], 0], ["Closed too early", [-1, 1], 0], ["No gates", [], 1], ["400 open gates", { n: 400, start: 1, step: 0 }, 0], ["200 gates deep", Array.from({ length: 400 }, (_, i) => (i < 200 ? 3 : -3)), 1]],
       js: `function gatesMatch(plan) {
-  const open = [];
-  for (let i = 0; i < plan.length; i++) {
-    const gate = plan[i];
-    if (gate > 0) open.push(gate);
-    else if (open.pop() !== -gate) return 0;
+  const partner = { ")": "(", "]": "[", "}": "{" }, open = [];
+  for (const sign of plan) {
+    if (!(sign in partner)) open.push(sign);
+    else if (open.pop() !== partner[sign]) return 0;
   }
   return open.length === 0 ? 1 : 0;
 }`,
       py: `def gatesMatch(plan):
+    partner = {")": "(", "]": "[", "}": "{"}
     opened = []
-    for gate in plan:
-        if gate > 0:
-            opened.append(gate)
-        elif not opened or opened.pop() != -gate:
+    for sign in plan:
+        if sign not in partner:
+            opened.append(sign)
+        elif not opened or opened.pop() != partner[sign]:
             return 0
     return 0 if opened else 1`,
     }),
@@ -94,29 +94,28 @@ export const STACK_QUESTS: Mission[] = [
       pick("choice", "How do you write (1 + 2) × 3 in postfix?", ["1 2 + 3 ×", "1 2 3 + ×", "+ 1 2 × 3"], "The sum has to be finished before 3 is multiplied."),
     ],
     task: code({
-      fn: "readNote", params: ["note"], gives: "amount", title: "Read the clerk's note", brief: "Numbers from 0 up are values. -1 means add and -2 means multiply: each takes the two values on top. Return the final value. The note is always correct.",
-      hints: ["Push every value.", "For -1 or -2, pop two values and push their sum or product."],
-      tests: [["Water wagons", [2, 3, 4, -1, -2], 14], ["Left to right", [1, 2, -1, 3, -2], 9], ["One number", [8], 8], ["Times zero", [5, 0, -2, 7, -1], 7], ["Deep", [1, 1, 1, 1, -1, -1, -1], 4]],
+      fn: "readNote", words: true, signs: SUMS, params: ["note"], gives: "amount", title: "Read the clerk's note", brief: "note is a list of strings. Each one is a whole number such as \"12\", or a sign: \"+\" adds and \"*\" multiplies the two values on top. Return the final value as a number. The note is always correct.",
+      hints: ["Turn every number into a real number, and push it.", "For \"+\" or \"*\", pop two values and push their sum or product."],
+      tests: [["Water wagons", [2, 3, 4, -1, -2], 14], ["Left to right", [1, 2, -1, 3, -2], 9], ["One number", [8], 8], ["Times zero", [5, 0, -2, 7, -1], 7], ["Deep", [1, 1, 1, 1, -1, -1, -1], 4], ["Bigger numbers", [12, 10, -2, 5, -1], 125], ["200 wagons", Array.from({ length: 399 }, (_, i) => (i < 200 ? 1 : -1)), 200]],
       js: `function readNote(note) {
   const waiting = [];
-  for (let i = 0; i < note.length; i++) {
-    const x = note[i];
-    if (x >= 0) waiting.push(x);
+  for (const part of note) {
+    if (part !== "+" && part !== "*") waiting.push(Number(part));
     else {
       const b = waiting.pop(), a = waiting.pop();
-      waiting.push(x === -1 ? a + b : a * b);
+      waiting.push(part === "+" ? a + b : a * b);
     }
   }
   return waiting[0];
 }`,
       py: `def readNote(note):
     waiting = []
-    for x in note:
-        if x >= 0:
-            waiting.append(x)
+    for part in note:
+        if part not in ("+", "*"):
+            waiting.append(int(part))
         else:
             b, a = waiting.pop(), waiting.pop()
-            waiting.append(a + b if x == -1 else a * b)
+            waiting.append(a + b if part == "+" else a * b)
     return waiting[0]`,
     }),
   }),

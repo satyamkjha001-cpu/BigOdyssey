@@ -13,12 +13,12 @@ export type NativeLanguage = "python" | "java" | "cpp";
 const hasWords = (task: Task) => !!task.words && !task.tree;
 const spec = (task: Task) =>
   task.tests.map((t) => ({
-    list: hasWords(task) ? wordsIn(t.list) : task.graph ? (task.graph === "roads" ? roadsOf(task, t.list) : []) : Array.isArray(t.list) && !task.tree && !task.text ? t.list : [], n: task.graph ? amountOf(task, t.list, t.target) : sizeOf(t.list), start: Array.isArray(t.list) ? 0 : t.list.start, step: Array.isArray(t.list) ? 0 : t.list.step, turn: Array.isArray(t.list) ? 0 : t.list.turn ?? 0,
+    list: hasWords(task) ? wordsIn(t.list, task.signs) : task.graph ? (task.graph === "roads" ? roadsOf(task, t.list) : []) : Array.isArray(t.list) && !task.tree && !task.text ? t.list : [], n: task.graph ? amountOf(task, t.list, t.target) : sizeOf(t.list), start: Array.isArray(t.list) ? 0 : t.list.start, step: Array.isArray(t.list) ? 0 : t.list.step, turn: Array.isArray(t.list) ? 0 : t.list.turn ?? 0,
     formula: !Array.isArray(t.list) && !hasWords(task), target: isTold(task, t.target) ? secondOf(task, t.list, t.target) : null, expected: t.expected, limit: task.limit(amountOf(task, t.list, t.target)),
     near: task.graph === "near" ? nearIn(task, t.list, t.target) : [],
-    places: task.tree ? placesOf(task, t.list) : [], text: task.text ? textOf(t.list) : "",
+    places: task.tree ? placesOf(task, t.list) : [], text: task.text ? textOf(t.list, task.signs) : "",
   }));
-/** Words are plain letters and spaces, so the quotes of JSON are right in every language. */
+/** Words are plain letters, spaces, digits and signs without a backslash, so the quotes of JSON are right in every language. */
 const literal = (v: number | string) => JSON.stringify(v);
 /** The same for a value or a pair of numbers. */
 const item = (v: number | string | number[], pair: string) => (Array.isArray(v) ? `${pair}{${v.join(",")}}` : literal(v));

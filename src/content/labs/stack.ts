@@ -1,34 +1,33 @@
 // The labs of Stack Fortress.
 import { pile, row } from "@/game/lessons/frames";
 import type { Lab } from "@/game/labs/types";
+import { GATES, LOG, SUMS } from "@/content/signs";
+import { spelled } from "@/game/judge/nodes";
 import { gap, hunt, lab, numbers, span, swap } from "./make";
-
-const GATES: Record<number, string> = { 1: "(", 2: "[", 3: "{", [-1]: ")", [-2]: "]", [-3]: "}" };
-const SIGN = (x: number) => (x === -1 ? "+" : x === -2 ? "×" : String(x));
 
 export const STACK_LABS: Lab[] = [
   lab("plate-tower", {
-    fields: [numbers("Log", { help: "A number above 0 is laid on top. 0 takes the top shield." })],
+    fields: [numbers("Log", { signs: LOG, help: "A number from 1 to 99 is laid on top. The word take removes the top shield." })],
     tries: [[[4, 7, 2, 0, 9]], [[5, 3, 0, 8, 6, 0, 0]], [[0, 3, 0]]],
-    plan: ["The tower is empty", "Read the next line of the log", "A number: lay it on top", "A zero: take the top shield", "A zero, but the tower is empty: do nothing", "Look at the top"],
+    plan: ["The tower is empty", "Read the next line of the log", "A number: lay it on top", "It says take: remove the top shield", "It says take, but the tower is empty: do nothing", "Look at the top"],
     run(f, log) {
-      const t: number[] = [];
-      f.at(0, "Shields go on top, and leave from the top.", [row("Log", log), pile("Tower", t)], { height: 0 });
+      const t: number[] = [], shown = log.map((v) => spelled(v, LOG));
+      f.at(0, "Shields go on top, and leave from the top.", [row("Log", shown), pile("Tower", t)], { height: 0 });
       log.forEach((v, i) => {
-        f.at(1, `The log says ${v}.`, [row("Log", log, { now: [i], off: span(0, i) }), pile("Tower", t)], { height: t.length });
-        if (v > 0) { t.push(v); f.at(2, `Shield ${v} is on top now.`, [row("Log", log, { off: span(0, i + 1) }), pile("Tower", t, { hold: [t.length - 1] })], { height: t.length }); }
-        else if (t.length) { f.at(3, `Shield ${t.at(-1)} is taken.`, [row("Log", log, { off: span(0, i + 1) }), pile("Tower", t, { now: [t.length - 1] })], { height: t.length }); t.pop(); }
-        else f.at(4, "There is nothing to take.", [row("Log", log, { off: span(0, i + 1) }), pile("Tower", t)], { height: 0 });
+        f.at(1, `The log says ${shown[i]}.`, [row("Log", shown, { now: [i], off: span(0, i) }), pile("Tower", t)], { height: t.length });
+        if (v > 0) { t.push(v); f.at(2, `Shield ${v} is on top now.`, [row("Log", shown, { off: span(0, i + 1) }), pile("Tower", t, { hold: [t.length - 1] })], { height: t.length }); }
+        else if (t.length) { f.at(3, `Shield ${t.at(-1)} is taken.`, [row("Log", shown, { off: span(0, i + 1) }), pile("Tower", t, { now: [t.length - 1] })], { height: t.length }); t.pop(); }
+        else f.at(4, "There is nothing to take.", [row("Log", shown, { off: span(0, i + 1) }), pile("Tower", t)], { height: 0 });
       });
-      f.at(5, t.length ? `Shield ${t.at(-1)} is on top.` : "The tower is empty.", [row("Log", log), pile("Tower", t, { good: [t.length - 1] })], { height: t.length });
+      f.at(5, t.length ? `Shield ${t.at(-1)} is on top.` : "The tower is empty.", [row("Log", shown), pile("Tower", t, { good: [t.length - 1] })], { height: t.length });
       return t.at(-1) ?? -1;
     },
     tell: (r) => (r < 0 ? "The tower is empty. The answer is -1." : `Shield ${r} is on top.`),
-    hunts: [hunt("Tap the shield that is laid down first.", "0:0", "4 lies at the bottom, so it can only leave last."), hunt("The log says 0. Tap the shield that is taken.", "0:2", "2 was laid last, so it goes first. Last in, first out."), hunt("Tap the shield that is on top at the very end.", "0:4", "9 came after the 0. Nobody takes it.")],
+    hunts: [hunt("Tap the shield that is laid down first.", "0:0", "4 lies at the bottom, so it can only leave last."), hunt("The log says take. Tap the shield that is taken.", "0:2", "2 was laid last, so it goes first. Last in, first out."), hunt("Tap the shield that is on top at the very end.", "0:4", "9 came after the take. Nobody takes it.")],
     edges: ["Taking from an empty tower.", "The tower is empty at the end.", "An empty log."],
     slips: ["Taking the shield at the bottom. That would be a queue.", "Reading the top without asking whether the tower is empty."],
     gaps: [
-      gap("tower.«push(shield)»;", "tower.«append(shield)»", "Lay it on top.", "The end of the array is the top of the tower."),
+      gap("tower.«push(Number(line))»;", "tower.«append(int(line))»", "The line is text. Lay it on top as a number.", "The end of the array is the top of the tower."),
       gap("else tower.«pop()»;", "tower.«pop()»", "Which method removes the last one?", "It takes from the same end where shields are added."),
       gap("? «tower[tower.length - 1]» : -1", "return «tower[-1]» if tower", "Look at the last one without removing it.", "The top is the last element."),
     ],
@@ -41,9 +40,8 @@ export const STACK_LABS: Lab[] = [
     },
   }),
   lab("matching-gates", {
-    fields: [numbers("Plan", { low: -3, high: 3, help: "1, 2, 3 open the gates ( [ {. The numbers -1, -2, -3 close them." })],
+    fields: [numbers("Plan", { low: -3, high: 3, signs: GATES, tight: true, help: "1 to 12 signs, such as ([]). Use ( [ { to open and ) ] } to close." })],
     tries: [[[1, 2, -2, -1]], [[3, 1, -1, 2, -2, -3]], [[1, 2, -1, -2]], [[1, 2]]],
-    rule: (a) => (a.includes(0) ? "0 is no gate. Use 1 to 3, and -1 to -3." : null),
     plan: ["No gate is open", "Read the next gate", "It opens: put it on the pile", "It closes: it must match the gate on top of the pile", "It doesn't match, or nothing is open: the plan is wrong", "At the end, no gate may still be open"],
     run(f, plan) {
       const open: number[] = [], names = plan.map((g) => GATES[g]);
@@ -63,8 +61,8 @@ export const STACK_LABS: Lab[] = [
     edges: ["Closing a gate when none is open.", "Gates left open at the end.", "The right counts in the wrong order, such as ( [ ) ]."],
     slips: ["Only counting: as many opened as closed. ( [ ) ] would pass.", "Forgetting to look at the pile after the last gate."],
     gaps: [
-      gap("open.«push(gate)»;", "opened.«append(gate)»", "An open gate waits for its partner.", "It goes on top, because it has to be closed before all others."),
-      gap("open.pop() !== «-gate»", "opened.pop() != «-gate»", "Closing -2 needs an open 2.", "The gate on top must be the same kind with the opposite sign."),
+      gap("open.«push(sign)»;", "opened.«append(sign)»", "An open gate waits for its partner.", "It goes on top, because it has to be closed before all others."),
+      gap("open.pop() !== «partner[sign]»", "opened.pop() != «partner[sign]»", "Closing ] needs an open [.", "partner knows which opening sign belongs to each closing one, and that one must be on top."),
       gap("return «open.length === 0» ? 1 : 0;", "return 0 if «opened» else 1", "What must be true of the pile at the end?", "A gate that nobody closed makes the plan wrong."),
     ],
     guard: {
@@ -76,12 +74,12 @@ export const STACK_LABS: Lab[] = [
     },
   }),
   lab("war-room-sums", {
-    fields: [numbers("Note", { low: -2, high: 20, help: "Numbers from 0 up are values. -1 is plus, -2 is times." })],
+    fields: [numbers("Note", { low: -2, high: 20, signs: SUMS, help: "Numbers from 0 to 20, and the signs + and *. Such as 3, 4, +." })],
     tries: [[[2, 3, 4, -1, -2]], [[5, 1, -1, 2, 3, -2, -1]]],
     rule: (a) => { let n = 0; for (const x of a) { if (x >= 0) n++; else if (n < 2) return "A sign needs two values before it."; else n--; } return n === 1 ? null : "Values are left over. Add signs until only one result remains."; },
     plan: ["The pile is empty", "Read the next part of the note", "A value: put it on the pile", "A sign: take the two values on top", "Put the result back on the pile", "One value is left: the answer"],
     run(f, note) {
-      const w: number[] = [], shown = note.map(SIGN);
+      const w: number[] = [], shown = note.map((x) => spelled(x, SUMS));
       f.at(0, "Values wait on a pile until a sign needs them.", [row("Note", shown), pile("Waiting", w)], {});
       note.forEach((x, i) => {
         f.at(1, `Next comes ${shown[i]}.`, [row("Note", shown, { now: [i], off: span(0, i) }), pile("Waiting", w)], {});
@@ -95,19 +93,19 @@ export const STACK_LABS: Lab[] = [
       return w[0];
     },
     tell: (r) => `The note is worth ${r}.`,
-    hunts: [hunt("Tap the first sign in the note.", "0:3", "The +. Everything before it is just waiting."), hunt("Tap a value that this + uses.", ["0:1", "0:2"], "The two right before it: 3 and 4. They lie on top of the pile."), hunt("3 + 4 = 7. Tap the value that × then multiplies by 7.", "0:0", "2 waited at the bottom. 2 × 7 = 14, and no brackets were needed.")],
+    hunts: [hunt("Tap the first sign in the note.", "0:3", "The +. Everything before it is just waiting."), hunt("Tap a value that this + uses.", ["0:1", "0:2"], "The two right before it: 3 and 4. They lie on top of the pile."), hunt("3 + 4 = 7. Tap the value that * then multiplies by 7.", "0:0", "2 waited at the bottom. 2 * 7 = 14, and no brackets were needed.")],
     edges: ["A single value and no sign.", "All values first, all signs last: the pile gets tall.", "Zeros."],
     slips: ["Mixing up the order of the two values. For minus and divided by, that changes the result.", "Taking only one value for a sign."],
     gaps: [
-      gap("if (x >= 0) waiting.«push(x)»;", "waiting.«append(x)»", "Values have to wait.", "The next sign will want the newest ones."),
+      gap("waiting.«push(Number(part))»;", "waiting.«append(int(part))»", "Values have to wait, as real numbers.", "The next sign will want the newest ones."),
       gap("const b = waiting.pop(), a = «waiting.pop()»;", "b, a = waiting.pop(), «waiting.pop()»", "A sign needs two values.", "The one on top was written second, so it is b. The next is a."),
-      gap("x === -1 ? «a + b» : a * b", "waiting.append(«a + b» if x == -1", "What does -1 stand for?", "-1 adds, -2 multiplies. The result waits like any other value."),
+      gap("part === \"+\" ? «a + b» : a * b", "waiting.append(«a + b» if part == \"+\"", "What does the sign + ask for?", "+ adds and * multiplies. The result waits like any other value."),
     ],
     guard: {
       name: "Ink-Stained Clerk", title: "Enemy of Brackets", motion: "hover", throws: "ink",
       says: ["3 4 +. Seven, obviously. Now do my next forty pages.", "Blot! You added the wrong two.", "No brackets... and no mistakes. I resign."],
       ask: "What is touched next: a part of the note, or the values on the pile?",
-      curse: swap("waiting.push(x === -1 ? a + b : a * b);", "waiting.push(x === -1 ? a + b : a + b);", "waiting.append(a + b if x == -1 else a * b)", "waiting.append(a + b if x == -1 else a + b)", "The clerk treats two different signs the same way."),
+      curse: swap("? a + b : a * b", "? a + b : a + b", "else a * b)", "else a + b)", "The clerk treats two different signs the same way."),
       dare: { ask: "Write a note with at least four values where all of them wait on the pile at the same time.", done: (a, _, shots) => a.filter((x) => x >= 0).length >= 4 && shots.some((s) => { const p = s.panels[1]; return p.kind === "pile" && p.cells.length === a.filter((x) => x >= 0).length; }), answer: [[1, 2, 3, 4, -1, -1, -1]], why: "All values first, then all signs. That's the worst case for memory: O(n) values on the pile. Time is O(n) either way." },
     },
   }),
