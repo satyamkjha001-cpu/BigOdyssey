@@ -20,7 +20,7 @@ export function Example({ name, frames, onClear }: { name: string; frames: Frame
     return () => clearTimeout(t);
   }, [playing, waiting, end, k]);
   return (
-    <div className="h-full overflow-y-auto bg-pale">
+    <div className="sheet h-full overflow-y-auto">
       <div className="mx-auto max-w-[1000px] px-4 py-5 sm:px-6">
         <h2 className="font-title text-4xl leading-tight">{name}, step by step</h2>
         <div id="board" className="mt-4 flex min-h-[200px] items-center border-4 border-[#0b1220] bg-[#fff3d2] p-4"><Board panels={f.panels} /></div>

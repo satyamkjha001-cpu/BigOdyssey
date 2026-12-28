@@ -19,7 +19,7 @@ export function Challenge({ asks, idea, flawless, onSlip, onClear, onFlawless }:
   const over = k === asks.length;
   const again = () => { setK(0); setSlips([]); setSolved([]); setRound(round + 1); };
   return (
-    <div className="h-full overflow-y-auto bg-pale">
+    <div className="sheet h-full overflow-y-auto">
       <div className="mx-auto max-w-[1000px] px-4 py-5 sm:px-6">
         <ol className="flex gap-1.5" aria-label="Challenges">
           {asks.map((_, i) => <li key={i} className={`h-4 flex-1 border-2 border-[#0b1220] ${solved.includes(i) ? (slips.includes(i) ? "bg-[#ecc24e]" : "bg-[#3f8a3a]") : i === k ? "bg-ember" : "bg-white/60"}`}><span className="sr-only">{`Challenge ${i + 1}: ${solved.includes(i) ? "solved" : "not solved"}`}</span></li>)}

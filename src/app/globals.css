@@ -310,9 +310,6 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
 .battle-title h2 { font-size: clamp(38px, 7vw, 92px); line-height: .9; }
 .battle-title p { margin-top: 6px; font-size: clamp(16px, 2vw, 24px); font-weight: 700; }
 .ending-in { animation: ending-in .35s ease-out; }
-.duel { display: grid; gap: 14px; }
-.duel-code { width: 100%; margin-top: 0; }
-@media (min-width: 1360px) { .duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
 /* On small screens the fighters stand in a strip above the lesson. */
 @media (max-width: 999px) {
   .stage { display: flex; flex-direction: column; }
@@ -375,3 +372,190 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
 .volley-ink i { background: #3c365e; border-radius: 50% 50% 50% 0; }
 .volley-bones i { width: 24px; height: 7px; background: #fffaf0; border: 2px solid #84705a; }
 @media (prefers-reduced-motion: reduce) { [class*="guard-"] { animation: none; } .volley { display: none; } }
+
+/* ---- The interface that follows the story ---- */
+/* A level: a slim bar on top, and one stage that owns the rest of the screen. */
+.mission { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(--color-night); }
+.mission-bar { position: relative; z-index: 20; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0 16px; padding: 6px 16px 0; background: var(--color-sea); color: #fff; }
+.mission-name { display: contents; }
+.mission-name > :last-child { align-self: center; white-space: nowrap; }
+.mission-stages { grid-column: 1 / -1; margin-top: 6px; overflow-x: auto; scrollbar-width: none; }
+@media (min-width: 1100px), (max-height: 500px) and (min-width: 560px) {
+  .mission-bar { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .mission-name > :first-child { order: 1; padding-bottom: 6px; } .mission-stages { order: 2; grid-column: auto; margin: 0; } .mission-name > :last-child { order: 3; }
+  .mission-stages ol { margin: 0 auto; }
+}
+/* While a story is told, the bar lies over the picture instead of cutting it off. */
+.mission[data-mode="cinematic"] .mission-bar { position: absolute; inset: 0 0 auto; background: linear-gradient(#0b1220e6, #0b122099 60%, #0b122000); padding-bottom: 18px; }
+.mission[data-mode="cinematic"] h1 { visibility: hidden; height: 6px; }
+.mission-set { position: relative; flex: 1; min-height: 0; overflow: hidden; animation: scene-in .5s ease-out; }
+.set-integrated-coding, .set-boss-battle { animation-name: scene-near; }
+.mission-play { position: relative; height: 100%; }
+@keyframes scene-in { from { opacity: 0; } }
+@keyframes scene-near { from { opacity: 0; transform: scale(1.06); } }
+.play-world { position: absolute; inset: 0; overflow: hidden; }
+
+/* The camera. The land is always wide enough to cover the screen, and never shows its edge. */
+.scenery { position: absolute; inset: 0; overflow: hidden; container-type: size; background: #8fb4d4; }
+.scenery-sky { position: absolute; inset: 0; background-size: cover; image-rendering: pixelated; }
+.scenery-land { --w: max(100cqw, 160cqh); position: absolute; left: 0; top: 0; width: var(--w); max-width: none; transform-origin: 0 0; transition: transform 2.4s cubic-bezier(.45, 0, .2, 1), filter .6s;
+  transform: translate(clamp(100cqw - var(--w) * var(--zoom), 100cqw * var(--ax) - var(--w) * var(--zoom) * var(--sx), 0px), clamp(100cqh - var(--w) * .625 * var(--zoom), 100cqh * var(--ay) - var(--w) * .625 * var(--zoom) * var(--sy), 0px)) scale(var(--zoom)); }
+.scenery-still .scenery-land { transition: none; }
+.scenery-blur { filter: blur(3px) brightness(.8); }
+.scenery-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 40%, #0b122000 45%, #0b122099); transition: background-color .8s; }
+.scenery-dim { background-color: #0f1230a8; }
+
+/* Whoever takes part stands in front, large, as in a play. */
+.cast { position: absolute; inset: 0; container-type: size; pointer-events: none; }
+.cast > * { position: absolute; bottom: var(--foot, 176px); }
+.cast-hero { left: 12%; height: min(38cqh, 340px); }
+.cast-pip { left: calc(12% + min(30cqh, 270px)); height: min(14cqh, 120px); margin-bottom: 9cqh; }
+.cast-local { right: 14%; height: min(36cqh, 320px); transform: scaleX(-1); filter: hue-rotate(150deg) saturate(.75); }
+.cast-guard { right: 9%; height: min(52cqh, 460px); object-fit: contain; }
+.cast-device { right: 30%; height: min(24cqh, 210px); }
+.cast-speaks { animation: speaks .5s ease-in-out 3; }
+@keyframes speaks { 50% { translate: 0 -5%; } }
+.device { overflow: visible; filter: drop-shadow(0 6px 0 #0b122066); }
+.device-lit { animation: device-lit 1.6s ease-in-out infinite; }
+@keyframes device-lit { 0%, 100% { filter: drop-shadow(0 0 6px #ffe27a) brightness(1.05); } 50% { filter: drop-shadow(0 0 26px #ffe27a) brightness(1.3); } }
+.tale-over { z-index: 6; animation: rise .4s cubic-bezier(.2, .9, .3, 1); }
+#story-scene .battle-title { inset: 17% 0 auto; max-width: none; text-align: center; }
+
+/* The scene of a coding stage. What stands where is decided by data-place and data-phase. */
+.play { position: relative; height: 100%; overflow: hidden; }
+.dock, .play-notes { position: absolute; z-index: 5; color: var(--color-ink); }
+.dock[hidden], .play-notes[hidden] { display: none; }
+.dock { display: flex; flex-direction: column; background: var(--color-pale); border: 4px solid #0b1220; outline: 3px solid #e3b04b; outline-offset: -7px; box-shadow: 0 10px 30px #0b1220aa; animation: dock-in .4s cubic-bezier(.2, .9, .3, 1); }
+@keyframes dock-in { from { opacity: 0; transform: translateY(8%) scale(.94); } }
+.dock-bar { display: flex; align-items: center; gap: 8px; margin: 3px 3px 0; padding: 6px 8px 6px 12px; background: var(--color-nile); color: #fff; }
+.dock-bar h2:focus-visible { outline: none; }
+.dock-btn { display: grid; place-items: center; min-width: 40px; min-height: 40px; border: 2px solid #0b1220; background: #34486e; color: #fff; cursor: pointer; }
+.dock-btn:hover { filter: brightness(1.2); }
+.dock-btn[aria-pressed="true"] { background: #ffd76a; color: #241c2c; }
+.dock-grip { min-width: 40px; min-height: 40px; cursor: grab; touch-action: none; font-size: 22px; line-height: 1; }
+.dock-bar :focus-visible { outline-color: #ffd76a; outline-offset: 1px; }
+.dock-page { flex: 1; min-height: 0; overflow-y: auto; margin: 0 7px 7px; padding: 14px 14px 18px; }
+.dock-edge { position: absolute; z-index: 2; touch-action: none; }
+.dock-edge::after { content: ""; position: absolute; inset: 0; margin: auto; background: #e3b04b; border: 2px solid #0b1220; }
+.play-notes { overflow-y: auto; padding: 12px 14px; background: #f5e6c0f2; border: 4px solid #0b1220; animation: ending-in .3s ease-out; }
+.play-tests { display: grid; gap: 4px; margin-top: 10px; }
+.play { --foot: 14px; }
+.play[data-phase="world"] { --foot: 196px; }
+
+.play[data-place="side"] .dock { left: 12px; top: 12px; bottom: 12px; width: calc(var(--size) - 12px); }
+.play[data-place="side"] .dock-edge { top: 0; bottom: 0; right: -16px; width: 20px; cursor: ew-resize; }
+.play[data-place="side"] .dock-edge::after { width: 10px; height: 64px; }
+.play[data-place="side"] .play-notes { left: calc(var(--size) + 20px); right: 14px; top: 12px; max-height: 62%; }
+.play[data-place="side"]:not([data-phase="world"], [data-phase="won"]) .cast { left: var(--size); }
+
+/* A boss leaves room for the hero, and hides nothing behind it. */
+.cast:has(.cast-guard) .cast-device { display: none; }
+.play[data-place="side"]:is([data-phase="working"], [data-phase="trouble"], [data-phase="running"]) .cast:has(.cast-guard) .cast-hero { left: 6%; height: 24cqh; }
+.play[data-place="side"]:is([data-phase="working"], [data-phase="trouble"], [data-phase="running"]) .cast-guard { right: 3%; height: 40cqh; max-width: 62%; object-position: bottom; }
+
+.play[data-place="bottom"] .dock { left: 12px; right: 12px; bottom: 8px; height: calc(var(--size) - 8px); }
+.play[data-place="bottom"] .dock-edge { left: 0; right: 0; top: -16px; height: 20px; cursor: ns-resize; }
+.play[data-place="bottom"] .dock-edge::after { width: 64px; height: 10px; }
+.play[data-place="bottom"] .play-notes { right: 12px; top: 10px; width: min(460px, 50%); max-height: calc(100% - var(--size) - 26px); }
+.play[data-place="bottom"]:not([data-phase="world"], [data-phase="won"]) .cast { bottom: var(--size); }
+/* Low and wide: what to do on the left, where to write it on the right. */
+@media (min-width: 900px) { .play[data-place="bottom"] .dock-page { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px; } .play[data-place="bottom"] .dock-page > * { min-width: 0; } }
+
+.play[data-place="floating"] .dock { width: min(680px, 62%); height: 84%; min-width: 420px; min-height: 300px; max-width: calc(100% - 24px); max-height: calc(100% - 16px); resize: both; overflow: hidden; }
+.play[data-place="floating"] .play-notes { right: 14px; top: 12px; width: min(400px, 34%); max-height: 62%; z-index: 4; }
+
+.play[data-place="floating"]:not([data-phase="world"], [data-phase="won"]) .cast-hero { left: auto; right: 14%; }
+
+/* An open book: the task on the left page, what happened on the right one. */
+.play[data-place="overlay"] .dock { left: 4%; top: 3%; bottom: 3%; width: calc(var(--size)); }
+.play[data-place="overlay"] .play-notes { left: calc(4% + var(--size) - 4px); right: 4%; top: 3%; bottom: 3%; background: #efdcae; box-shadow: inset 26px 0 26px -18px #5f3b2288, 0 10px 30px #0b1220aa; }
+
+.play[data-place="fullscreen"] .dock { inset: 0 38% 0 0; border-width: 0 4px 0 0; outline: none; box-shadow: none; }
+.play[data-place="fullscreen"] .play-notes { inset: 0 0 0 62%; border: 0; background: var(--color-pale); }
+@media (min-width: 700px) and (min-height: 500px) { .play:not([data-place="fullscreen"]) .play-notes .boss-face { display: none; } }
+
+/* The code works: the editor makes way for the land, the glowing device and what was won. */
+.play[data-phase="won"] .play-notes { inset: 12px 14px auto auto; width: min(560px, 48%); max-height: calc(100% - 24px); z-index: 7; }
+.play[data-phase="won"] .cast-device { right: auto; left: 32%; }
+.play[data-phase="won"] .cast-guard { right: auto; left: 28%; }
+@media (max-width: 699px), (max-height: 499px) {
+  .play { overflow-y: auto; }
+  .play:not([data-phase="world"], [data-phase="won"]) { background: var(--color-pale); }
+  .play:not([data-phase="world"], [data-phase="won"]) .play-world { display: none; }
+  .play[data-place="fullscreen"] .dock, .play[data-place="fullscreen"] .play-notes { position: relative; inset: auto; border: 0; }
+  .dock-page { overflow: visible; margin: 0; }
+  .dock-bar { position: sticky; top: 0; z-index: 3; margin: 0; }
+  .play[data-phase="won"] .play-world { position: sticky; top: 0; height: min(38%, 260px); }
+  .play[data-phase="won"] .play-notes { position: relative; inset: auto; width: auto; max-height: none; }
+  .cast-local { right: 4%; height: 26cqh; } .cast-hero { left: 4%; height: 28cqh; } .cast-pip { left: 38%; height: 11cqh; } .cast-guard { right: 2%; height: 34cqh; } .cast-device { right: 14%; height: 15cqh; }
+  .play[data-phase="won"] .cast-hero { height: 60cqh; } .play[data-phase="won"] .cast-device { height: 40cqh; left: 52%; } .play[data-phase="won"] .cast-guard { height: 60cqh; left: 48%; }
+  #story-scene, .play[data-phase="world"] { --foot: 260px; }
+}
+
+/* In front of a final boss the fighters always keep their place: to the right of the editor, or above it. */
+.play.play-boss { position: absolute; inset: 0; height: auto; background: none; }
+.play.play-boss[data-phase="world"] { display: contents; }
+.stage-code:not(.stage-story) .stage-work { inset: 0; padding: 0; overflow: hidden; }
+.play-boss > .duel-board { position: absolute; inset: 14px calc(min(420px, 31vw) + 6px) 14px 20px; overflow-y: auto; }
+.play-boss[data-place="side"] .dock { width: min(var(--size), calc(100% - min(420px, 31vw) - 24px)); }
+.dock .duel-board { margin-bottom: 14px; }
+.dock .duel-board .bb { max-height: 34dvh; }
+@media (min-width: 1000px) {
+  .stage[data-below] .arena { bottom: calc(var(--size) - 12px); }
+  .stage[data-below] .boss-says { right: auto; left: 34%; width: 24%; }
+}
+@media (max-width: 999px) {
+  .stage-code:not(.stage-story) .stage-work { position: relative; inset: auto; flex: 1; }
+  .play.play-boss { overflow-y: auto; }
+  .play.play-boss > .duel-board, .play.play-boss .dock { position: relative; inset: auto; width: auto; height: auto; max-height: none; padding: 8px; }
+  .play.play-boss .dock { padding: 0; border-width: 4px 0 0; outline: none; }
+  .play-boss .dock-edge { display: none; }
+  .play.play-boss .dock-page { overflow: visible; }
+}
+
+/* A phone held sideways: the dialogue is low, so the figures stand lower and closer together. */
+@media (max-height: 499px) {
+  #story-scene, .play[data-phase="world"] { --foot: 166px; }
+  .cast-pip { left: 17%; margin-bottom: 0; }
+  #story-scene .battle-title { inset: 15% 0 auto 30%; }
+  #story-scene .battle-title h2 { font-size: 36px; }
+}
+
+/* Reading and quizzes lie on a page in front of the land. */
+.sheet { padding: 14px; }
+.sheet > div { position: relative; background: var(--color-pale); border: 4px solid #0b1220; box-shadow: 0 10px 30px #0b122088; }
+@media (max-width: 699px), (max-height: 499px) { .sheet { padding: 0; } .sheet > div { min-height: 100%; border: 0; } }
+
+/* Exploring: the structure stands in the land, and Pip asks below it. */
+.scout { display: flex; flex-direction: column; height: 100%; }
+.scout-find { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; width: min(1000px, 100%); margin: 0 auto; padding: 12px 14px; }
+.scout-find #board { box-shadow: 0 10px 30px #0b122088; animation: pop .5s cubic-bezier(.3, 1.4, .5, 1); }
+.scout-about { background: #172033e6; color: #fff; padding: 6px 14px; }
+.scout-about summary { cursor: pointer; }
+.scout-said { width: fit-content; min-height: 2.2em; padding: 4px 14px; background: #fff; border: 3px solid #0b1220; font-weight: 700; }
+.scout-talk { display: flex; align-items: center; gap: 16px; padding: 14px max(16px, calc(50vw - 490px)); background: var(--color-nile); border-top: 4px solid #e3b04b; color: #fff; animation: rise .4s cubic-bezier(.2, .9, .3, 1); }
+
+/* The algorithm on the whole screen: only the picture, its controls, and the plan at the edge. */
+.viz-big { padding: 0; }
+.viz-big > div { max-width: none; min-height: 100%; border: 0; background: #0f1830; color: #fff; display: flex; flex-direction: column; }
+.viz-big .viz-setup { display: none; }
+.viz-big .viz-run { flex: 1; margin: 0; align-items: stretch; }
+.viz-big .viz-main { display: flex; flex-direction: column; }
+.viz-big #board { flex: 1; min-height: 240px; color: var(--color-ink); }
+.viz-big #vars, .viz-big #output, .viz-big #speed { color: var(--color-ink); }
+@media (min-width: 1200px) and (min-height: 640px) { .viz-big .viz-run { grid-template-columns: minmax(0, 7fr) minmax(0, 2.4fr); } .viz-big #board > * { zoom: 1.35; } }
+
+/* The guard of a level fills the scene, and the work lies beside it. */
+.guard-fight { position: relative; display: flex; flex-direction: column; height: 100%; overflow-y: auto; background: var(--color-pale); }
+.guard-work { position: relative; width: 100%; max-width: 1100px; margin: 0 auto; padding: 16px; }
+@media (min-width: 1000px) and (min-height: 500px) {
+  .guard-fight { overflow: hidden; background: none; }
+  .guard-stand { position: absolute; inset: 0; height: auto; border: 0; background-position: 50% 100%; }
+  .guard-work { position: absolute; left: 14px; top: 62px; width: 64%; max-width: none; max-height: calc(100% - 76px); margin: 0; overflow-y: auto; background: #f5e6c0f5; border: 4px solid #0b1220; box-shadow: 0 10px 30px #0b122088; animation: ending-in .35s ease-out; }
+  .guard-stand .guard-hero { left: 67%; height: 24%; bottom: 2%; }
+  .guard-stand .guard-body { right: 3%; height: 44%; bottom: 2%; }
+  .guard-stand .guard-says { left: 67%; right: 14px; top: 90px; max-width: none; }
+  .guard-face .guard-work { inset: auto 0 0; width: 100%; max-height: 60%; padding: 16px max(20px, calc(50vw - 560px)); border-width: 4px 0 0; border-color: #e3b04b; animation-name: rise; }
+  .guard-face .guard-hero { left: 16%; bottom: 330px; height: 26%; } .guard-face .guard-body { right: 16%; bottom: 320px; height: 44%; }
+  .guard-face .guard-says { left: auto; right: 40%; top: 18%; max-width: 340px; }
+}

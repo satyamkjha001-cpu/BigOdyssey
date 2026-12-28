@@ -34,13 +34,15 @@ function sand(length: number, volume: number) {
 }
 
 /** Synthesised effects, so there are no audio files to load. Call from a click. */
-export function playSound(event: MissionEvent | "step" | "pass", pitch = 0) {
+export function playSound(event: MissionEvent | "step" | "pass" | "open" | "close", pitch = 0) {
   try {
     context ??= new AudioContext();
     void context.resume();
     if (event === "too-small" || event === "too-big") tone(0, 110, 55, 0.4, "triangle", 0.3);
     if (event === "step") tone(0, 300 + pitch * 34, 420 + pitch * 34, 0.07, "square", 0.05);
     if (event === "pass") [523, 784].forEach((f, i) => tone(i * 0.09, f, f, 0.22, "triangle", 0.18));
+    if (event === "open") [330, 440, 660].forEach((f, i) => tone(i * 0.06, f, f * 1.02, 0.25, "triangle", 0.1));
+    if (event === "close") tone(0, 440, 260, 0.18, "triangle", 0.1);
     if (event === "buried") sand(0.6, 0.35);
     if (event === "wrong-side") tone(0, 190, 80, 0.35, "sawtooth", 0.1);
     if (event === "won") [392, 494, 587, 784].forEach((f, i) => tone(0.4 + i * 0.12, f, f, 0.5, "triangle", 0.2));

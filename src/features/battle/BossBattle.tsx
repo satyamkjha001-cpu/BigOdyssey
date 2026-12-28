@@ -13,6 +13,9 @@ import { Lock } from "@/features/shared/Lock";
 import { setCalm, useCalm } from "@/features/shared/useEffects";
 import { setSound, useSound } from "@/features/shared/useSound";
 import { playSound } from "@/scenes/sound";
+import { sceneFor } from "@/content/presentation";
+import { usePresentation } from "@/features/stage/usePresentation";
+import { BESIDE_BOSS } from "@/game/presentation/presentation";
 import Arena, { type Beat } from "./parts/Arena";
 import CodeDuel from "./stages/CodeDuel";
 import { Optimise, Victory } from "./stages/Ending";
@@ -33,6 +36,8 @@ export default function BossBattle({ slug, land, progress, xp, cleared, onward, 
   const [beat, setBeat] = useState<Beat>({ n: 0, kind: "talk" });
   const [said, setSaid] = useState(battle.taunt);
   const [hits, setHits] = useState(0);
+  // The code act: the boss first, then the editor beside it, and the board alone while the code runs.
+  const play = usePresentation(sceneFor(land.slug, slug), { boss: true, only: BESIDE_BOSS }), { reset } = play;
   const count = useRef({ hit: 0, miss: 0 });
   useEffect(() => { try { localStorage.setItem(keyOf(slug), JSON.stringify(record)); } catch { /* Not saved in private windows. */ } }, [slug, record]);
   useEffect(() => {
@@ -51,13 +56,14 @@ export default function BossBattle({ slug, land, progress, xp, cleared, onward, 
   }, [battle, noise]);
   const answer = useCallback((skill: Skill, right: boolean) => { setRecord((r) => answered(r, skill, right)); react(right ? "strike" : "attack"); }, [react]);
   const enter = (next: Act) => {
+    reset();
     setRecord((r) => reach(r, next)); setAct(next); setHits(0); setRound((x) => x + 1);
     if (next === "victory") { onClear(); noise("won"); } else setBeat((b) => ({ n: b.n + 1, kind: "talk" }));
   };
   /** From the tabs. Looking ahead while the locks are off neither saves progress nor gives XP. */
   const visit = (to: Act) => {
     if (isOpen(known, to)) return enter(to);
-    setAct(to); setHits(0); setRound((x) => x + 1);
+    reset(); setAct(to); setHits(0); setRound((x) => x + 1);
   };
   const again = () => { setRecord((r) => ({ ...newRecord(), reached: r.reached, best: r.best })); setSaid(battle.taunt); enter("story"); };
 
@@ -65,7 +71,7 @@ export default function BossBattle({ slug, land, progress, xp, cleared, onward, 
   // Behind the wards, each act that was finished took a piece of the defence. While code runs, every passed test cracks the next one.
   const shield = act === "victory" ? 0 : Math.max(1, 6 - Math.max(1, index - 1)) - (act === "code" && hits === battle.task.tests.length ? 1 : 0);
   const props = { battle, onAnswer: answer, onDone: done };
-  const telling = act === "story";
+  const coding = act === "code", telling = act === "story" || (coding && play.phase === "world"), below = coding && play.view.editorVisible && play.view.editorPosition === "bottom";
   return (
     <main className="battle">
       <header className="bg-sea px-4 pt-2 text-white sm:px-6">
@@ -80,17 +86,17 @@ export default function BossBattle({ slug, land, progress, xp, cleared, onward, 
           {ACTS.map((a, i) => { const open = locksOff || isOpen(known, a); return <li key={a}><button id={`act-${a}`} disabled={!open} aria-current={a === act ? "step" : undefined} title={open ? undefined : `Finish “${ACT_NAMES[ACTS[i - 1]]}” first`} onClick={() => visit(a)} className={`flex min-h-10 items-center gap-1.5 whitespace-nowrap px-3 text-[15px] font-bold ${a === act ? "bg-pale text-ink" : open ? "cursor-pointer bg-nile hover:brightness-125" : "bg-nile/45 text-white/75"}`}>{ACT_NAMES[a]}{!open && <Lock />}</button></li>; })}
         </ol></nav>
       </header>
-      <div className={`stage ${telling ? "stage-story" : act === "victory" ? "stage-end" : ""}`}>
-        <Arena battle={battle} hero={hero} wide={telling} shield={shield} beaten={act === "victory"} beat={beat} />
+      <div className={`stage ${telling ? "stage-story" : act === "victory" ? "stage-end" : ""} ${coding ? "stage-code" : ""}`} data-below={below || undefined} style={{ "--size": `${play.view.size}%` } as React.CSSProperties}>
+        <Arena battle={battle} hero={hero} wide={telling || below} shield={shield} beaten={act === "victory"} beat={beat} />
         {!telling && act !== "victory" && <p key={beat.n} className="boss-says" aria-live="polite"><strong>{battle.name}</strong>{said}</p>}
         <div key={`${act}-${round}`} className="stage-work">
-          {telling && <Story battle={battle} onTalk={() => setBeat((b) => ({ n: b.n + 1, kind: "talk" }))} onDone={done} />}
+          {act === "story" && <Story battle={battle} onTalk={() => setBeat((b) => ({ n: b.n + 1, kind: "talk" }))} onDone={done} />}
           {act === "wards" && <Wards land={land} boss={battle.name} from={record.wards} holds={(level) => locksOff || holdsItem(progress, level)} onDone={() => { setRecord((r) => ({ ...r, wards: 0 })); done(); }}
             onAnswer={(item, right) => { setRecord((r) => usedItem(r, item.level, right)); react(right ? "strike" : "attack"); }} onBroken={(n) => setRecord((r) => ({ ...r, wards: Math.max(r.wards, n) }))} />}
           {act === "understand" && <Understand {...props} />}
           {act === "discover" && <Discover {...props} />}
           {act === "practice" && <Practice {...props} />}
-          {act === "code" && <CodeDuel battle={battle} done={isOpen(known, "optimise")} onDone={done} onHint={() => setRecord((r) => ({ ...r, hints: r.hints + 1 }))}
+          {act === "code" && <CodeDuel battle={battle} play={play} done={isOpen(known, "optimise")} onDone={done} onHint={() => setRecord((r) => ({ ...r, hints: r.hints + 1 }))}
             onRun={(passed, last) => { setHits(0); setRecord((r) => ran(r, passed, last)); }} onHit={() => { setHits((h) => h + 1); react("strike"); }} onFail={() => react("attack", battle.lines.fail)} />}
           {act === "optimise" && <Optimise {...props} record={record} />}
           {act === "victory" && <Victory battle={battle} record={record} xp={xp} onward={onward} onAgain={again} />}

@@ -1,6 +1,12 @@
 // The Code stage and the boss battles: write code, run it, watch the result.
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { sceneFor } from "@/content/presentation";
+import { BESIDE_BOSS } from "@/game/presentation/presentation";
+import Device from "@/features/stage/Device";
+import Dock from "@/features/stage/Dock";
+import Scenery from "@/features/stage/Scenery";
+import { usePresentation } from "@/features/stage/usePresentation";
 import { explain } from "@/game/judge/explain";
 import { draftKey, LANGUAGE_NAMES, nodeClass, readingOf, starterFor, type Language } from "@/game/judge/languages";
 import { amountOf, answerText, givesNode, givesWords, isTold, nearIn, onNodes, placesOf, realValue, ringSpots, roadsOf, secondOf, shown as inCode, textOf, wordsIn } from "@/game/judge/nodes";
@@ -87,7 +93,7 @@ function Facts({ task, language }: { task: Task; language: Language }) {
   );
 }
 
-type Props = { mission: string; theme: Theme; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string };
+type Props = { mission: string; land: string; theme: Theme; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string };
 
 /** Write code, run it, and watch it play out. With a boss, every test passed is a hit. */
 export default function CodeStage(props: Props) {
@@ -96,13 +102,15 @@ export default function CodeStage(props: Props) {
   return <Workbench key={language} language={language} {...props} />;
 }
 
-function Workbench({ language, mission, theme, task, boss, xp, onward, idea, trace, onClear, onUnaided, start, clue, story }: Props & { language: Language }) {
+function Workbench({ language, mission, land, theme, task, boss, xp, onward, idea, trace, onClear, onUnaided, start, clue, story }: Props & { language: Language }) {
   const hero = useHero();
   const stage = boss ? "boss" : "code";
   const starter = start?.(language) ?? starterFor(task, language);
   const key = draftKey(task, mission, stage, language);
   const [code, setCode] = useState(() => { try { return localStorage.getItem(key) ?? starter; } catch { return starter; } });
   const [run, setRun] = useState<RunResult | null>(null);
+  // A boss shows itself first. Elsewhere, whoever has already begun goes straight back to work.
+  const play = usePresentation(sceneFor(land, mission), { boss: !!boss, only: boss ? BESIDE_BOSS : undefined, begun: !boss && code !== starter }), { view, phase, send } = play;
   /** The full-screen show is on, and whether it has reached its ending. */
   const [open, setOpen] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -146,20 +154,45 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
     const result = await runCode(language, code, task, mission, stage);
     setRun(result);
     // Code that never ran has nothing to act out.
-    if (result.tests.length) setOpen(true);
-    else setEnded(true);
+    if (result.tests.length) { setOpen(true); send("run"); }
+    else { setEnded(true); send("fail"); }
     setBusy(false);
   };
+  /** The show has told how it ended, so the screen can move on. */
+  const finish = () => { setEnded(true); if (run) send(run.tests.length === total && run.tests.every((t) => t.verdict === "pass") ? "pass" : "fail"); };
+  // On a small screen the explanation of a failure lies far below the editor.
+  const notes = useRef<HTMLElement>(null);
+  useEffect(() => { if (phase === "trouble" && view.editorPosition === "fullscreen") notes.current?.scrollIntoView({ block: "nearest" }); }, [phase, view.editorPosition]);
+  const near: [number, number] = phase === "won" || !view.editorVisible ? [0.5, 0.38] : view.editorPosition === "side" ? [0.8, 0.5] : view.editorPosition === "bottom" ? [0.4, 0.22] : [0.72, 0.6];
   const health = ((total - passed) / total) * 100;
   return (
-    <div className="h-full overflow-y-auto bg-pale">
-      <div className="mx-auto grid grid-cols-1 max-w-[1240px] items-start gap-x-8 gap-y-5 px-4 py-5 sm:px-6 md:grid-cols-2">
-        <section>
-          <h2 className="font-title text-4xl">{task.title}</h2>
+    <div className="play" data-phase={phase} data-place={view.editorPosition} data-mode={view.mode} style={{ "--size": `${view.size}%` } as React.CSSProperties}>
+      <div className="play-world">
+        <Scenery land={land} level={mission} shot={view.shot} at={near} dim={!!boss && !won} />
+        <div className="cast" aria-hidden="true">
+          <HeroArt id={hero} alive className="cast-hero" />
+          {!view.editorVisible && <Device kind={play.scene.device.kind} lit={won} className="cast-device" />}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {boss && <img src={`/art/bosses/${boss.art}.webp`} alt="" className={`pixels cast-guard ${won ? "guard-down" : "guard-lurk"}`} />}
+        </div>
+      </div>
+      {phase === "world" && (
+        <section className="tale tale-over" aria-label="Before you write">
+          <p className="font-title text-2xl leading-none text-ember">{boss ? `${boss.name} drops its guard` : task.title}</p>
+          <p className="mt-1 max-w-[70ch] text-lg">{boss ? (clue ?? task.brief) : `${play.scene.device.line}`}</p>
+          {!boss && story && <p className="mt-1 max-w-[70ch] font-bold">{story}</p>}
+          <button id="open-editor" className="btn btn-go mt-3" onClick={() => send("open")}>{code !== starter ? "Back to my code" : boss ? "Strike at its code" : play.scene.device.open}</button>
+        </section>
+      )}
+      <Dock play={play}>
+        <div className="dock-read">
+          <h3 className="font-title text-4xl leading-none">{task.title}</h3>
           {story && <p className="mt-2 max-w-[62ch]">{story}</p>}
           <p className="mt-2 mb-3 max-w-[62ch]">{task.brief}</p>
           {clue && <p id="clue" className="mb-3 max-w-[62ch] bg-ember px-3 py-2 font-bold text-white">{clue}</p>}
           {!boss && <Facts task={task} language={language} />}
+        </div>
+        <div className="dock-write">
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1"><LanguagePicker disabled={busy || playing} /><p className="text-[15px]">{readingOf(task, language)}</p></div>
           <CodeEditor id="code" indent={language === "javascript" ? 2 : 4} value={code} onChange={setCode} onRun={go} />
           <div className="mt-3 flex flex-wrap gap-3">
@@ -170,12 +203,13 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
           </div>
           {hints > 0 && <ol className="mt-3 list-decimal space-y-1 pl-6">{task.hints.slice(0, hints).map((h) => <li key={h}>{h}</li>)}</ol>}
           <p className="mt-3 text-[15px]">{task.graph ? (task.graph === "near" ? "Every list you open costs one step." : "Every road you read costs one step.") : onNodes(task) ? "Every move to another node costs one step." : `Every ${task.text ? (task.signs ? "sign" : "letter") : task.words ? (task.signs ? "string" : "word") : "element"} you read costs one step.`}{boss ? " Boss battles have no hints." : onUnaided ? ` Solving it without hints earns ${BONUS_XP.unaided} bonus XP.` : ""}</p>
-        </section>
-        <section aria-live="polite">
+        </div>
+      </Dock>
+      <section ref={notes} id="notes" hidden={phase === "world" || phase === "running"} className="play-notes" aria-live="polite">
           {boss && (
             <div className="mb-4 flex items-center gap-4 rounded-xl bg-nile p-3 text-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img key={passed} src={`/art/bosses/${boss.art}.webp`} alt="" className={`h-28 w-28 object-contain sm:h-32 sm:w-32 ${passed ? "boss-hit" : ""} ${won ? "opacity-40 grayscale" : ""}`} />
+              <img key={passed} src={`/art/bosses/${boss.art}.webp`} alt="" className={`boss-face h-28 w-28 object-contain sm:h-32 sm:w-32 ${passed ? "boss-hit" : ""} ${won ? "opacity-40 grayscale" : ""}`} />
               <div className="flex-1">
                 <p className="font-title text-[32px] leading-tight">{boss.name}</p>
                 <p>{won ? "Defeated!" : bad ? "Is that all you have?" : boss.taunt}</p>
@@ -183,12 +217,8 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
               </div>
             </div>
           )}
-          {!run && (
-            <div className={`relative h-48 border-4 border-[#0b1220] bg-cover bg-bottom ${theme === "desert" ? "bg-[url(/art/lands/search-desert.webp)]" : "bg-[url(/art/lands/array-kingdom.webp)]"}`}>
-              <p className="m-3 bg-nile px-3 py-1.5 text-center text-white">{busy ? `Preparing your ${LANGUAGE_NAMES[language]} code` : "Submit your code to watch your hero act it out on the full screen."}</p>
-              <HeroArt id={hero} alive className="absolute bottom-2 left-[36%] h-24 -translate-x-1/2" />
-            </div>
-          )}
+          {!run && <p className="bg-nile px-3 py-1.5 text-white">{busy ? `Preparing your ${LANGUAGE_NAMES[language]} code` : "Submit your code, and your hero acts it out on the full screen."}</p>}
+          {phase === "won" && <button id="open-editor" className="btn mb-3" onClick={() => send("open")}>Look at my code</button>}
           {sample && !run && (
             <div id="sample" className="mt-3 bg-nile p-4 text-white">
               <p className="font-title text-[26px]">{sample.unavailable ? "The code didn't run" : sample.syntax ? "The code can't be read" : sample.tests.length === samples.length && sample.tests.every((t) => t.verdict === "pass") ? "Both examples work" : "Not yet"}</p>
@@ -199,7 +229,7 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
           )}
           {run?.unavailable && <div id="verdict" className="mt-3 rounded-xl bg-nile p-4 text-white"><p className="font-title text-[26px]">The code didn't run</p><p className="mt-1">{run.unavailable}</p></div>}
           {!playing && (bad || run?.syntax) && (
-            <div id="verdict" className="mt-3 rounded-xl bg-ember p-4 text-white"><p className="font-title text-[26px]">{bad ? FAIL[bad.verdict as keyof typeof FAIL] : FAIL.error}</p><p className="mt-1 break-words">{bad ? explain(bad) : run!.syntax}</p></div>
+            <details open id="verdict" className="pop bg-ember p-4 text-white"><summary className="cursor-pointer font-title text-[26px] leading-tight">{bad ? FAIL[bad.verdict as keyof typeof FAIL] : FAIL.error}</summary><p className="mt-1 break-words">{bad ? explain(bad) : run!.syntax}</p></details>
           )}
           {won && <div id="verdict" className="mt-3 rounded-xl bg-[#c3d48a] p-4"><p className="font-title text-[26px]">{boss ? `${boss.name} is defeated` : "Every test cleared"}</p><p className="mt-1">The last test had {n(run!.tests.at(-1)!.size)} {task.tree || task.chain ? "nodes" : task.text ? (task.signs ? "signs" : "letters") : "elements"} and took {n(run!.tests.at(-1)!.steps)} of {n(run!.tests.at(-1)!.limit)} steps.{alone && onUnaided ? ` Solved without a hint: +${BONUS_XP.unaided} bonus XP.` : ""}</p>{boss && onward?.onClick && <button id="go-on" className="btn btn-go mt-3" onClick={onward.onClick}>{onward.label}</button>}</div>}
           {won && model && (
@@ -210,7 +240,7 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
             </details>
           )}
           {ended && !!run?.tests.length && <button id="watch" className="btn mt-3" onClick={() => setOpen(true)}>Watch it again</button>}
-          <ol className="mt-3 grid gap-1.5">
+          <ol className="play-tests">
             {task.tests.map((t, i) => {
               const r = shown[i];
               return (
@@ -221,9 +251,8 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
               );
             })}
           </ol>
-        </section>
-      </div>
-      {open && !!run?.tests.length && <Show task={task} tests={run.tests} theme={theme} boss={boss} xp={xp} onward={onward} onEnd={() => setEnded(true)} onClose={() => setOpen(false)} />}
+      </section>
+      {open && !!run?.tests.length && <Show task={task} tests={run.tests} theme={theme} boss={boss} xp={xp} onward={onward} onEnd={finish} onClose={() => setOpen(false)} />}
     </div>
   );
 }

@@ -12,7 +12,7 @@ export function Learn({ mission, lesson, cleared, onClear }: StageProps) {
   const done = right === lesson.quiz.length;
   useEffect(() => { if (done) onClear(); }, [done, onClear]);
   return (
-    <div className="h-full overflow-y-auto bg-pale">
+    <div className="sheet h-full overflow-y-auto">
       <div className="mx-auto max-w-[1240px] px-4 py-6 sm:px-6">
         <h2 className="font-title text-4xl">Learn the idea</h2>
         {mission.idea && <div className="mt-4"><IdeaPanel idea={mission.idea} /></div>}

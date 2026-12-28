@@ -28,9 +28,9 @@ export default function LevelBoss({ lab, land, boss, code, onWin }: Props) {
   const next = (left: number) => { hit(left); setShields(SHIELDS); setRound(round + 1); };
   if (round === 1) return code(() => next(33));
   return (
-    <div className="flex h-full flex-col overflow-y-auto bg-pale">
+    <div className={`guard-fight ${round === -1 || round === 3 ? "guard-face" : ""}`}>
       <Stand guard={guard} art={boss.art} land={land} health={health} shields={shields} blow={blow} says={round === 3 ? guard.says[2] : says} fallen={round === 3} tall={round === -1} />
-      <div className="mx-auto w-full max-w-[1100px] px-4 py-4 sm:px-6">
+      <div className="guard-work">
         {round === -1 && <section>
           <h2 className="font-title text-4xl leading-tight">{guard.name}, {guard.title}</h2>
           <ol className="mt-3 grid gap-3 sm:grid-cols-3">{["Play the algorithm by hand. Every right move lands a hit.", guard.curse ? "It has spoiled your code with one mistake. Find it, and pass every test." : boss.task.brief, "Build an input that beats it for good."].map((t, i) => <li key={t} className="bg-nile p-3 text-white"><p className="font-bold text-[#ffd76a]">{i + 1}. {ROUNDS[i]}</p><p>{t}</p></li>)}</ol>
@@ -49,19 +49,19 @@ export default function LevelBoss({ lab, land, boss, code, onWin }: Props) {
 function Stand({ guard, art, land, health, shields, blow, says, fallen, tall }: { guard: Guard; art: string; land: string; health: number; shields: number; blow: Blow; says: string; fallen: boolean; tall: boolean }) {
   const hero = useHero();
   return (
-    <div className={`pixels relative shrink-0 overflow-hidden border-b-4 border-[#0b1220] bg-cover bg-[center_85%] ${tall ? "h-[clamp(210px,42dvh,420px)]" : "h-[clamp(150px,27dvh,270px)]"}`} style={{ backgroundImage: `linear-gradient(rgb(15 20 40 / .5), rgb(15 20 40 / .12)), url(/art/lands/${land}.webp)` }}>
+    <div className={`pixels relative guard-stand shrink-0 overflow-hidden border-b-4 border-[#0b1220] bg-cover bg-[center_85%] ${tall ? "h-[clamp(210px,42dvh,420px)]" : "h-[clamp(150px,27dvh,270px)]"}`} style={{ backgroundImage: `linear-gradient(rgb(15 20 40 / .5), rgb(15 20 40 / .12)), url(/art/lands/${land}.webp)` }}>
       <div className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center gap-x-5 gap-y-1 bg-night/80 px-4 py-2 text-white sm:px-6">
         <p className="font-title text-2xl leading-none">{guard.name}</p>
         <div className="h-4 min-w-32 flex-1 border-2 border-[#0b1220] bg-black/50" role="img" aria-label={`${guard.name}: ${health}% strength left`}><div id="guard-health" className="h-full bg-[#e0452c] transition-[width] duration-500" style={{ width: `${health}%` }} /></div>
         <p aria-label={`${shields} of ${SHIELDS} shields`}>{Array.from({ length: SHIELDS }, (_, i) => <span key={i} aria-hidden="true" className={`guard-shield ${i < shields ? "" : "opacity-25"}`} />)}</p>
       </div>
-      <div key={blow?.by === "boss" ? `h${blow.id}` : "h"} className={`absolute bottom-1 left-[12%] h-[52%] ${blow?.by === "boss" ? "stumble" : ""}`}><HeroArt id={hero} alive className="h-full" /></div>
-      <div className={`guard-${fallen ? "down" : guard.motion} absolute bottom-0 right-[10%] h-[74%]`}>
+      <div key={blow?.by === "boss" ? `h${blow.id}` : "h"} className={`guard-hero absolute bottom-1 left-[12%] h-[52%] ${blow?.by === "boss" ? "stumble" : ""}`}><HeroArt id={hero} alive className="h-full" /></div>
+      <div className={`guard-${fallen ? "down" : guard.motion} guard-body absolute bottom-0 right-[10%] h-[74%]`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img key={blow?.by === "hero" ? blow.id : 0} src={`/art/bosses/${art}.webp`} alt="" className={`pixels h-full object-contain ${blow?.by === "hero" ? "boss-hit" : ""}`} />
       </div>
       {blow && <div key={blow.id} aria-hidden="true" className={blow.by === "boss" ? `volley volley-${guard.throws}` : "volley volley-hero"}>{Array.from({ length: 5 }, (_, i) => <i key={i} style={{ "--i": i } as React.CSSProperties} />)}</div>}
-      <p id="guard-says" key={says} className="pop absolute right-[calc(10%+min(34vw,300px))] top-[34%] max-w-[min(46vw,340px)] border-4 border-[#0b1220] bg-white px-3 py-1.5 font-bold text-ink max-sm:left-3 max-sm:right-auto max-sm:top-[24%] max-sm:max-w-[60vw] max-sm:text-[15px]">{says}</p>
+      <p id="guard-says" key={says} className="guard-says pop absolute right-[calc(10%+min(34vw,300px))] top-[34%] max-w-[min(46vw,340px)] border-4 border-[#0b1220] bg-white px-3 py-1.5 font-bold text-ink max-sm:left-3 max-sm:right-auto max-sm:top-[24%] max-sm:max-w-[60vw] max-sm:text-[15px]">{says}</p>
     </div>
   );
 }

@@ -30,6 +30,12 @@ Every level follows the same road, with its own story, data, visualizer, code ta
 
 At the end you see what you learned, how your code did, and what to practise.
 
+### The screen follows the story
+
+No stage uses one fixed layout. A story fills the screen, one line at a time, while the camera flies to the place. The code editor stays hidden until the story needs it, and then opens as something in that land: a codex in the desert, a war table in the fortress, a terminal in the harbour. When code runs, the editor makes way for the action. After a failed test it comes back with the reason beside it, and after a win the land gets the screen.
+
+The editor can stand beside the world, along the bottom, float, lie open like a book or fill the screen. Drag its edge or use the arrow keys to resize it. The game remembers your choice, and **Look up** puts the editor away without losing your code. In front of a boss it never covers the fighters. In **Interact**, the space bar plays, the arrow keys step, and F fills the screen.
+
 ![Some of the bosses at the end of the levels](docs/level-bosses.jpg)
 
 ### The sixteen final bosses
@@ -142,6 +148,7 @@ src/
     bosses/         one file per final boss: story, film, questions, code and tests
     adventure/      where everything stands on each land's map (made by draw_worlds.py)
     atmosphere.ts   the weather and light of each land
+    presentation.ts how each land and level wants to be shown, and what holds its editor
     stories.ts      the tale of each land
     heroes.ts       the heroes to choose from
     guide.ts        everything Pip says
@@ -150,6 +157,7 @@ src/
     land/           a land's story, its adventure map (world/) and the list of levels
     battle/         the final bosses: stages/ and parts/, shared by all sixteen
     lab/            the visualizer, the search, the gaps, the level boss and the ending, shared by all 88 levels
+    stage/          the controller of the screen, the camera, the editor window and the things that hold it
     mission/        stages/ (one file per stage), show/ (the full-screen code run), parts/ (shared pieces)
     guide/          Pip the owl: speech, voice and what was already told
     hero/           choosing and drawing the hero
@@ -160,6 +168,7 @@ src/
     lessons/        step-by-step walkthroughs, fill-in lines and questions
     labs/           filming an algorithm, checking the player's input, cutting gaps
     battle/         pictures of data, and what a battle says about your skills
+    presentation/   what the screen shows at each moment, and what fits on it
     progress/       locks, levels and XP
     search-desert/  the 1,000-tomb game
   scenes/       The moving worlds, drawn with Phaser
@@ -186,6 +195,7 @@ Rules never depend on drawing, so a 3D view can replace the 2D one later.
 | The celebration | `src/features/mission/show/Celebration.tsx` |
 | A boss's words, questions or tests | `src/content/bosses/` |
 | What a level lets you explore, run, fill in or fight | `src/content/labs/` |
+| Where the editor opens in a land or level, and what holds it | `src/content/presentation.ts` |
 | Colours, buttons and sizes | `src/app/globals.css` |
 | What grows or stands in a land on the map | `scripts/art/draw_map.py` |
 

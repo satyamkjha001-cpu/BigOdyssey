@@ -41,7 +41,7 @@ function Puzzle({ language, lesson, onClear }: StageProps & { language: Language
   const chosen = picks[active];
   const wrongCount = gaps.filter((_, k) => !isRight(k)).length;
   return (
-    <div className="h-full overflow-y-auto bg-pale">
+    <div className="sheet h-full overflow-y-auto">
       <div className="mx-auto grid grid-cols-1 max-w-[1240px] items-start gap-x-8 gap-y-5 px-4 py-5 sm:px-6 md:grid-cols-2">
         <section>
           <h2 className="font-title text-4xl">Fill in the missing lines</h2>

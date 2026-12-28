@@ -38,6 +38,8 @@ import { Explore } from "./stages/Explore";
 import { Interact } from "./stages/Interact";
 import { Learn } from "./stages/Learn";
 import { Visualise } from "./stages/Visualise";
+import { STAGE_MODES } from "@/content/presentation";
+import Scenery from "@/features/stage/Scenery";
 
 const NAMES: Record<Stage, string> = { story: "Story", explore: "Explore", learn: "Learn", interact: "Interact", fill: "Fill in", code: "Code", boss: "Boss battle" };
 
@@ -103,41 +105,45 @@ export default function MissionPage({ slug }: { slug: string }) {
   const { quest, tale, idea } = content;
   // After a win in the full-screen show, one button leads to whatever comes next.
   const onward = following ? { label: `Next: ${NAMES[following]}`, onClick: () => setChosen(following) } : nextMission ? { label: `Next: ${nextMission.name}`, href: `/missions/${nextMission.slug}` } : { label: "Back to the treasure map", href: "/" };
-  const coding = { mission: slug, idea, theme: content.theme, xp: stageXp(info, stage), onward, onClear: clear };
+  const coding = { mission: slug, land: kingdom.slug, idea, theme: content.theme, xp: stageXp(info, stage), onward, onClear: clear };
   const lab = findLab(slug)!, task = (content.lesson ?? quest)!.task!;
   const boss = content.boss ?? { name: lab.guard.name, art: `levels/${slug}`, taunt: lab.guard.says[0], task };
   const parts = { slug, stage, cleared, onClear: clear };
   const props = { mission: content, lesson: content.lesson!, cleared, onward, onClear: clear };
+  // Story and coding bring their own camera. Everything else plays in front of the place of the level.
+  const mode = STAGE_MODES[stage], ownWorld = mode === "cinematic" || mode === "integrated-coding" || mode === "boss-battle";
   const talk = `${slug}:${stage}`;
   const place = kingdom.locations.find((l) => l.missions.includes(info))!.name;
   const talking = asked || (!info.quest && stage !== "story" && !!heard && !heard.includes(talk) && !cleared);
   return (
-    <main className="flex h-dvh flex-col overflow-hidden bg-pale">
-      <header className="bg-sea px-4 pt-3 text-white sm:px-6 short:flex short:items-end short:gap-5 short:pt-1">
-        <div className="mx-auto flex max-w-[1240px] items-center justify-between gap-4 short:mx-0 short:shrink-0 short:pb-1">
+    <main className="mission" data-mode={mode}>
+      <header className="mission-bar">
+        <div className="mission-name">
           <div className="min-w-0">
             <Link href={home} className="inline-flex min-h-8 items-center text-[15px] font-bold underline">{kingdom.name}</Link>
-            <h1 className="font-title text-2xl leading-none sm:text-4xl short:text-2xl">{info.name}</h1>
+            <h1 className="font-title text-2xl leading-none sm:text-3xl short:text-2xl">{info.name}</h1>
           </div>
           <div className="flex items-center gap-3">
             <button id="ask-pip" onClick={() => setAsked(true)} className="flex min-h-11 cursor-pointer items-center gap-1.5 border-2 border-[#e3b04b] bg-nile px-1.5 text-[15px] font-bold hover:brightness-125" aria-label="Ask Pip what to do"><PipArt className="h-9 w-9" /><span className="pr-1 max-sm:hidden short:hidden">Ask Pip</span></button>
             <div className="short:hidden"><XpBadge progress={progress} /></div>
           </div>
         </div>
-        <nav aria-label="Mission stages" className="mx-auto mt-2 max-w-[1240px] overflow-x-auto short:mx-0 short:mt-0 short:min-w-0 short:flex-1">
+        <nav aria-label="Mission stages" className="mission-stages">
           <ol className="flex w-max gap-1">
             {stages.map((s, i) => {
               const done = hasStage(progress, slug, s);
               const open = isStageOpen(progress, info, s);
               return <li key={s}><button id={`stage-${s}`} disabled={!open} aria-current={s === stage ? "step" : undefined} title={open ? undefined : `Clear ${NAMES[stages[i - 1]]} first`} onClick={() => setChosen(s)}
-                className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-t-lg px-3 font-bold ${s === stage ? "bg-pale text-ink" : open ? "cursor-pointer bg-nile hover:brightness-125" : "bg-nile/45 text-white/75"}`}>{done ? "✓ " : ""}{NAMES[s]}{!open && <Lock />}</button></li>;
+                className={`flex min-h-11 items-center gap-1.5 whitespace-nowrap px-3 font-bold ${s === stage ? "bg-pale text-ink" : open ? "cursor-pointer bg-nile hover:brightness-125" : "bg-nile/45 text-white/75"}`}>{done ? "✓ " : ""}{NAMES[s]}{!open && <Lock />}</button></li>;
             })}
           </ol>
         </nav>
       </header>
-      <div key={stage} className="min-h-0 flex-1">
+      <div key={stage} className={`mission-set set-${mode}`}>
+        {!ownWorld && <div className="play-world"><Scenery land={kingdom.slug} level={slug} shot={mode === "exploration" ? "near" : "close"} blur={mode !== "exploration"} /></div>}
+        <div className="mission-play">
         {stage === "story" && <StoryStage land={kingdom.slug} info={info} tale={tale!} guard={lab.guard} art={boss.art} onward={onward} onClear={clear} />}
-        {stage === "explore" && (quest ? <Scout lab={lab} land={kingdom.slug} scene={tale!.scene} onDone={clear} /> : <Explore {...props} />)}
+        {stage === "explore" && (quest ? <Scout lab={lab} scene={tale!.scene} onDone={clear} /> : <Explore {...props} />)}
         {stage === "learn" && <Parts {...parts} parts={[
           { id: "idea", name: "The idea", body: (done, go) => (quest ? <QuestLearn idea={idea!} goal={tale!.goal} onward={{ label: "", onClick: go }} onClear={done} /> : <Learn {...props} onClear={done} />) },
           ...(quest ? [{ id: "example", name: "Watch it", body: (done: () => void) => <Example name={idea!.name} frames={quest.example} onClear={done} /> }] : []),
@@ -155,10 +161,11 @@ export default function MissionPage({ slug }: { slug: string }) {
         {stage === "code" && <CodeStage {...coding} story={tale!.goal} task={task} trace={content.lesson?.trace} onUnaided={unaided} />}
         {stage === "boss" && <LevelBoss lab={lab} land={kingdom.slug} boss={boss} onWin={() => { clear(); setFinished(true); }}
           code={(won) => <CodeStage {...coding} onward={{ label: "The last blow", onClick: won }} onClear={() => {}} task={boss.task} boss={boss} start={lab.guard.curse && ((l) => cursed(task, lab.guard, l))} clue={lab.guard.curse?.clue} />} />}
+        </div>
       </div>
       {talking && <GuideDialog key={talk} lines={stageLines(stage, HEROES.find((h) => h.id === hero)!.name, place, content)} doneLabel={stage === "boss" ? "I'm ready" : "Let's go"} arrival={!asked && stage === "explore" ? place : undefined} onDone={() => { markHeard(talk); setAsked(false); }} />}
       {finished && <Complete item={itemOf(slug)!} land={kingdom.name} lab={lab} name={info.name} concept={info.concept} idea={idea!} xp={missionXp(info)} art={boss.art} map={{ href: home, name: kingdom.name }} next={nextMission && { href: `/missions/${nextMission.slug}`, name: nextMission.name }} onClose={() => setFinished(false)} />}
-      {cleared && (
+      {cleared && stage !== "story" && (
         <footer id="cleared" className="flex flex-wrap items-center justify-between gap-3 bg-[#ecc24e] px-4 py-2 sm:px-6 short:py-1">
           <p className="font-bold">{complete && !following ? (kingdomDone ? `${kingdom.name} is complete!` : `${info.name} is complete!`) : `${NAMES[stage]} cleared.`} +{stageXp(info, stage)} XP{complete && !following && nextMission ? ` ${nextMission.name} is unlocked.` : ""}</p>
           {following ? <button id="next-stage" className="btn btn-go" onClick={() => setChosen(following)}>Next: {NAMES[following]}</button>

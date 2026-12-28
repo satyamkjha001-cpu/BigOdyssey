@@ -11,7 +11,7 @@ export default function Closer({ lab, onDone, onward }: { lab: Lab; onDone: () =
   const [line, setLine] = useState(0);
   const shot = shots.find((s) => s.line === line) ?? shots[0];
   return (
-    <div className="h-full overflow-y-auto bg-pale">
+    <div className="sheet h-full overflow-y-auto">
       <div className="mx-auto max-w-[1100px] px-4 py-5 sm:px-6">
         <h2 className="font-title text-4xl leading-tight">How it works, line by line</h2>
         <p className="mt-1">Choose a line to see it at work.</p>

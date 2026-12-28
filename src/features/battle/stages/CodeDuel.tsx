@@ -9,6 +9,8 @@ import { runCode } from "@/game/judge/run";
 import { sizeOf, valueAt, type RunResult, type Test, type TestResult } from "@/game/judge/types";
 import CodeEditor from "@/features/mission/parts/CodeEditor";
 import { LanguagePicker, useLanguage } from "@/features/mission/parts/useLanguage";
+import Dock from "@/features/stage/Dock";
+import type { Play } from "@/features/stage/usePresentation";
 import Board from "../parts/Board";
 
 const n = (x: number) => x.toLocaleString("en-US");
@@ -16,7 +18,7 @@ const FAIL = { wrong: "Wrong answer", slow: "Too many steps", endless: "The loop
 /** More things than this don't fit on the board. */
 const FITS = 24;
 
-type Props = { battle: Battle; /** Every run, with the last test when all passed. */ onRun: (passed: boolean, last?: TestResult) => void; onHint: () => void; onHit: () => void; onFail: () => void; done: boolean; onDone: () => void };
+type Props = { battle: Battle; /** Says what the screen shows right now. */ play: Play; /** Every run, with the last test when all passed. */ onRun: (passed: boolean, last?: TestResult) => void; onHint: () => void; onHit: () => void; onFail: () => void; done: boolean; onDone: () => void };
 export default function CodeDuel(props: Props) {
   const language = useLanguage();
   return <Duel key={language} language={language} {...props} />;
@@ -46,10 +48,11 @@ function Replay({ battle, test, result, upto }: { battle: Battle; test: Test; re
   return <Board picture={battle.look({ list, target: test.target }, path)} label={path.length ? `Reading ${path.length}: position ${path.at(-1)}` : "Nothing read yet"} />;
 }
 
-function Duel({ battle, language, onRun, onHint, onHit, onFail, done, onDone }: Props & { language: Language }) {
+function Duel({ battle, play, language, onRun, onHint, onHit, onFail, done, onDone }: Props & { language: Language }) {
   const { task, slug } = battle, starter = starterFor(task, language), key = draftKey(task, slug, "boss", language);
   const [code, setCode] = useState(() => { try { return localStorage.getItem(key) ?? starter; } catch { return starter; } });
   useEffect(() => { try { localStorage.setItem(key, code); } catch { /* Not saved in private windows. */ } }, [key, code]);
+  const { phase, send } = play;
   const [busy, setBusy] = useState(false);
   const [run, setRun] = useState<RunResult | null>(null);
   const [hints, setHints] = useState(0);
@@ -72,32 +75,33 @@ function Duel({ battle, language, onRun, onHint, onHit, onFail, done, onDone }: 
     const timer = setTimeout(() => {
       if (upto < length) return setUpto(Math.min(length, upto + jump));
       if (shown <= k) { setShown(k + 1); if (failing) calls.current.onFail(); else calls.current.onHit(); }
-      if (failing || k === run.tests.length - 1) return setPlaying(false);
+      if (failing || k === run.tests.length - 1) { setPlaying(false); return send(failing ? "fail" : "pass"); }
       setK(k + 1); setUpto(0);
     }, upto < length ? wait : failing ? 200 : 650);
     return () => clearTimeout(timer);
-  }, [playing, upto, length, k, result, run, shown]);
+  }, [playing, upto, length, k, result, run, shown, send]);
 
   const go = async () => {
     if (busy || playing) return;
-    setBusy(true); setRun(null); setK(0); setUpto(0); setShown(0);
+    setBusy(true); send("run"); setRun(null); setK(0); setUpto(0); setShown(0);
     const next = await runCode(language, code, task, slug, "boss");
     const won = next.tests.length === task.tests.length && next.tests.every((t) => t.verdict === "pass");
     setRun(next); setBusy(false);
-    if (next.unavailable) return;
+    if (next.unavailable) return send("fail");
     if (!won) setFailures(failures + 1);
     calls.current.onRun(won, won ? next.tests.reduce((a, b) => (b.size >= a.size ? b : a)) : undefined);
-    if (next.tests.length) setPlaying(true); else calls.current.onFail();
+    if (next.tests.length) setPlaying(true); else { send("fail"); calls.current.onFail(); }
   };
-  const watch = (i: number) => { setK(i); setUpto(0); setPlaying(true); };
+  const watch = (i: number) => { setK(i); setUpto(0); setPlaying(true); send("watch"); };
   const over = !!run && !playing && !busy, bad = over ? run.tests.find((t) => t.verdict !== "pass") : undefined;
   const won = over && shown === task.tests.length && !bad;
   const start = useMemo(() => battle.look(battle.sample, []), [battle]);
   const hint = () => { setHints(hints + 1); onHint(); };
   const example = task.tests[0];
-  return (
-    <div className="duel">
-      <section>
+  const writing = play.view.editorVisible;
+  // While the code runs, the board has the room to itself. Afterwards it lies on the first page of the editor.
+  const board = (
+      <section className="duel-board">
         <Tests task={task} run={run} shown={shown} at={run ? k : -1} onWatch={over ? watch : undefined} />
         {result && run ? <Replay battle={battle} test={task.tests[k]} result={result} upto={upto} /> : <Board picture={start} label="The data your code will read" />}
         <div aria-live="polite">
@@ -106,15 +110,30 @@ function Duel({ battle, language, onRun, onHint, onHit, onFail, done, onDone }: 
           {playing && <p className="bb-panel font-bold">Test {k + 1}: {task.tests[k].name}. This is the path your code took.</p>}
           {run?.unavailable && <div id="verdict" className="bb-panel"><p className="font-title text-[26px]">The code didn&apos;t run</p><p>{run.unavailable}</p></div>}
           {over && (bad || run.syntax) && <div id="verdict" className="bb-panel !bg-ember text-white"><p className="font-title text-[26px] leading-tight">{bad ? `${FAIL[bad.verdict]} in “${bad.name}”` : "The code can't be read"}</p><p className="mt-1 break-words">{bad ? explain(bad) : run.syntax}</p></div>}
-          {won && <div id="verdict" className="bb-panel !bg-[#c3d48a]"><p className="font-title text-[26px] leading-tight">Every test passed</p><p>Your code has cracked the {battle.defence.name}. One question is left: could it be done with less work?</p><button id="code-done" className="btn btn-go mt-3" onClick={onDone}>Make it better</button></div>}
+          {won && <div id="verdict" className="bb-panel !bg-[#c3d48a]"><p className="font-title text-[26px] leading-tight">Every test passed</p><p>Your code has cracked the {battle.defence.name}. One question is left: could it be done with less work?</p><button id="code-done" className="btn btn-go mt-3" onClick={onDone}>Make it better</button><button id="open-editor" className="btn ml-3" onClick={() => send("open")}>Look at my code</button></div>}
         </div>
       </section>
-      <section className="bb-panel duel-code">
-        <h2 className="font-title text-3xl leading-none">{task.title}</h2>
+  );
+  return (
+    <div className="play play-boss" data-phase={phase} data-place={play.view.editorPosition} style={{ "--size": `${play.view.size}%` } as React.CSSProperties}>
+      {phase === "world" && (
+        <section className="tale" aria-label="Before you write">
+          <p className="font-title text-2xl leading-none text-ember">{battle.name} drops its guard</p>
+          <p className="mt-1 max-w-[70ch] text-lg">There is a crack in the {battle.defence.name}, just wide enough for a program. {task.brief}</p>
+          <button id="open-editor" className="btn btn-go mt-3" onClick={() => send("open")}>{code === starter ? "Strike with code" : "Back to my code"}</button>
+        </section>
+      )}
+      {!writing && phase !== "world" && board}
+      <Dock play={play}>
+        <div className="dock-read">
+        {writing && (phase === "trouble" ? board : <details className="mb-3" open={play.view.editorPosition === "bottom"}><summary className="min-h-11 cursor-pointer py-2 font-bold">The data your code will read</summary>{board}</details>)}
+        <h3 className="font-title text-3xl leading-none">{task.title}</h3>
         <p className="mt-2">{task.brief}</p>
         <p className="mt-1.5 text-[15px]"><strong>Example:</strong> {task.tree || task.chain ? `the ${task.tree ? "tree" : "path"} on the board, with ${task.params[1]} = ${example.target},` : task.text && !task.params[1] ? `${task.params[0]} = ${inCode(textOf(example.list))}` : task.graph === "near" ? `${task.params[0]} = [${nearIn(task, example.list).map((x) => `[${x.join(", ")}]`).join(", ")}]` : task.words ? `${task.params[0]} = [${wordsIn(example.list).map(inCode).join(", ")}], ${task.params[1]} = ${inCode(lowOf(example.target!))}` : task.params.map((p, i) => `${p} = ${i ? example.target : `[${Array.isArray(example.list) ? example.list.join(", ") : ""}]`}`).join(", ")} gives {answerText(example.expected, task.gives)}.</p>
         {task.trie && <pre id="node-class" className="mt-2 overflow-x-auto bg-[#111a2b] px-3 py-2 font-mono text-[14px] leading-6 text-white">{nodeClass(task, language)}</pre>}
-        <div className="my-3 flex flex-wrap items-center gap-x-4 gap-y-1"><LanguagePicker disabled={busy || playing} /><p className="text-[15px]">{readingOf(task, language)}</p></div>
+        </div>
+        <div className="dock-write">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1"><LanguagePicker disabled={busy || playing} /><p className="text-[15px]">{readingOf(task, language)}</p></div>
         <CodeEditor id="code" indent={language === "javascript" ? 2 : 4} value={code} onChange={setCode} onRun={go} />
         <div className="mt-3 flex flex-wrap gap-3">
           <button id="run" className="btn btn-go flex-1 basis-40" disabled={busy || playing} onClick={go}>{busy ? "Running" : "Attack with this code"}</button>
@@ -127,7 +146,8 @@ function Duel({ battle, language, onRun, onHint, onHit, onFail, done, onDone }: 
           {hints > 0 && <ol className="mt-1 list-decimal space-y-1 pl-6">{task.hints.slice(0, hints).map((h) => <li key={h}>{h}</li>)}</ol>}
           {failures > 1 && <details className="mt-1"><summary className="min-h-11 cursor-pointer py-2 font-bold">See the plan again</summary><ol className="list-decimal pl-6">{battle.plan.map((p) => <li key={p}>{p}</li>)}</ol></details>}
         </div>
-      </section>
+        </div>
+      </Dock>
     </div>
   );
 }

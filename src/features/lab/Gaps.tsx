@@ -17,7 +17,7 @@ export default function Gaps({ lab, task, onDone }: { lab: Lab; task: Task; onDo
   const all = solved.length === lab.gaps.length;
   useEffect(() => { if (all) onDone(); }, [all, onDone]);
   return (
-    <div className="h-full overflow-y-auto bg-pale">
+    <div className="sheet h-full overflow-y-auto">
       <div className="mx-auto max-w-[1000px] px-4 py-5 sm:px-6">
         <h2 className="font-title text-4xl leading-tight">Something is missing</h2>
         <p className="mt-1 mb-3 max-w-[70ch]">{task.brief} Type what belongs in the gap. Anything that makes the program work is right.</p>
