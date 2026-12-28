@@ -137,11 +137,11 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
 /* ---- The full-screen show of the player's code ---- */
 .show { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: clip; color: var(--color-ink); }
 .show[open] { display: flex; flex-direction: column; }
-/* The same layers as the walking world: ground, near scenery, far hills, sky. */
-.show-meadow { --art: url(/art/worlds/realm-meadow-ground.webp), url(/art/worlds/realm-meadow-mid.webp), url(/art/worlds/realm-meadow-far.webp), url(/art/worlds/realm-meadow-sky.webp); }
-.show-desert { --art: url(/art/worlds/realm-desert-ground.webp), url(/art/worlds/realm-desert-mid.webp), url(/art/worlds/realm-desert-far.webp), url(/art/worlds/realm-desert-sky.webp); }
-.show { --land: clamp(84px, 17dvh, 150px); background-color: #4fa3d1; background-image: var(--art); background-repeat: repeat-x; image-rendering: pixelated;
+/* Four layers of the land, set by Show.tsx: ground, near scenery, far hills, sky. */
+.show { --land: clamp(84px, 17dvh, 150px); background-color: #4fa3d1; background-repeat: repeat-x; image-rendering: pixelated;
   background-size: auto var(--land), auto calc(var(--land) * 2.4), auto calc(var(--land) * 2.4), max(100vw, 178dvh) 100%; background-position: 50% 100%, 50% calc(100% - var(--land) * .8), 30% calc(100% - var(--land) * 1), 50% 0; }
+/* Half a tile further on, the landmark stands at the side instead of behind the nodes. */
+.show-aside { background-position: 50% 100%, calc(50% + var(--land) * 4.43) calc(100% - var(--land) * .8), 30% calc(100% - var(--land) * 1), 50% 0; }
 /* The boxes stand on the ground. Their size follows the screen and how many there are. */
 .show-row { --box: min(calc(94vw / var(--boxes)), 19dvh, 124px); position: absolute; left: 50%; bottom: calc(var(--land) * .84); width: calc(var(--box) * var(--boxes)); transform: translateX(-50%); }
 .show-row-long { width: min(94vw, 1240px); --box: clamp(52px, 12dvh, 92px); }

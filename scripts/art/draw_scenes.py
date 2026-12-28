@@ -7,7 +7,8 @@ Pictures are drawn small and enlarged with hard edges:
     scene-<land>.webp            480 x 200, behind a land's story and title
     realm-<theme>-<layer>.webp   the walkable world, in layers that repeat sideways
     desert-*.webp, tomb*.webp    Search Desert by day and by night
-    show/*                       the treasure chest and stone boxes of the full-screen code run
+    show/*                       the treasure chest of the full-screen code run
+    show/<land>/<layer>.webp     the land behind that run, and one box of its stone
     golem, king, scorpion, mummy, cobra, djinn, sphinx, scarab, sun, stone-*, hill-*
 """
 import math
@@ -104,6 +105,11 @@ def put(im, art, x, foot, shadow=True):
         if shadow:
             sh = Image.new("RGBA", (art.width + 6, 9)); ImageDraw.Draw(sh).ellipse([0, 0, art.width + 5, 8], fill=(16, 22, 40, 80)); cut = max(0, -(left - 2)); im.alpha_composite(sh.crop((cut, 0, sh.width, min(9, im.height - foot + 5))), (max(0, left - 2), foot - 5))
         cx, cy = max(0, -left), max(0, -top); im.alpha_composite(art.crop((cx, cy, art.width, art.height)), (max(0, left), max(0, top)))
+
+
+def haze(art, low, t):
+    """Mixes a picture with the colour of the horizon, so it looks further away."""
+    q = np.array(art); q[..., :3] = (q[..., :3] * (1 - t) + np.array(low) * t).astype(np.uint8); return Image.fromarray(q)
 
 
 # ---------- the sixteen story scenes ----------
@@ -335,11 +341,45 @@ def chest(is_open):
     save(s.finish(), "show/chest-open" if is_open else "show/chest", 4)
 
 
-def show_block(theme):
-    """One box of the array. The full-screen show lines up many of these."""
-    p = STONE if theme == "meadow" else SAND; s = Sprite(30, 34); s.wall(0, 0, 30, 34, p, 0); s.rect(0, 0, 30, 2, p[0]); s.rect(0, 32, 30, 2, p[3]); s.rect(28, 0, 2, 34, p[3]); s.rect(0, 0, 1, 34, p[0]); s.rect(4, 7, 22, 18, p[3]); s.rect(5, 8, 20, 16, INK)
+# What the boxes of each land are cut from: four shades, light to dark.
+ROCKS = {
+    "array-kingdom": STONE, "search-desert": SAND, "sorting-volcano": pal("b98a86 8a6064 624049 3f2835"), "string-woods": BROWN, "linked-list-riverlands": pal("d6e6e6 a3bfc4 72929d 4a6674"),
+    "stack-fortress": pal("e6e4e4 b7b5bd 86859a 595a72"), "queue-city": pal("f0b08c cc7c5c 9c5444 6a3636"), "hash-harbour": pal("e2bd8a b98a58 8a6040 5a3d2e"), "recursion-mountains": pal("f4fbff c3dbec 8fb0cf 6283a8"),
+    "tree-kingdom": pal("d9b076 a87d4a 785433 4d3524"), "trie-grove": pal("a9d0b6 74a58c 4b7a6c 2f5350"), "graph-empire": pal("f2d2a4 cda071 9d724f 6c4a38"), "dynamic-programming-kingdom": pal("fbe3e6 dcb0c4 ab7c9e 764f74"),
+    "greedy-kingdom": pal("fff0a4 eec24c c08a2e 85581f"), "bit-lighthouse": pal("bccbd6 869cb0 5b7089 3a4a63"), "complexity-citadel": pal("e6dcf8 b6a4dc 8570b4 57467f"),
+}
+
+
+def backdrop(slug):
+    """The land behind the full-screen code run, in layers that repeat sideways, and one box of its stone."""
+    i = SLUGS.index(slug); top, low, light, night = MOODS[slug]; top, low, light = rgb(top), rgb(low), rgb(light); tones = pal(LANDS[slug][1]); r = np.random.default_rng(i + 90)
+    clear = lambda h: Image.new("RGBA", (480, h)); out = f"show/{slug}"; (ROOT / f"public/art/{out}").mkdir(parents=True, exist_ok=True)
+    im = sky(480, 250, top, low)
+    if night: stars(im, i, 130, 150)
+    # The sun stays near the middle, where a narrow screen still shows it.
+    sun(im, 206 + i * 7 % 26, 62 + i * 5 % 12, 15, light, night)
+    pale = blend(low, (255, 255, 255), 0.55) if not night else blend(top, low, 0.55)
+    for x, y, q in ((20, 46, 17), (118, 82, 12), (170, 30, 11), (330, 40, 18), (420, 88, 13)): cloud(im, x, y + int(r.integers(-6, 7)), q, pale, blend(top, low, 0.4))
+    save(im.convert("RGB"), f"{out}/sky", 2)
+    kinds = GROWS[i]; ws = np.array([k[1] for k in kinds], float); ws /= ws.sum(); grown = lambda: kinds[r.choice(len(kinds), p=ws)][0](int(r.integers(1, 9999)))
+    far = clear(130)
+    if slug in ("recursion-mountains", "sorting-volcano", "stack-fortress", "complexity-citadel", "bit-lighthouse", "graph-empire"):
+        snow = i in (8, 15); rock = [blend(c, low, 0.5) for c in (pal("b9c6dc 8f9fbe 6b7a9e 525f84") if snow else pal("b98f7a 93695c 6e4a4a 523a42"))]
+        for k in range(9): put(far, mountain(int(r.integers(70, 112)), int(r.integers(44, 74)), 50 * i + k, rock, 0.4 if snow else 0), k * 54 + 8, 96, False)
+        ridge(far, 88, 12, i + 3, [blend(c, low, 0.5) for c in tones[1:]])
+    else:
+        ridge(far, 62, 36, i + 3, [blend(c, low, 0.6) for c in tones[1:]]); line = ridge(far, 84, 22, i + 8, [blend(c, low, 0.38) for c in tones[1:]])
+        for x in range(26, 480, 62): put(far, haze(grown(), low, 0.45), x + int(r.integers(-9, 10)), int(line[x]) + 5, False)
+    save(far, f"{out}/far", 2)
+    mid = clear(130); line = ridge(mid, 112, 14, i + 21, [blend(c, low, 0.12) for c in tones[1:]])
+    # A little haze, so that scenery never competes with the boxes in front of it. The landmark has the middle to itself.
+    for x in list(range(12, 200, 38)) + list(range(356, 480, 38)): put(mid, haze(crisp(grown()), low, 0.3), x + int(r.integers(-6, 7)), min(126, int(line[x]) + 9))
+    s = Sprite(62, 43); LANDS[slug][0](s); put(mid, haze(crisp(s.finish()), low, 0.12), 276, min(126, int(line[276]) + 8))
+    save(mid, f"{out}/mid", 2)
+    g = clear(60); ground(g, 3, tones, i + 9, 0.2); save(g, f"{out}/ground", 2)
+    p = ROCKS[slug]; s = Sprite(30, 34); s.wall(0, 0, 30, 34, p, 0); s.rect(0, 0, 30, 2, p[0]); s.rect(0, 32, 30, 2, p[3]); s.rect(28, 0, 2, 34, p[3]); s.rect(0, 0, 1, 34, p[0]); s.rect(4, 7, 22, 18, p[3]); s.rect(5, 8, 20, 16, INK)
     for x, y in ((3, 28), (4, 29), (24, 4), (25, 5), (25, 28), (12, 29), (13, 29)): s.dot(x, y, p[3])
-    save(s.finish(), f"show/block-{theme}", 4)
+    save(s.finish(), f"{out}/block", 4)
 
 
 def sphinx():
@@ -357,5 +397,5 @@ def sphinx():
 if __name__ == "__main__":
     # Every picture is independent, so four are drawn at a time.
     with ProcessPoolExecutor(4) as pool:
-        jobs = [pool.submit(scene, x) for x in SLUGS] + [pool.submit(realm, t) for t in ("meadow", "desert")] + [pool.submit(desert, n) for n in ("day", "night")] + [pool.submit(f) for f in (tomb, golem, scorpion, mummy, cobra, djinn, sphinx, sun_sprite)] + [pool.submit(golem, True)] + [pool.submit(chest, o) for o in (True, False)] + [pool.submit(show_block, t) for t in ("meadow", "desert")]
+        jobs = [pool.submit(scene, x) for x in SLUGS] + [pool.submit(realm, t) for t in ("meadow", "desert")] + [pool.submit(desert, n) for n in ("day", "night")] + [pool.submit(f) for f in (tomb, golem, scorpion, mummy, cobra, djinn, sphinx, sun_sprite)] + [pool.submit(golem, True)] + [pool.submit(chest, o) for o in (True, False)] + [pool.submit(backdrop, x) for x in SLUGS]
         for job in jobs: job.result()

@@ -1,5 +1,7 @@
 // The full-screen show points at the right box for every playable task.
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { KINGDOMS } from "@/content/curriculum";
 import { MISSIONS } from "@/content/missions";
 import type { TestResult } from "@/game/judge/types";
 import { cheerFor, lengthOf, momentAt, prizeAt } from "./showPlan";
@@ -7,6 +9,12 @@ import { cheerFor, lengthOf, momentAt, prizeAt } from "./showPlan";
 const result = (size: number, path: number[], extra: Partial<TestResult> = {}): TestResult => ({ name: "", size, limit: 100, verdict: "pass", steps: path.length, path, expected: 0, ...extra });
 
 describe("the full-screen show", () => {
+  it("has a backdrop of its own for every land", () => {
+    for (const layer of ["ground", "mid", "far", "sky", "block"]) {
+      const art = KINGDOMS.map(({ slug }) => { const f = `public/art/show/${slug}/${layer}.webp`; expect(existsSync(f), f).toBe(true); return readFileSync(f).toString("base64"); });
+      expect(new Set(art).size, layer).toBe(KINGDOMS.length);
+    }
+  });
   it("puts the prize where the answer really is", () => {
     for (const m of MISSIONS) for (const task of [m.lesson?.task, m.quest?.task, m.boss?.task]) for (const test of task?.tests ?? []) {
       const size = Array.isArray(test.list) ? test.list.length : test.list.n;

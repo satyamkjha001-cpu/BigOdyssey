@@ -105,7 +105,7 @@ export default function MissionPage({ slug }: { slug: string }) {
   const { quest, tale, idea } = content;
   // After a win in the full-screen show, one button leads to whatever comes next.
   const onward = following ? { label: `Next: ${NAMES[following]}`, onClick: () => setChosen(following) } : nextMission ? { label: `Next: ${nextMission.name}`, href: `/missions/${nextMission.slug}` } : { label: "Back to the treasure map", href: "/" };
-  const coding = { mission: slug, land: kingdom.slug, idea, theme: content.theme, xp: stageXp(info, stage), onward, onClear: clear };
+  const coding = { mission: slug, land: kingdom.slug, idea, xp: stageXp(info, stage), onward, onClear: clear };
   const lab = findLab(slug)!, task = (content.lesson ?? quest)!.task!;
   const boss = content.boss ?? { name: lab.guard.name, art: `levels/${slug}`, taunt: lab.guard.says[0], task };
   const parts = { slug, stage, cleared, onClear: clear };

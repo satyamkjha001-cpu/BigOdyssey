@@ -16,7 +16,7 @@ import { map, trie } from "@/content/labs/make";
 import Board from "@/features/mission/parts/Board";
 import { runCode } from "@/game/judge/run";
 import type { RunResult, Task } from "@/game/judge/types";
-import type { Boss, Idea, Theme } from "@/content/missions";
+import type { Boss, Idea } from "@/content/missions";
 import type { Algorithm } from "@/game/lessons/trace";
 import { codeIn } from "@/game/lessons/trace-code";
 import { BONUS_XP } from "@/game/progress/progress";
@@ -94,7 +94,7 @@ function Facts({ task, language }: { task: Task; language: Language }) {
   );
 }
 
-type Props = { mission: string; land: string; theme: Theme; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string };
+type Props = { mission: string; land: string; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string };
 
 /** Write code, run it, and watch it play out. With a boss, every test passed is a hit. */
 export default function CodeStage(props: Props) {
@@ -103,7 +103,7 @@ export default function CodeStage(props: Props) {
   return <Workbench key={language} language={language} {...props} />;
 }
 
-function Workbench({ language, mission, land, theme, task, boss, xp, onward, idea, trace, onClear, onUnaided, start, clue, story }: Props & { language: Language }) {
+function Workbench({ language, mission, land, task, boss, xp, onward, idea, trace, onClear, onUnaided, start, clue, story }: Props & { language: Language }) {
   const hero = useHero();
   const stage = boss ? "boss" : "code";
   const starter = start?.(language) ?? starterFor(task, language);
@@ -254,7 +254,7 @@ function Workbench({ language, mission, land, theme, task, boss, xp, onward, ide
             })}
           </ol>
       </section>
-      {open && !!run?.tests.length && <Show task={task} tests={run.tests} theme={theme} boss={boss} xp={xp} onward={onward} onEnd={finish} onClose={() => setOpen(false)} />}
+      {open && !!run?.tests.length && <Show task={task} tests={run.tests} land={land} boss={boss} xp={xp} onward={onward} onEnd={finish} onClose={() => setOpen(false)} />}
     </div>
   );
 }

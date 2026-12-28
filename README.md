@@ -69,7 +69,7 @@ Every level ends with an **item**, and the item is that level's technique as a t
 
 ## Your code on the big screen
 
-Press **Run** and every test is performed: the hero leaps to each box your code reads, in the order it reads them.
+Press **Run** and every test is performed: the hero leaps to each box your code reads, in the order it reads them. The run plays in front of the land the level belongs to.
 
 ![The hero acting out a search](docs/show.jpg)
 
@@ -206,7 +206,7 @@ All pictures are drawn by Python programs that need numpy and Pillow:
 | Command | Draws |
 |---|---|
 | `python3 scripts/art/draw_map.py` | The world map, lit as a small 3D landscape by `relief.py` |
-| `python3 scripts/art/draw_scenes.py` | Story scenes, mission worlds, bosses and the treasure chest |
+| `python3 scripts/art/draw_scenes.py` | Story scenes, mission worlds, the lands behind the code run, bosses and the treasure chest |
 | `python3 scripts/art/draw_worlds.py [land]` | The adventure maps. `places.py` builds one place for each level |
 | `python3 scripts/art/draw_bosses.py` | The final bosses and their moving parts |
 | `python3 scripts/art/draw_level_bosses.py [level]` | The boss at the end of each level |
