@@ -6,6 +6,7 @@ import { useProgress } from "@/features/account/store";
 import { findKingdom, missionsOf } from "@/content/curriculum";
 import { holdsItem, isMissionCleared, NO_PROGRESS, isKingdomComplete, isKingdomOpen } from "@/game/progress/progress";
 import AccountLink from "@/features/account/AccountLink";
+import { GAMES } from "@/content/games";
 import { STORIES } from "@/content/stories";
 import Opening from "./Opening";
 import { markHeard, useHeard } from "@/features/guide/useHeard";
@@ -34,6 +35,9 @@ export default function KingdomPage({ slug }: { slug: string }) {
   const won = missionsOf(k).filter((x) => isMissionCleared(progress, x)).length, all = missionsOf(k).length;
   const items = itemsOf(k), held = items.filter((x) => holdsItem(progress, x.level));
   const status = isKingdomComplete(progress, k) ? `You hold ${seal}.` : `Clear every level to win ${seal}.`;
+  const game = isKingdomOpen(progress, k) ? GAMES[slug] : undefined;
+  // eslint-disable-next-line @next/next/no-img-element
+  const door = game && <Link id="play-door" href={`/kingdoms/${slug}/play`} className="play-door" title={game.line}><img src="/art/games/shield-3.webp" alt="" /><span>Play {game.name}</span></Link>;
   const choices = (
     <>
       <button id="toggle-view" className="hud-link" onClick={() => { setList(!list); scrollTo(0, 0); }}>{list ? "Show the map" : "Show as a list"}</button>
@@ -65,10 +69,11 @@ export default function KingdomPage({ slug }: { slug: string }) {
       {list ? (
         <div className="px-4 pb-16 pt-6 sm:px-6" style={{ background: `color-mix(in srgb, ${k.land[0]} 45%, #f0deb0)` }}>
           <p className="mx-auto mb-4 max-w-[900px] text-lg">{k.topic}. {status}</p>
+          {door && <div className="mx-auto mb-4 max-w-[900px]">{door}</div>}
           <LevelTrail land={k} progress={progress} />
           <div className="mx-auto mt-6 max-w-[900px]"><Achievements progress={progress} /></div>
         </div>
-      ) : <AdventureMap key={slug} land={k} progress={progress} />}
+      ) : <div className="relative flex min-h-0 flex-1 flex-col"><AdventureMap key={slug} land={k} progress={progress} />{door && <div className="absolute left-3 top-3 z-10">{door}</div>}</div>}
     </main>
   );
 }

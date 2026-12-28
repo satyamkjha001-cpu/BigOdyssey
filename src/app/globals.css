@@ -138,10 +138,10 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
 .show { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: clip; color: var(--color-ink); }
 .show[open] { display: flex; flex-direction: column; }
 /* Four layers of the land, set by Show.tsx: ground, near scenery, far hills, sky. */
-.show { --land: clamp(84px, 17dvh, 150px); background-color: #4fa3d1; background-repeat: repeat-x; image-rendering: pixelated;
+.show, .tw { --land: clamp(84px, 17dvh, 150px); background-color: #4fa3d1; background-repeat: repeat-x; image-rendering: pixelated;
   background-size: auto var(--land), auto calc(var(--land) * 2.4), auto calc(var(--land) * 2.4), max(100vw, 178dvh) 100%; background-position: 50% 100%, 50% calc(100% - var(--land) * .8), 30% calc(100% - var(--land) * 1), 50% 0; }
 /* Half a tile further on, the landmark stands at the side instead of behind the nodes. */
-.show-aside { background-position: 50% 100%, calc(50% + var(--land) * 4.43) calc(100% - var(--land) * .8), 30% calc(100% - var(--land) * 1), 50% 0; }
+.show-aside, .tw { background-position: 50% 100%, calc(50% + var(--land) * 4.43) calc(100% - var(--land) * .8), 30% calc(100% - var(--land) * 1), 50% 0; }
 /* The boxes stand on the ground. Their size follows the screen and how many there are. */
 .show-row { --box: min(calc(94vw / var(--boxes)), 19dvh, 124px); position: absolute; left: 50%; bottom: calc(var(--land) * .84); width: calc(var(--box) * var(--boxes)); transform: translateX(-50%); }
 .show-row-long { width: min(94vw, 1240px); --box: clamp(52px, 12dvh, 92px); }
@@ -566,3 +566,66 @@ body { background: #f5e6c0; color: #241c2c; font: 500 17px/1.45 var(--font-body-
   .guard-face .guard-hero { left: 16%; bottom: 330px; height: 26%; } .guard-face .guard-body { right: 16%; bottom: 320px; height: 44%; }
   .guard-face .guard-says { left: auto; right: 40%; top: 18%; max-width: 340px; }
 }
+
+/* ---- The Shield Tower, the mini-game of Stack Fortress ---- */
+.tw { position: relative; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; user-select: none; touch-action: manipulation; color: var(--color-ink);
+  --slab: min(21vw, 20dvh, 150px); }
+.tw-bar .hud-btn { flex: none; }
+.tw-bar > div:only-of-type { margin-right: auto; }
+.tw-bar { display: flex; align-items: center; gap: 14px; padding: 6px 12px; background: var(--color-sea); border-bottom: 4px solid #e3b04b; color: #fff; }
+.tw-facts { display: flex; gap: 16px; margin-left: auto; font-weight: 700; text-align: center; white-space: nowrap; }
+.tw-facts dt { font-size: 14px; line-height: 1.1; }
+.tw-facts dd { font: 400 24px/1 var(--font-title); }
+.tw-facts > div { display: flex; flex-direction: column; justify-content: center; }
+.tw-shield { display: grid; place-items: center; width: var(--slab); aspect-ratio: 46 / 16; background-size: 100% 100%; image-rendering: pixelated; color: #fff; font-size: calc(var(--slab) * .2); line-height: 1; }
+/* Orders */
+.tw-orders { display: flex; align-items: stretch; gap: 10px; width: min(940px, 100%); margin: 0 auto; padding: 10px 12px 0; }
+.tw-hild { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; background: var(--color-pale); border: 4px solid #0b1220; cursor: pointer; }
+.tw-hild .local { width: auto; }
+.tw-want { display: grid; justify-items: center; gap: 4px; }
+.tw-patience { width: 100%; height: 10px; border: 2px solid #0b1220; background: #0b122044; }
+.tw-patience i { display: block; height: 100%; transition: width .1s linear; }
+.tw-ready { outline: 4px solid #ffe27a; box-shadow: 0 0 24px #ffe27a; }
+.tw-then { flex: 1; min-width: 0; padding: 6px 10px; background: #172033d9; color: #fff; }
+.tw-then ol { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 4px; }
+.tw-then .tw-shield { --slab: clamp(52px, 13vw, 84px); font-size: 17px; }
+/* The hero and what to do next */
+.tw-middle { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 4px 12px; }
+.tw-hero { position: relative; min-width: var(--slab); display: grid; place-items: center; align-self: end; }
+.tw-hero > svg { height: clamp(70px, 17dvh, 170px); }
+.tw-hero > span { position: absolute; bottom: 96%; filter: drop-shadow(0 6px 0 #0b122055); }
+.tw-say { width: min(330px, 52vw); }
+.tw-say > p:not(:empty) { padding: 6px 12px; background: #fff; border: 3px solid #0b1220; font-weight: 700; }
+.tw-log { min-height: 4.6em; margin-top: 6px; padding: 6px 12px; background: #172033d9; color: #ffe27a; font: 500 15px/1.4 ui-monospace, Menlo, monospace; white-space: pre; overflow: hidden; }
+.tw-log li:not(:last-child) { opacity: .6; }
+/* The yard */
+.tw-yard { display: flex; align-items: end; justify-content: center; gap: clamp(4px, 2vw, 30px); padding: 0 6px calc(var(--land) * .14); }
+.tw-yard button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: end; cursor: pointer; }
+.tw-yard button:disabled { cursor: default; }
+.tw-yard img { width: calc(var(--slab) * 1.12); max-width: none; }
+.tw-pile { display: flex; flex-direction: column-reverse; margin-bottom: calc(var(--slab) * -.08); }
+.tw-pile .tw-shield, .tw-gap { margin-top: calc(var(--slab) * -.05); }
+.tw-gap { width: var(--slab); aspect-ratio: 46 / 16; border: 2px dashed #0b12204d; }
+.tw-open .tw-gap { border-color: #0b1220aa; background: #ffffff2e; }
+.tw-top { animation: tw-land .18s ease-out; }
+@keyframes tw-land { from { transform: translateY(-40%); } }
+.tw-yard button:hover:not(:disabled) .tw-top, .tw-cart:hover:not(:disabled) .tw-shield { filter: brightness(1.18); }
+.tw-cart .tw-shield { margin-bottom: calc(var(--slab) * -.06); }
+.tw-queue { padding: 1px 8px; margin-bottom: 4px; background: #172033d9; color: #fff; font-weight: 700; font-size: 15px; white-space: nowrap; }
+.tw-name { margin-top: 4px; padding: 0 10px; background: #172033; color: #fff; font-weight: 700; }
+.tw-name kbd { margin-left: 4px; padding: 0 5px; background: #fff3; font: inherit; font-size: 13px; }
+@media (pointer: coarse) { .tw-name kbd { display: none; } }
+/* Before, between and after the waves */
+.tw-cover { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 76px 14px 14px; background: #0b122080; overflow-y: auto; }
+.tw-card { width: min(520px, 100%); padding: 20px 22px; background: var(--color-pale); border: 4px solid #0b1220; outline: 4px solid #e3b04b; }
+/* Low and wide: orders and advice share the left, the yard takes the right. */
+@media (max-height: 500px) and (min-width: 560px) {
+  .tw { display: grid; grid-template: auto auto 1fr / minmax(0, 1fr) auto; --slab: min(11vw, 25dvh); }
+  .tw-bar { grid-column: 1 / -1; } .tw-orders { grid-area: 2 / 1; } .tw-middle { grid-area: 3 / 1; align-items: end; } .tw-yard { grid-area: 2 / 2 / 4 / 3; } .tw-log { display: none; }
+  .tw-then .tw-shield { --slab: 46px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .tw-top { animation: none; } }
+/* The door to a land's mini-game, on its map. */
+.play-door { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 4px 14px 4px 8px; background: var(--color-ember); border: 3px solid #e3b04b; color: #fff; font-weight: 700; line-height: 1.15; }
+.play-door:hover { filter: brightness(1.15); }
+.play-door img { width: 54px; image-rendering: pixelated; }

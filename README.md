@@ -67,6 +67,10 @@ Pip the owl greets you by your hero's name, welcomes you to each land, tells its
 
 Every level ends with an **item**, and the item is that level's technique as a tool: the Twin Compass moves two pointers, the Halving Blade cuts a sorted row in half. A land's final boss stays hidden until you hold all of its items. Then it raises one ward for each. A ward is a problem without the name of its technique, so you have to see which item fits, and the item then runs its real algorithm on the boss's data.
 
+## The Shield Tower
+
+Stack Fortress has a mini-game, reached from its map. Shields arrive on a cart, Captain Hild calls for them in an order you can see, and only the top of a tower can be touched. Every wave can be cleared without digging, by a player who never covers a shield that is wanted sooner. That is the whole idea of a stack. It can be played without a clock, and it gives no XP, only a best score kept in the browser.
+
 ## Your code on the big screen
 
 Press **Run** and every test is performed: the hero leaps to each box your code reads, in the order it reads them. The run plays in front of the land the level belongs to.
@@ -152,6 +156,7 @@ src/
     stories.ts      the tale of each land
     heroes.ts       the heroes to choose from
     guide.ts        everything Pip says
+    games.ts        which land has a mini-game
   features/     The screens, one folder each
     map/            the world map and its cards
     land/           a land's story, its adventure map (world/) and the list of levels
@@ -159,6 +164,7 @@ src/
     lab/            the visualizer, the search, the gaps, the level boss and the ending, shared by all 88 levels
     stage/          the controller of the screen, the camera, the editor window and the things that hold it
     mission/        stages/ (one file per stage), show/ (the full-screen code run), parts/ (shared pieces)
+    play/           the screens of the mini-games
     guide/          Pip the owl: speech, voice and what was already told
     hero/           choosing and drawing the hero
     account/        sign-in and saved progress
@@ -169,6 +175,7 @@ src/
     labs/           filming an algorithm, checking the player's input, cutting gaps
     battle/         pictures of data, and what a battle says about your skills
     presentation/   what the screen shows at each moment, and what fits on it
+    play/           the rules of the mini-games
     progress/       locks, levels and XP
     search-desert/  the 1,000-tomb game
   scenes/       The moving worlds, drawn with Phaser
@@ -196,6 +203,7 @@ Rules never depend on drawing, so a 3D view can replace the 2D one later.
 | A boss's words, questions or tests | `src/content/bosses/` |
 | What a level lets you explore, run, fill in or fight | `src/content/labs/` |
 | Where the editor opens in a land or level, and what holds it | `src/content/presentation.ts` |
+| How hard The Shield Tower is | `src/game/play/shieldTower.ts` |
 | Colours, buttons and sizes | `src/app/globals.css` |
 | What grows or stands in a land on the map | `scripts/art/draw_map.py` |
 
@@ -214,6 +222,7 @@ All pictures are drawn by Python programs that need numpy and Pillow:
 | `python3 scripts/art/draw_guide.py` | Pip the owl |
 | `python3 scripts/art/draw_locals.py [land]` | Whoever asks for help in each land |
 | `python3 scripts/art/draw_items.py` | The item of every level |
+| `python3 scripts/art/draw_games.py` | The pieces of the mini-games |
 
 ### Add a level
 
