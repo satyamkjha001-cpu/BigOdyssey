@@ -60,6 +60,28 @@ export const LIST_QUESTS: Mission[] = [
       pick("predict", "What does this print?", ["A C", "A B C", "A B"], "a's link now skips b.", "class Node:\n    def __init__(self, v, next=None):\n        self.v, self.next = v, next\nc = Node('C')\nb = Node('B', c)\na = Node('A', b)\na.next = a.next.next\nprint(a.v, a.next.v)"),
       pick("world", "Which job suits a linked list?", ["A playlist where songs are often dropped in after the current one", "A table that you read by row number", "A sorted list for binary search"], "You already hold the current song, so adding after it is O(1). The other two need to jump by index."),
     ],
+    task: code({
+      fn: "arrowToChange", params: ["next", "target"], title: "Take out a stone", brief: "next[i] is the number of the stone after stone i, or -1 at the end. The path starts at stone 0. To take out stone target, only one arrow has to change: that of the stone before it. Return the number of that stone, or -1 if target is the first stone or isn't on the path.",
+      hints: ["Walk along the path, and always remember the stone you came from.", "When you stand on target, the stone you came from is the answer."],
+      tests: [["The practice path", [2, 3, 1, -1], 2, 1], ["The last stone", [2, 3, 1, -1], 1, 3], ["The first stone", [1, -1], -1, 0], ["Not on the path", [3, -1, 1, -1], -1, 2], ["No stones", [], -1, 0], ["600 stones in a row", [...Array.from({ length: 599 }, (_, i) => i + 1), -1], 598, 599]],
+      js: `function arrowToChange(next, target) {
+  let stone = next.length === 0 ? -1 : 0, before = -1;
+  while (stone !== -1) {
+    if (stone === target) return before;
+    before = stone;
+    stone = next[stone];
+  }
+  return -1;
+}`,
+      py: `def arrowToChange(next, target):
+    stone, before = (0 if len(next) else -1), -1
+    while stone != -1:
+        if stone == target:
+            return before
+        before = stone
+        stone = next[stone]
+    return -1`,
+    }),
   }),
   quest("river-reversed", "meadow", {
     tale: ["A dam has burst upstream and the river now flows the other way. Every arrow points against the current.", "Stones can't be moved, and once you turn an arrow you can't see the old way any more.", "Work out where a stone's arrow points after the whole path is reversed.", "Boats follow the arrows blindly. Until all of them are turned, each boat drifts towards the falls."],

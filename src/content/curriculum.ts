@@ -2,15 +2,12 @@
  * The whole world as data: kingdoms (regions) hold locations (topics), which hold missions (concepts).
  * A mission is playable once `built` is true and `missions.ts` has its content.
  */
-export const STAGES = ["story", "explore", "learn", "interact", "visualise", "fill", "example", "challenge", "code", "boss"] as const;
+export const STAGES = ["story", "explore", "learn", "interact", "fill", "code", "boss"] as const;
 export type Stage = (typeof STAGES)[number];
-const LESSON: readonly Stage[] = ["story", "explore", "learn", "interact", "visualise", "fill", "code", "boss"];
-const QUEST: readonly Stage[] = ["story", "learn", "example", "challenge"];
-const CODED_QUEST: readonly Stage[] = [...QUEST, "code"];
 /** Extra marks for playing well. flawless: every challenge right first time. unaided: code written without hints. */
 export type Bonus = "flawless" | "unaided";
-/** Anything that can be saved for a mission. */
-export type Mark = Stage | Bonus;
+/** Anything that can be saved for a mission. veteran: finished before levels had all seven stages, so nothing it opened locks again. */
+export type Mark = Stage | Bonus | "veteran";
 /** 1 to 5: understand it, apply it, vary it, handle the edges, combine ideas. */
 export const DIFFICULTIES = ["Beginner", "Easy", "Intermediate", "Advanced", "Expert"] as const;
 export type Difficulty = 1 | 2 | 3 | 4 | 5;
@@ -21,10 +18,8 @@ export type MissionInfo = {
   concept: string;
   difficulty: Difficulty;
   built?: boolean;
-  /** A short level: story, idea, worked example and challenges. */
+  /** A level with a worked example and mixed questions, instead of a world to walk through. */
   quest?: boolean;
-  /** A quest that ends with code to write. */
-  coded?: boolean;
   /** A kingdom's own boss: one battle that mixes the kingdom's concepts. */
   finale?: boolean;
   /** Extra missions to clear first, besides the one before it. */
@@ -35,10 +30,8 @@ export type Kingdom = { slug: string; name: string; topic: string; land: [string
 
 /** A full mission with a world to walk through, or a land's final battle. */
 const m = (difficulty: Difficulty, slug: string, name: string, concept: string, extra: Partial<MissionInfo> = {}): MissionInfo => ({ slug, name, concept, difficulty, built: true, ...extra });
-/** A quest with code to write. */
-const q = (difficulty: Difficulty, slug: string, name: string, concept: string, requires?: string[]) => m(difficulty, slug, name, concept, { quest: true, coded: true, requires });
-/** A quest without code. */
-const t = (difficulty: Difficulty, slug: string, name: string, concept: string, requires?: string[]) => m(difficulty, slug, name, concept, { quest: true, requires });
+/** A quest. */
+const q = (difficulty: Difficulty, slug: string, name: string, concept: string, requires?: string[]) => m(difficulty, slug, name, concept, { quest: true, requires });
 
 /** All lands in playing order. Clearing one opens the next. */
 export const KINGDOMS: Kingdom[] = [
@@ -83,7 +76,7 @@ export const KINGDOMS: Kingdom[] = [
   {
     slug: "linked-list-riverlands", name: "Linked List Riverlands", topic: "Linked lists", land: ["#8fc873", "#619b51"],
     locations: [
-      { name: "Stepping Stones", topic: "Nodes and links", missions: [q(1, "stepping-stones", "Stepping Stones", "Walking a linked list"), t(2, "new-bridge", "The New Bridge", "Inserting and deleting")] },
+      { name: "Stepping Stones", topic: "Nodes and links", missions: [q(1, "stepping-stones", "Stepping Stones", "Walking a linked list"), q(2, "new-bridge", "The New Bridge", "Inserting and deleting")] },
       { name: "Upstream", topic: "Pointer moves", missions: [q(3, "river-reversed", "The River Reversed", "Reversing a list"), q(4, "whirlpool", "The Whirlpool", "Finding a loop"), q(5, "loop-mouth", "The Mouth of the Loop", "Where a loop begins")] },
       { name: "The Last Crossing", topic: "Final boss", missions: [m(5, "river-hydra", "The River Hydra", "Counting from the end of a chain", { finale: true })] },
     ],
@@ -108,7 +101,7 @@ export const KINGDOMS: Kingdom[] = [
   {
     slug: "hash-harbour", name: "Hash Harbour", topic: "Hash maps", land: ["#d9c08c", "#a98a58"],
     locations: [
-      { name: "Numbered Docks", topic: "Keys and values", missions: [t(1, "one-step-crate", "The One-Step Crate", "Looking up by key"), q(2, "harbour-ledger", "The Harbour Ledger", "Counting with a map")] },
+      { name: "Numbered Docks", topic: "Keys and values", missions: [q(1, "one-step-crate", "The One-Step Crate", "Looking up by key"), q(2, "harbour-ledger", "The Harbour Ledger", "Counting with a map")] },
       { name: "Crowded Warehouse", topic: "How it works", missions: [q(3, "two-crates", "Two Crates, One Number", "Collisions"), q(4, "matching-cargo", "Matching Cargo", "Two sum"), q(5, "longest-fleet", "The Longest Fleet", "Longest consecutive run")] },
       { name: "The Black Pier", topic: "Final boss", missions: [m(5, "crate-kraken", "The Crate Kraken", "The first value without a copy", { finale: true })] },
     ],
@@ -116,7 +109,7 @@ export const KINGDOMS: Kingdom[] = [
   {
     slug: "recursion-mountains", name: "Recursion Mountains", topic: "Recursion", land: ["#c9dce0", "#93afb8"],
     locations: [
-      { name: "Echo Cave", topic: "Recursion basics", missions: [q(1, "last-echo", "The Last Echo", "Base cases"), t(2, "echo-chain", "The Echo Chain", "The call stack")] },
+      { name: "Echo Cave", topic: "Recursion basics", missions: [q(1, "last-echo", "The Last Echo", "Base cases"), q(2, "echo-chain", "The Echo Chain", "The call stack")] },
       { name: "Forked Pass", topic: "Branching", missions: [q(3, "two-paths", "Two Paths", "Branching recursion")] },
       { name: "Backtracking Peaks", topic: "Backtracking", missions: [q(4, "pack-the-bag", "Pack the Bag", "Subsets", ["last-echo", "echo-chain", "two-paths"]), q(4, "climbing-orders", "Climbing Orders", "Permutations"), q(5, "ice-maze", "The Ice Maze", "Backtracking through a maze")] },
       { name: "The Howling Summit", topic: "Final boss", missions: [m(5, "endless-echo", "The Endless Echo", "Branching with a base case", { finale: true })] },
@@ -125,7 +118,7 @@ export const KINGDOMS: Kingdom[] = [
   {
     slug: "tree-kingdom", name: "Tree Kingdom", topic: "Trees", land: ["#6fb35a", "#47823f"],
     locations: [
-      { name: "Root Village", topic: "Traversals", missions: [t(1, "family-tree", "The Family Tree", "Roots, leaves and height"), q(2, "branch-walk", "The Branch Walk", "Depth-first traversal", ["two-paths"]), q(3, "floor-by-floor", "Floor by Floor", "Level order", ["market-line"])] },
+      { name: "Root Village", topic: "Traversals", missions: [q(1, "family-tree", "The Family Tree", "Roots, leaves and height"), q(2, "branch-walk", "The Branch Walk", "Depth-first traversal", ["two-paths"]), q(3, "floor-by-floor", "Floor by Floor", "Level order", ["market-line"])] },
       { name: "Ordered Grove", topic: "Search trees", missions: [q(3, "ordered-grove", "The Ordered Grove", "Binary search trees", ["scroll-of-halves"]), q(4, "balanced-boughs", "Balanced Boughs", "Checking balance"), q(5, "heaviest-path", "The Heaviest Path", "Best path through any node")] },
       { name: "The Corrupted Crown", topic: "Final boss", missions: [m(5, "rot-king", "The Rot King", "Paths from the root to a leaf", { finale: true })] },
     ],
@@ -134,14 +127,14 @@ export const KINGDOMS: Kingdom[] = [
     slug: "trie-grove", name: "Trie Grove", topic: "Tries", land: ["#8fb56a", "#5f8648"],
     locations: [
       { name: "Letter Branches", topic: "Words as paths", missions: [q(1, "first-letters", "First Letters", "Building a trie", ["branch-walk"]), q(2, "finish-the-word", "Finish the Word", "Autocomplete by prefix")] },
-      { name: "Deep Grove", topic: "Using the tree", missions: [q(3, "shared-trunk", "The Shared Trunk", "Longest common prefix"), t(4, "faded-letters", "Faded Letters", "Wildcard search"), q(5, "opposite-twins", "Opposite Twins", "A trie of bits")] },
+      { name: "Deep Grove", topic: "Using the tree", missions: [q(3, "shared-trunk", "The Shared Trunk", "Longest common prefix"), q(4, "faded-letters", "Faded Letters", "Wildcard search"), q(5, "opposite-twins", "Opposite Twins", "A trie of bits")] },
       { name: "The Bitten Glade", topic: "Final boss", missions: [m(5, "word-eater", "The Word Eater", "The shortest prefix that is unique", { finale: true })] },
     ],
   },
   {
     slug: "graph-empire", name: "Graph Empire", topic: "Graphs", land: ["#e5b28c", "#b98260"],
     locations: [
-      { name: "Old Roads", topic: "Exploring", missions: [t(1, "road-signs", "Road Signs", "Storing a graph"), q(2, "ripple-map", "The Ripple Map", "Breadth-first search", ["market-line"]), q(3, "deep-tunnels", "Deep Tunnels", "Depth-first search", ["two-paths"])] },
+      { name: "Old Roads", topic: "Exploring", missions: [q(1, "road-signs", "Road Signs", "Storing a graph"), q(2, "ripple-map", "The Ripple Map", "Breadth-first search", ["market-line"]), q(3, "deep-tunnels", "Deep Tunnels", "Depth-first search", ["two-paths"])] },
       { name: "Trade Routes", topic: "Costs and order", missions: [q(4, "cheapest-route", "The Cheapest Route", "Dijkstra's algorithm", ["urgent-first"]), q(5, "building-permits", "Building Permits", "Topological order")] },
       { name: "The Heart of the Web", topic: "Final boss", missions: [m(5, "road-weaver", "The Road Weaver", "Breadth-first distances", { finale: true })] },
     ],
@@ -173,8 +166,8 @@ export const KINGDOMS: Kingdom[] = [
   {
     slug: "complexity-citadel", name: "Complexity Citadel", topic: "Big O", land: ["#a99bc4", "#776894"],
     locations: [
-      { name: "Growing Towers", topic: "Growth", missions: [t(1, "growing-towers", "The Growing Towers", "Time complexity"), t(2, "nested-halls", "Nested Halls", "Loops inside loops"), t(3, "halving-stairs", "The Halving Stairs", "Logarithms")] },
-      { name: "The Vault", topic: "Trade-offs", missions: [t(4, "cellar-space", "The Cellar", "Space complexity"), m(5, "final-odyssey", "The Final Odyssey", "Every idea together", { finale: true })] },
+      { name: "Growing Towers", topic: "Growth", missions: [q(1, "growing-towers", "The Growing Towers", "Time complexity"), q(2, "nested-halls", "Nested Halls", "Loops inside loops"), q(3, "halving-stairs", "The Halving Stairs", "Logarithms")] },
+      { name: "The Vault", topic: "Trade-offs", missions: [q(4, "cellar-space", "The Cellar", "Space complexity"), m(5, "final-odyssey", "The Final Odyssey", "Every idea together", { finale: true })] },
     ],
   },
 ];
@@ -189,7 +182,7 @@ export const findKingdom = (slug: string) => KINGDOMS.find((k) => k.slug === slu
 export const findMission = (slug: string) => ALL_MISSIONS.find((x) => x.slug === slug);
 /** The land a mission belongs to. */
 export const kingdomOf = (slug: string) => KINGDOMS.find((k) => missionsOf(k).some((x) => x.slug === slug))!;
-/** The stages of a mission, in order. A finale is one boss battle. */
-export const stagesOf = (info: MissionInfo): readonly Stage[] => (info.finale ? ["boss"] : !info.quest ? LESSON : info.coded ? CODED_QUEST : QUEST);
+/** The stages of a mission, in order. Every level has all seven. A finale is one boss battle. */
+export const stagesOf = (info: MissionInfo): readonly Stage[] => (info.finale ? ["boss"] : STAGES);
 /** The bonuses a mission offers. */
-export const bonusesOf = (info: MissionInfo): readonly Bonus[] => (info.finale ? [] : !info.quest ? ["unaided"] : info.coded ? ["flawless", "unaided"] : ["flawless"]);
+export const bonusesOf = (info: MissionInfo): readonly Bonus[] => (info.finale ? [] : info.quest ? ["flawless", "unaided"] : ["unaided"]);

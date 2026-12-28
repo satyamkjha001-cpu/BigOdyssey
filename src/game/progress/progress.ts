@@ -7,7 +7,7 @@ export type Progress = { cleared: Record<string, Mark[]> };
 export const NO_PROGRESS: Progress = { cleared: {} };
 
 /** XP for each stage. Writing code earns the most. */
-export const STAGE_XP: Record<Stage, number> = { story: 5, explore: 10, learn: 15, interact: 20, visualise: 10, fill: 20, example: 15, challenge: 35, code: 45, boss: 60 };
+export const STAGE_XP: Record<Stage, number> = { story: 5, explore: 10, learn: 30, interact: 30, fill: 35, code: 45, boss: 60 };
 /** Extra XP for playing well. */
 export const BONUS_XP: Record<Bonus, number> = { flawless: 15, unaided: 15 };
 /** XP for beating a land's final boss. */
@@ -24,6 +24,9 @@ export const missionXp = (info: MissionInfo) => stagesOf(info).reduce((sum, s) =
 export const hasStage = (p: Progress, slug: string, stage: Mark) => p.cleared[slug]?.includes(stage) ?? false;
 /** Whether every stage of a playable mission is cleared. */
 export const isMissionCleared = (p: Progress, info: MissionInfo) => !!info.built && stagesOf(info).every((s) => hasStage(p, info.slug, s));
+
+/** Whether a mission still blocks what comes after it. Levels finished before they grew longer don't. */
+const isPassed = (p: Progress, info: MissionInfo) => isMissionCleared(p, info) || hasStage(p, info.slug, "veteran");
 
 /** Adds a cleared stage. Returns a new object and never changes the old one. */
 export function clearStage(p: Progress, slug: string, stage: Mark): Progress {
@@ -48,7 +51,7 @@ const isStarted = (p: Progress, info: MissionInfo) => !!p.cleared[info.slug]?.le
 /** The first land is always open. Each other one opens when the land before it is complete. */
 export function isKingdomOpen(p: Progress, k: Kingdom): boolean {
   const i = KINGDOMS.indexOf(k);
-  return locksOff || i === 0 || isKingdomComplete(p, KINGDOMS[i - 1]) || missionsOf(k).some((x) => isStarted(p, x));
+  return locksOff || i === 0 || missionsOf(KINGDOMS[i - 1]).every((x) => !x.built || isPassed(p, x)) || missionsOf(k).some((x) => isStarted(p, x));
 }
 
 /** Missions that come directly before this one: the previous playable one, plus its named prerequisites. */
@@ -67,7 +70,7 @@ export type Lock = { open: true } | { open: false; kingdom?: Kingdom; missions: 
 export function missionLock(p: Progress, info: MissionInfo): Lock {
   if (locksOff || isStarted(p, info)) return { open: true };
   const kingdom = kingdomOf(info.slug);
-  const missing = prerequisites(info).filter((x) => !isMissionCleared(p, x));
+  const missing = prerequisites(info).filter((x) => !isPassed(p, x));
   const previousKingdom = isKingdomOpen(p, kingdom) ? undefined : KINGDOMS[KINGDOMS.indexOf(kingdom) - 1];
   return missing.length || previousKingdom ? { open: false, kingdom: previousKingdom, missions: missing } : { open: true };
 }
@@ -81,6 +84,9 @@ export function isStageOpen(p: Progress, info: MissionInfo, stage: Stage): boole
 /** The first stage not cleared yet, or null when the mission is done. */
 export const nextStage = (p: Progress, info: MissionInfo): Stage | null => stagesOf(info).find((s) => !hasStage(p, info.slug, s)) ?? null;
 
+/** Levels that had no code to write in older versions. */
+const WITHOUT_CODE = new Set(["new-bridge", "one-step-crate", "echo-chain", "family-tree", "faded-letters", "road-signs", "growing-towers", "nested-halls", "halving-stairs", "cellar-space"]);
+
 /** Reads saved progress, keeping only what the curriculum still knows. */
 export function parseProgress(text: string | null): Progress {
   try {
@@ -88,9 +94,11 @@ export function parseProgress(text: string | null): Progress {
     const saved = JSON.parse(text ?? "{}")?.cleared ?? {};
     for (const info of ALL_MISSIONS) {
       const list: unknown[] = Array.isArray(saved[info.slug]) ? saved[info.slug] : [];
-      // Filling in came later: whoever has already written the code doesn't need to go back for it.
-      // The story stage is newer still, so any later stage counts as having heard it.
-      const stages: Mark[] = stagesOf(info).filter((s) => list.includes(s) || (s === "fill" && list.includes("code")) || (s === "story" && list.includes("explore")));
+      // Levels used to be shorter. The questions are now part of Fill in, which whoever wrote the code of a long level doesn't need to go back for.
+      // The story stage came later too, so any later stage counts as having heard it.
+      const stages: Mark[] = stagesOf(info).filter((s) => list.includes(s) || (s === "fill" && (list.includes("challenge") || (!info.quest && list.includes("code")))) || (s === "story" && list.includes("explore")));
+      const finished = info.finale ? false : info.quest ? list.includes("challenge") && (list.includes("code") || WITHOUT_CODE.has(info.slug)) : list.includes("visualise") && list.includes("boss");
+      if (finished || list.includes("veteran")) stages.push("veteran");
       stages.push(...bonusesOf(info).filter((b) => list.includes(b)));
       if (stages.length) cleared[info.slug] = stages;
     }

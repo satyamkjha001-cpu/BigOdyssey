@@ -1,20 +1,31 @@
 // Draws the pictures of a worked example: rows, piles, tables, trees and maps.
 "use client";
-import { useEffect, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import type { Cell, Panel, Tone } from "@/game/lessons/frames";
 
 const FILL: Record<Tone | "plain", string> = { now: "bg-ember text-white", hold: "bg-[#ecc24e] text-ink", good: "bg-[#3f8a3a] text-white", off: "bg-nile text-white opacity-35", plain: "bg-nile text-white" };
 const PAINT: Record<Tone | "plain", string> = { now: "#a62c1a", hold: "#ecc24e", good: "#3f8a3a", off: "#8d93a3", plain: "#26344f" };
 const SAID: Record<Tone, string> = { now: "looking at it", hold: "kept", good: "done", off: "ruled out" };
 
-const Box = ({ c, wide }: { c: Cell; wide?: boolean }) => (
+/** Makes every place on the board a button. `mark` colours one after it was tapped. */
+export type Tap = { onTap: (id: string) => void; mark?: Record<string, "yes" | "no" | "on"> };
+const Tapping = createContext<Tap | null>(null);
+const MARK = { yes: "outline-4 outline-[#3f8a3a]", no: "outline-4 outline-ember", on: "outline-4 outline-[#e3b04b]" };
+
+function Box({ c, wide, id }: { c: Cell; wide?: boolean; id: string }) {
+  const tap = useContext(Tapping), mark = tap?.mark?.[id];
+  if (!tap) return <Look c={c} wide={wide} />;
+  return <button data-place={id} className={`block cursor-pointer outline-offset-2 hover:brightness-125 ${mark ? MARK[mark] : ""}`} onClick={() => tap.onTap(id)}><Look c={c} wide={wide} /></button>;
+}
+const Look = ({ c, wide }: { c: Cell; wide?: boolean }) => (
   <span data-tone={c.tone} className={`board-cell flex h-11 items-center justify-center px-1.5 font-title text-xl ${wide ? "w-28" : "min-w-11"} ${FILL[c.tone ?? "plain"]}`}>{c.v}{c.tone && <span className="sr-only"> ({SAID[c.tone]})</span>}</span>
 );
 
-function Net({ nodes, edges }: Extract<Panel, { kind: "net" }>) {
+function Net({ nodes, edges, k }: Extract<Panel, { kind: "net" }> & { k: number }) {
+  const tap = useContext(Tapping);
   const at = Object.fromEntries(nodes.map((n) => [n.id, n]));
   return (
-    <svg viewBox="-6 -3 112 66" className="w-full max-w-[640px]" role="img" aria-label={`${nodes.map((n) => `${n.label}${n.tone ? ` ${SAID[n.tone]}` : ""}${n.tag ? ` ${n.tag}` : ""}`).join(", ")}`}>
+    <svg viewBox="-6 -3 112 66" className="w-full max-w-[640px]" role={tap ? "group" : "img"} aria-label={`${nodes.map((n) => `${n.label}${n.tone ? ` ${SAID[n.tone]}` : ""}${n.tag ? ` ${n.tag}` : ""}`).join(", ")}`}>
       <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#26344f" /></marker></defs>
       {edges.map((e) => {
         const a = at[e.a], b = at[e.b], d = Math.hypot(b.x - a.x, b.y - a.y) || 1, k = 6 / d;
@@ -27,9 +38,9 @@ function Net({ nodes, edges }: Extract<Panel, { kind: "net" }>) {
         );
       })}
       {nodes.map((n) => (
-        <g key={n.id} opacity={n.tone === "off" ? 0.5 : 1}>
-          <rect className="board-node" x={n.x - 5} y={n.y - 5} width="10" height="10" fill={PAINT[n.tone ?? "plain"]} stroke="#0b1220" strokeWidth=".8" />
-          <text x={n.x} y={n.y + 1.9} textAnchor="middle" fontSize="5.2" fontWeight="700" fill={n.tone === "hold" ? "#241c2c" : "#fff"}>{n.label}</text>
+        <g key={n.id} opacity={n.tone === "off" ? 0.5 : 1} {...(tap ? { role: "button", tabIndex: 0, "aria-label": n.label, "data-place": `${k}:${n.id}`, className: "net-tap", onClick: () => tap.onTap(`${k}:${n.id}`), onKeyDown: (e: React.KeyboardEvent) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap.onTap(`${k}:${n.id}`); } } } : {})}>
+          <rect className="board-node" x={n.x - 5} y={n.y - 5} width="10" height="10" fill={PAINT[n.tone ?? "plain"]} stroke={{ yes: "#3f8a3a", no: "#a62c1a", on: "#e3b04b", none: "#0b1220" }[tap?.mark?.[`${k}:${n.id}`] ?? "none"]} strokeWidth={tap?.mark?.[`${k}:${n.id}`] ? 2 : 0.8} />
+          <text x={n.x} y={n.y + 1.9} textAnchor="middle" fontSize={n.label.length > 3 ? 3.6 : 5.2} fontWeight="700" fill={n.tone === "hold" ? "#241c2c" : "#fff"}>{n.label}</text>
           {n.tag && <text x={n.x + 6} y={n.y - 2.6} fontSize="4.4" fontWeight="700" fill="#a62c1a">{n.tag}</text>}
         </g>
       ))}
@@ -49,18 +60,18 @@ function Slide({ children }: { children: ReactNode }) {
   return <div ref={box} className="relative overflow-x-auto pb-1">{children}</div>;
 }
 
-function One({ p }: { p: Panel }) {
-  if (p.kind === "net") return <Net {...p} />;
+function One({ p, k }: { p: Panel; k: number }) {
+  if (p.kind === "net") return <Net {...p} k={k} />;
   if (p.kind === "pile") return (
     <ol className="flex min-h-11 w-max flex-col-reverse gap-1 border-x-4 border-b-4 border-[#0b1220] p-1.5">
-      {p.cells.map((c, i) => <li key={i}><Box c={c} wide /></li>)}
+      {p.cells.map((c, i) => <li key={i}><Box c={c} wide id={`${k}:${i}`} /></li>)}
       {!p.cells.length && <li className="w-28 py-2 text-center">Empty</li>}
     </ol>
   );
   if (p.kind === "grid") return (
     <Slide><table className="border-separate border-spacing-1">
       {p.top && <thead><tr>{p.side && <td />}{p.top.map((h, i) => <th key={i} className="text-[14px]">{h}</th>)}</tr></thead>}
-      <tbody>{p.rows.map((r, y) => <tr key={y}>{p.side && <th className="pr-1 text-right text-[14px]">{p.side[y]}</th>}{r.map((c, x) => <td key={x} className="p-0"><Box c={c} /></td>)}</tr>)}</tbody>
+      <tbody>{p.rows.map((r, y) => <tr key={y}>{p.side && <th className="pr-1 text-right text-[14px]">{p.side[y]}</th>}{r.map((c, x) => <td key={x} className="p-0"><Box c={c} id={`${k}:${y},${x}`} /></td>)}</tr>)}</tbody>
     </table></Slide>
   );
   const tagged = p.cells.some((c) => c.tag);
@@ -71,7 +82,7 @@ function One({ p }: { p: Panel }) {
           <li key={i} className="flex items-end">
             <div className={p.link ? "" : "mr-1"}>
               {tagged && <span className="block h-5 whitespace-nowrap text-center text-[14px] font-bold leading-5 text-ember">{c.tag}</span>}
-              <Box c={c} />
+              <Box c={c} id={`${k}:${i}`} />
               {p.index && <span className="block text-center text-[14px] leading-5">{i}</span>}
             </div>
             {p.link && <span className="flex h-11 items-center px-1 text-xl font-bold" aria-hidden="true">{i < p.cells.length - 1 ? "→" : ""}</span>}
@@ -84,10 +95,12 @@ function One({ p }: { p: Panel }) {
 }
 
 /** All the pictures of one frame, each with its name. */
-export default function Board({ panels }: { panels: Panel[] }) {
+export default function Board({ panels, tap = null }: { panels: Panel[]; tap?: Tap | null }) {
   return (
+    <Tapping.Provider value={tap}>
     <div className="flex min-w-0 max-w-full flex-wrap items-end gap-x-10 gap-y-4">
-      {panels.map((p, i) => <figure key={i} className={`min-w-0 max-w-full ${p.kind === "net" ? "w-full" : ""}`}>{p.label && <figcaption className="mb-1 font-bold">{p.label}</figcaption>}<One p={p} /></figure>)}
+      {panels.map((p, i) => <figure key={i} className={`min-w-0 max-w-full ${p.kind === "net" ? "w-full" : ""}`}>{p.label && <figcaption className="mb-1 font-bold">{p.label}</figcaption>}<One p={p} k={i} /></figure>)}
     </div>
+    </Tapping.Provider>
   );
 }

@@ -5,9 +5,9 @@ import type { Idea } from "@/content/missions";
 import { FORMATS, type Ask } from "@/game/lessons/asks";
 import { BONUS_XP } from "@/game/progress/progress";
 
-type Props = { asks: Ask[]; idea: Idea; flawless: boolean; onClear: () => void; onFlawless: () => void };
+type Props = { asks: Ask[]; idea: Idea; flawless: boolean; onSlip?: () => void; onClear: () => void; onFlawless: () => void };
 
-export function Challenge({ asks, idea, flawless, onClear, onFlawless }: Props) {
+export function Challenge({ asks, idea, flawless, onSlip, onClear, onFlawless }: Props) {
   const [k, setK] = useState(0);
   /** Which questions had a wrong try, and which are solved. */
   const [slips, setSlips] = useState<number[]>([]);
@@ -25,7 +25,7 @@ export function Challenge({ asks, idea, flawless, onClear, onFlawless }: Props) 
           {asks.map((_, i) => <li key={i} className={`h-4 flex-1 border-2 border-[#0b1220] ${solved.includes(i) ? (slips.includes(i) ? "bg-[#ecc24e]" : "bg-[#3f8a3a]") : i === k ? "bg-ember" : "bg-white/60"}`}><span className="sr-only">{`Challenge ${i + 1}: ${solved.includes(i) ? "solved" : "not solved"}`}</span></li>)}
         </ol>
         {!over ? (
-          <Question key={`${round}-${k}`} ask={asks[k]} number={k + 1} last={k === asks.length - 1} onSlip={() => setSlips((s) => (s.includes(k) ? s : [...s, k]))} onSolve={() => setSolved((s) => (s.includes(k) ? s : [...s, k]))} onNext={() => setK(k + 1)} />
+          <Question key={`${round}-${k}`} ask={asks[k]} number={k + 1} last={k === asks.length - 1} onSlip={() => { onSlip?.(); setSlips((s) => (s.includes(k) ? s : [...s, k])); }} onSolve={() => setSolved((s) => (s.includes(k) ? s : [...s, k]))} onNext={() => setK(k + 1)} />
         ) : (
           <section id="result" className="mt-5" aria-live="polite">
             <h2 className="font-title text-4xl">{clean ? "Flawless!" : "Challenge complete"}</h2>

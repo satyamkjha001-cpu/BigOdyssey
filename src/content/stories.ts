@@ -135,3 +135,11 @@ export const STORIES: Record<string, Story> = {
     ],
   },
 };
+
+/** Who asks for help in each land. */
+export const LOCALS: Record<string, string> = {
+  "array-kingdom": "Mara, keeper of the rows", "search-desert": "Nefru the sphinx", "sorting-volcano": "Old Brakka the smith", "string-woods": "Olla, the oldest owl",
+  "linked-list-riverlands": "Tam the ferryman", "stack-fortress": "Captain Hild", "queue-city": "Ivo the gatekeeper", "hash-harbour": "The harbour master",
+  "recursion-mountains": "Yuki, mountain guide", "tree-kingdom": "The queen's gardener", "trie-grove": "Fern, keeper of names", "graph-empire": "The imperial courier",
+  "dynamic-programming-kingdom": "The archivist", "greedy-kingdom": "Dorin the money changer", "bit-lighthouse": "Sela, keeper of the light", "complexity-citadel": "The last clerk",
+};

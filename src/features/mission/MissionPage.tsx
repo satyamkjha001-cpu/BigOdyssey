@@ -12,8 +12,18 @@ import PipArt from "@/features/guide/PipArt";
 import { markHeard, useHeard } from "@/features/guide/useHeard";
 import { useHero } from "@/features/hero/useHero";
 import { findContent } from "@/content/missions";
-import { hasStage, isKingdomComplete, isMissionCleared, isStageOpen, missionLock, nextStage, stageXp } from "@/game/progress/progress";
+import { hasStage, isKingdomComplete, isMissionCleared, isStageOpen, missionLock, missionXp, nextStage, stageXp } from "@/game/progress/progress";
 import SearchDesert from "@/features/mission/stages/SearchDesert";
+import Closer from "@/features/lab/Closer";
+import Complete from "@/features/lab/Complete";
+import Gaps from "@/features/lab/Gaps";
+import LevelBoss from "@/features/lab/LevelBoss";
+import Parts from "@/features/lab/Parts";
+import Scout from "@/features/lab/Scout";
+import Visualizer from "@/features/lab/Visualizer";
+import { findLab } from "@/content/labs";
+import { cursed } from "@/game/labs/gaps";
+import { note } from "@/game/progress/journal";
 import { Lock } from "@/features/shared/Lock";
 import XpBadge from "@/features/account/XpBadge";
 import CodeStage from "@/features/mission/stages/CodeStage";
@@ -27,7 +37,7 @@ import { Interact } from "./stages/Interact";
 import { Learn } from "./stages/Learn";
 import { Visualise } from "./stages/Visualise";
 
-const NAMES: Record<Stage, string> = { story: "Story", explore: "Explore", learn: "Learn", interact: "Interact", visualise: "Visualise", fill: "Fill in", example: "Example", challenge: "Challenge", code: "Code", boss: "Boss battle" };
+const NAMES: Record<Stage, string> = { story: "Story", explore: "Explore", learn: "Learn", interact: "Interact", fill: "Fill in", code: "Code", boss: "Boss battle" };
 
 /** Opens on the first stage not cleared yet. Later stages stay locked until then. */
 export default function MissionPage({ slug }: { slug: string }) {
@@ -38,6 +48,8 @@ export default function MissionPage({ slug }: { slug: string }) {
   const [chosen, setChosen] = useState<Stage | null>(null);
   /** The player asked Pip to explain again. */
   const [asked, setAsked] = useState(false);
+  /** The boss has just fallen. */
+  const [finished, setFinished] = useState(false);
   const heard = useHeard();
   const hero = useHero();
   const [first, setFirst] = useState<Stage | null>(null);
@@ -80,6 +92,9 @@ export default function MissionPage({ slug }: { slug: string }) {
   // After a win in the full-screen show, one button leads to whatever comes next.
   const onward = following ? { label: `Next: ${NAMES[following]}`, onClick: () => setChosen(following) } : nextMission ? { label: `Next: ${nextMission.name}`, href: `/missions/${nextMission.slug}` } : { label: "Back to the treasure map", href: "/" };
   const coding = { mission: slug, idea, theme: content.theme, xp: stageXp(info, stage), onward, onClear: clear };
+  const lab = findLab(slug)!, task = (content.lesson ?? quest)!.task!;
+  const boss = content.boss ?? { name: lab.guard.name, art: `levels/${slug}`, taunt: lab.guard.says[0], task };
+  const parts = { slug, stage, cleared, onClear: clear };
   const props = { mission: content, lesson: content.lesson!, cleared, onward, onClear: clear };
   const talk = `${slug}:${stage}`;
   const place = kingdom.locations.find((l) => l.missions.includes(info))!.name;
@@ -109,18 +124,28 @@ export default function MissionPage({ slug }: { slug: string }) {
         </nav>
       </header>
       <div key={stage} className="min-h-0 flex-1">
-        {stage === "explore" && <Explore {...props} />}
-        {stage === "story" && <StoryStage land={kingdom.slug} info={info} tale={tale!} onward={onward} onClear={clear} />}
-        {stage === "learn" && (quest ? <QuestLearn idea={idea!} goal={tale!.goal} onward={onward} onClear={clear} /> : <Learn {...props} />)}
-        {stage === "example" && <Example name={idea!.name} frames={quest!.example} onClear={clear} />}
-        {stage === "challenge" && <Challenge asks={quest!.asks} idea={idea!} flawless={hasStage(progress, slug, "flawless")} onClear={clear} onFlawless={flawless} />}
-        {stage === "interact" && (content.lesson!.interact === "desert" ? <SearchDesert onWin={clear} /> : <Interact {...props} />)}
-        {stage === "visualise" && <Visualise {...props} />}
-        {stage === "fill" && <FillIn {...props} />}
-        {stage === "code" && <CodeStage {...coding} task={(content.lesson ?? quest)!.task!} trace={content.lesson?.trace} onUnaided={unaided} />}
-        {stage === "boss" && <CodeStage {...coding} task={content.boss!.task} boss={content.boss} />}
+        {stage === "story" && <StoryStage land={kingdom.slug} info={info} tale={tale!} guard={lab.guard} art={boss.art} onward={onward} onClear={clear} />}
+        {stage === "explore" && (quest ? <Scout lab={lab} land={kingdom.slug} scene={tale!.scene} onDone={clear} /> : <Explore {...props} />)}
+        {stage === "learn" && <Parts {...parts} parts={[
+          { id: "idea", name: "The idea", body: (done, go) => (quest ? <QuestLearn idea={idea!} goal={tale!.goal} onward={{ label: "", onClick: go }} onClear={done} /> : <Learn {...props} onClear={done} />) },
+          ...(quest ? [{ id: "example", name: "Watch it", body: (done: () => void) => <Example name={idea!.name} frames={quest.example} onClear={done} /> }] : []),
+          { id: "plan", name: "Line by line", body: (done) => <Closer lab={lab} onDone={done} onward={onward.onClick} /> },
+        ]} />}
+        {stage === "interact" && (quest ? <Visualizer lab={lab} onDone={clear} /> : <Parts {...parts} parts={[
+          { id: "hand", name: "By hand", body: (done, go) => (content.lesson!.interact === "desert" ? <SearchDesert onWin={done} /> : <Interact {...props} onward={{ label: "Next: beside the code", onClick: go }} onClear={done} />) },
+          { id: "watch", name: "Beside the code", body: (done) => <Visualise {...props} onClear={done} /> },
+          { id: "own", name: "Your own data", body: (done) => <Visualizer lab={lab} onDone={done} /> },
+        ]} />)}
+        {stage === "fill" && (quest ? <Parts {...parts} parts={[
+          { id: "gaps", name: "Mend the code", body: (done) => <Gaps lab={lab} task={task} onDone={done} /> },
+          { id: "asks", name: "Questions", body: (done) => <Challenge asks={quest.asks} idea={idea!} flawless={hasStage(progress, slug, "flawless")} onSlip={() => note(slug, (j) => ({ askSlips: j.askSlips + 1 }))} onClear={done} onFlawless={flawless} /> },
+        ]} /> : <FillIn {...props} />)}
+        {stage === "code" && <CodeStage {...coding} story={tale!.goal} task={task} trace={content.lesson?.trace} onUnaided={unaided} />}
+        {stage === "boss" && <LevelBoss lab={lab} land={kingdom.slug} boss={boss} onWin={() => { clear(); setFinished(true); }}
+          code={(won) => <CodeStage {...coding} onward={{ label: "The last blow", onClick: won }} onClear={() => {}} task={boss.task} boss={boss} start={lab.guard.curse && ((l) => cursed(task, lab.guard, l))} clue={lab.guard.curse?.clue} />} />}
       </div>
-      {talking && <GuideDialog key={talk} lines={stageLines(stage, HEROES.find((h) => h.id === hero)!.name, place, content)} doneLabel={stage === "boss" ? "I'm ready" : "Let's go"} arrival={!asked && (stage === "explore" || stage === "boss") ? place : undefined} onDone={() => { markHeard(talk); setAsked(false); }} />}
+      {talking && <GuideDialog key={talk} lines={stageLines(stage, HEROES.find((h) => h.id === hero)!.name, place, content)} doneLabel={stage === "boss" ? "I'm ready" : "Let's go"} arrival={!asked && stage === "explore" ? place : undefined} onDone={() => { markHeard(talk); setAsked(false); }} />}
+      {finished && <Complete lab={lab} name={info.name} concept={info.concept} idea={idea!} xp={missionXp(info)} art={boss.art} map={{ href: home, name: kingdom.name }} next={nextMission && { href: `/missions/${nextMission.slug}`, name: nextMission.name }} onClose={() => setFinished(false)} />}
       {cleared && (
         <footer id="cleared" className="flex flex-wrap items-center justify-between gap-3 bg-[#ecc24e] px-4 py-2 sm:px-6 short:py-1">
           <p className="font-bold">{complete && !following ? (kingdomDone ? `${kingdom.name} is complete!` : `${info.name} is complete!`) : `${NAMES[stage]} cleared.`} +{stageXp(info, stage)} XP{complete && !following && nextMission ? ` ${nextMission.name} is unlocked.` : ""}</p>

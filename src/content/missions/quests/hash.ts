@@ -20,6 +20,26 @@ export const HASH_QUESTS: Mission[] = [
       pick("world", "For which job is a hash map the wrong choice?", ["Listing all prices from low to high", "Finding a phone number by name", "Checking if a username is taken"], "A map doesn't keep keys in sorted order. The other two look up one exact key."),
       pick("choice", "Why must a key's hash never change while it's stored?", ["You'd look in a different place and not find it", "The map would become sorted", "The value would be deleted"], "The same calculation has to lead back to the same place. That's why keys should be unchangeable."),
     ],
+    task: code({
+      fn: "cratesFound", params: ["places"], gives: "count", title: "Check the harbour", brief: "places[i] is the crate that stands at place i, or -1 if the place is empty. The harbour master looks for crate c only at place c % n, where n is the number of places. Return how many crates she would find.",
+      hints: ["For each place, work out where its crate should stand: crate % places.length.", "Count the crates whose place is right. Skip the empty places."],
+      tests: [["Five places", [10, 6, 3, -1, 14], 3], ["All in place", [0, 1, 2, 3], 4], ["All wrong", [1, 2, 0], 0], ["Empty places only", [-1, -1], 0], ["No harbour", [], 0], ["500 places", { n: 500, start: 0, step: 1 }, 500]],
+      js: `function cratesFound(places) {
+  let found = 0;
+  for (let i = 0; i < places.length; i++) {
+    const crate = places[i];
+    if (crate !== -1 && crate % places.length === i) found++;
+  }
+  return found;
+}`,
+      py: `def cratesFound(places):
+    found = 0
+    for i in range(len(places)):
+        crate = places[i]
+        if crate != -1 and crate % len(places) == i:
+            found += 1
+    return found`,
+    }),
   }),
   quest("harbour-ledger", "meadow", {
     tale: ["Every crate that lands is written in the ledger by its type, one line each, thousands a day.", "The guild wants to know the most common type, and the clerk counts the whole ledger again for each type.", "Count all types in one pass and name the most common.", "The guild builds next year's warehouses for that type. Name the wrong one, and the grain rots in the rain."],

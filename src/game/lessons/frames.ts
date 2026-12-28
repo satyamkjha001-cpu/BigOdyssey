@@ -9,7 +9,7 @@ export type Panel =
   | { kind: "row"; label?: string; cells: Cell[]; index?: boolean; /** Joins the cells with arrows, as in a linked list. */ link?: boolean }
   | { kind: "pile"; label?: string; cells: Cell[] }
   | { kind: "grid"; label?: string; top?: string[]; side?: string[]; rows: Cell[][] }
-  | { kind: "net"; label?: string; nodes: NetNode[]; edges: NetEdge[] };
+  | { kind: "net"; label?: string; shape?: "tree"; nodes: NetNode[]; edges: NetEdge[] };
 /** A question the player answers before the example goes on. */
 export type Pause = { q: string; options: string[]; right: number; why: string };
 export type Frame = { text: string; panels: Panel[]; pause?: Pause };
@@ -41,7 +41,7 @@ export function tree(values: readonly (string | number | null)[], m: Marks = {})
     nodes.push({ id: String(i), label: String(v), x: ((across + 0.5) / 2 ** floor) * 100, y: 7 + (floor * 44) / Math.max(1, floors - 1), tone: toneOf(i, m), tag: m.tags?.[i] });
     if (i) edges.push({ a: String((i - 1) >> 1), b: String(i) });
   });
-  return { kind: "net", nodes, edges };
+  return { kind: "net", shape: "tree", nodes, edges };
 }
 
 /** A map of towns. Places are [x, y] from 0 to 100 and 0 to 58. */

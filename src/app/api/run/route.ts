@@ -21,7 +21,7 @@ export async function POST(request: Request) {
 
   const body = await request.json().catch(() => null);
   const content = typeof body?.mission === "string" ? findContent(body.mission) : undefined;
-  const task = body?.stage === "boss" ? content?.boss?.task : body?.stage === "code" ? (content?.lesson ?? content?.quest)?.task : undefined;
+  const task = body?.stage === "boss" ? (content?.boss ?? content?.quest)?.task : body?.stage === "code" ? (content?.lesson ?? content?.quest)?.task : undefined;
   if (!task || !["python", "java", "cpp"].includes(body.language) || typeof body.code !== "string" || body.code.length > 20_000) return no(400, "That code couldn't be sent.");
   if (running >= 3) return no(429, "Another run is still going. Try again in a moment.");
   running++;

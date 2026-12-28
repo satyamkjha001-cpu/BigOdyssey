@@ -15,11 +15,28 @@ import { LanguagePicker, useLanguage } from "@/features/mission/parts/useLanguag
 import CodeEditor from "@/features/mission/parts/CodeEditor";
 import type { Onward } from "../show/Celebration";
 import Show from "../show/Show";
+import { sizeOf, valueAt, type Test } from "@/game/judge/types";
+import { note } from "@/game/progress/journal";
 
 const n = (x: number) => x.toLocaleString("en-US");
 const FAIL = { wrong: "Trap triggered: wrong answer", slow: "Game over: buried by sand", endless: "Game over: the loop never ended", error: "The map can't be read" };
 
-type Props = { mission: string; theme: Theme; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void };
+const shownList = ({ list }: Test) => { const size = sizeOf(list), some = Array.from({ length: Math.min(size, 12) }, (_, i) => valueAt(list, i)); return `[${some.join(", ")}${size > 12 ? ", ..." : ""}]`; };
+
+/** Input, output, limits and examples, all taken from the tests themselves. */
+function Facts({ task }: { task: Task }) {
+  const sizes = task.tests.map((t) => sizeOf(t.list)), big = Math.max(...sizes), [first, second] = task.params;
+  return (
+    <details id="facts" open className="mb-3 max-w-[62ch] bg-sand px-3 py-2">
+      <summary className="cursor-pointer font-bold">Input, output and examples</summary>
+      <p className="mt-1"><strong>Input:</strong> {first}, a list of whole numbers{second ? `, and ${second}, a whole number` : ""}. <strong>Output:</strong> one whole number.</p>
+      <p className="mt-1"><strong>Limits:</strong> {n(Math.min(...sizes))} to {n(big)} numbers in the list. With {n(big)}, you may read at most {n(task.limit(big))} of them.</p>
+      {task.tests.slice(0, 2).map((t) => <p key={t.name} className="mt-1 overflow-x-auto whitespace-nowrap font-mono text-[14px]">{task.fn}({shownList(t)}{t.target === undefined ? "" : `, ${t.target}`}) → {t.expected}</p>)}
+    </details>
+  );
+}
+
+type Props = { mission: string; theme: Theme; task: Task; boss?: Boss; /** Earned by clearing this stage. */ xp: number; /** Offered after a win. */ onward?: Onward; idea?: Idea; /** The walkthrough, whose code doubles as the model answer. */ trace?: Algorithm; onClear: () => void; /** Solved without asking for a hint. */ onUnaided?: () => void; /** The code to begin with, instead of an empty function. */ start?: (language: Language) => string; /** Said above the editor. */ clue?: string; /** What the code is for, in the words of the story. */ story?: string };
 
 /** Write code, run it, and watch it play out. With a boss, every test passed is a hit. */
 export default function CodeStage(props: Props) {
@@ -28,10 +45,10 @@ export default function CodeStage(props: Props) {
   return <Workbench key={language} language={language} {...props} />;
 }
 
-function Workbench({ language, mission, theme, task, boss, xp, onward, idea, trace, onClear, onUnaided }: Props & { language: Language }) {
+function Workbench({ language, mission, theme, task, boss, xp, onward, idea, trace, onClear, onUnaided, start, clue, story }: Props & { language: Language }) {
   const hero = useHero();
   const stage = boss ? "boss" : "code";
-  const starter = starterFor(task, language);
+  const starter = start?.(language) ?? starterFor(task, language);
   const key = `big-odyssey-code:${mission}:${stage}:${language}`;
   const [code, setCode] = useState(() => { try { return localStorage.getItem(key) ?? starter; } catch { return starter; } });
   const [run, setRun] = useState<RunResult | null>(null);
@@ -39,9 +56,11 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
   const [open, setOpen] = useState(false);
   const [ended, setEnded] = useState(false);
   const [busy, setBusy] = useState(false);
+  /** The quick run of the example tests, before submitting. */
+  const [sample, setSample] = useState<RunResult | null>(null);
   // Remembered, so that leaving and coming back doesn't hide that a hint was used.
   const [hints, setHints] = useState(() => { try { return Math.min(task.hints.length, Number(localStorage.getItem(`${key}:hints`)) || 0); } catch { return 0; } });
-  const hint = () => { setHints(hints + 1); try { localStorage.setItem(`${key}:hints`, String(hints + 1)); } catch { /* Not saved in private windows. */ } };
+  const hint = () => { setHints(hints + 1); note(mission, (j) => ({ hints: j.hints + 1 })); try { localStorage.setItem(`${key}:hints`, String(hints + 1)); } catch { /* Not saved in private windows. */ } };
   useEffect(() => { try { localStorage.setItem(key, code); } catch { /* Not saved in private windows. */ } }, [key, code]);
 
   const total = task.tests.length;
@@ -51,11 +70,25 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
   const won = passed === total;
   const bad = shown.find((t) => t.verdict !== "pass");
   const alone = won && !hints;
+  const last = run?.tests.at(-1);
+  useEffect(() => { if (won && !boss && last) note(mission, () => ({ steps: last.steps, limit: last.limit, language })); }, [won, boss, last, mission, language]);
   useEffect(() => { if (won) onClear(); if (alone) onUnaided?.(); }, [won, alone, onClear, onUnaided]);
   const model = boss ? null : trace ? { code: codeIn(trace, language).code.join("\n"), language } : task.python && language !== "javascript" ? { code: task.python, language: "python" as const } : { code: task.answer, language: "javascript" as const };
 
+  const samples = task.tests.slice(0, 2);
+  const tryOut = async () => {
+    if (busy || playing) return;
+    setBusy(true);
+    setSample(null);
+    const result = await runCode(language, code, { ...task, tests: samples }, mission, stage);
+    setSample({ ...result, tests: result.tests.slice(0, samples.length) });
+    note(mission, (j) => ({ runs: j.runs + 1 }));
+    setBusy(false);
+  };
   const go = async () => {
     if (busy || playing) return;
+    setSample(null);
+    if (boss) note(mission, (j) => ({ repairs: j.repairs + 1 })); else if (!won) note(mission, (j) => ({ submits: j.submits + 1 }));
     setBusy(true);
     setRun(null);
     setEnded(false);
@@ -72,11 +105,15 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
       <div className="mx-auto grid grid-cols-1 max-w-[1240px] items-start gap-x-8 gap-y-5 px-4 py-5 sm:px-6 md:grid-cols-2">
         <section>
           <h2 className="font-title text-4xl">{task.title}</h2>
+          {story && <p className="mt-2 max-w-[62ch]">{story}</p>}
           <p className="mt-2 mb-3 max-w-[62ch]">{task.brief}</p>
+          {clue && <p id="clue" className="mb-3 max-w-[62ch] bg-ember px-3 py-2 font-bold text-white">{clue}</p>}
+          {!boss && <Facts task={task} />}
           <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1"><LanguagePicker disabled={busy || playing} /><p className="text-[15px]">{READING[language](task.params[0])}</p></div>
           <CodeEditor id="code" indent={language === "javascript" ? 2 : 4} value={code} onChange={setCode} onRun={go} />
           <div className="mt-3 flex flex-wrap gap-3">
-            <button id="run" className="btn btn-go flex-1 basis-48" disabled={busy || playing} onClick={go}>{busy ? "Running" : boss ? "Attack with this code" : "Run the code"}</button>
+            <button id="run" className="btn btn-go flex-1 basis-48" disabled={busy || playing} onClick={go}>{busy ? "Running" : boss ? "Attack with this code" : "Submit"}</button>
+            {!boss && <button id="try-code" className="btn" disabled={busy || playing} onClick={tryOut}>Run the examples</button>}
             <button id="reset-code" className="btn" onClick={() => setCode(starter)}>Start over</button>
             {hints < task.hints.length && <button id="hint" className="btn" onClick={hint}>{hints ? "Another hint" : "Give me a hint"}</button>}
           </div>
@@ -97,8 +134,16 @@ function Workbench({ language, mission, theme, task, boss, xp, onward, idea, tra
           )}
           {!run && (
             <div className={`relative h-48 border-4 border-[#0b1220] bg-cover bg-bottom ${theme === "desert" ? "bg-[url(/art/lands/search-desert.webp)]" : "bg-[url(/art/lands/array-kingdom.webp)]"}`}>
-              <p className="m-3 bg-nile px-3 py-1.5 text-center text-white">{busy ? `Preparing your ${LANGUAGE_NAMES[language]} code` : "Run your code to watch your hero act it out on the full screen."}</p>
+              <p className="m-3 bg-nile px-3 py-1.5 text-center text-white">{busy ? `Preparing your ${LANGUAGE_NAMES[language]} code` : "Submit your code to watch your hero act it out on the full screen."}</p>
               <HeroArt id={hero} alive className="absolute bottom-2 left-[36%] h-24 -translate-x-1/2" />
+            </div>
+          )}
+          {sample && !run && (
+            <div id="sample" className="mt-3 bg-nile p-4 text-white">
+              <p className="font-title text-[26px]">{sample.unavailable ? "The code didn't run" : sample.syntax ? "The code can't be read" : sample.tests.length === samples.length && sample.tests.every((t) => t.verdict === "pass") ? "Both examples work" : "Not yet"}</p>
+              {(sample.unavailable || sample.syntax) && <p className="break-words">{sample.unavailable ?? sample.syntax}</p>}
+              {sample.tests.map((t) => <p key={t.name} className="mt-1 break-words"><strong>{t.name}:</strong> {t.verdict === "pass" ? `returned ${t.got}, as it should.` : explain(t)}</p>)}
+              {!sample.syntax && !sample.unavailable && <p className="mt-2 text-[15px]">Submit runs all {total} tests, with edge cases and larger lists.</p>}
             </div>
           )}
           {run?.unavailable && <div id="verdict" className="mt-3 rounded-xl bg-nile p-4 text-white"><p className="font-title text-[26px]">The code didn't run</p><p className="mt-1">{run.unavailable}</p></div>}
